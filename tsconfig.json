@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "drizzle.config.ts", "tsup.config.ts", "playwright.config.ts", "e2e/**/*.ts"],
+  "exclude": ["node_modules", "dist", "client", "packages"]
+}

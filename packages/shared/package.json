@@ -1,0 +1,19 @@
+{
+  "name": "@allora-global/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared API contracts, domain constants, and the pure inference-synthesis math used by both the API and the client.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./synthesis": "./src/synthesis/index.ts",
+    "./contracts": "./src/contracts/index.ts",
+    "./domain": "./src/domain/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  }
+}

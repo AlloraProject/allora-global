@@ -1,0 +1,81 @@
+{
+  "name": "allora-global",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Allora Global: context-aware predictive coordination built on the Allora Network. Backend (Fastify) + npm workspace root.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch --clear-screen=false src/server.ts",
+    "dev:web": "npm run dev -w client",
+    "build": "npm run build:api && npm run build -w client",
+    "build:api": "tsup",
+    "start": "node dist/server.js",
+    "start:web": "npm run start -w client",
+    "setup": "npm run db:start && npm run db:migrate && npm run db:seed",
+    "db:start": "tsx scripts/postgres.ts start",
+    "db:stop": "tsx scripts/postgres.ts stop",
+    "db:status": "tsx scripts/postgres.ts status",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/platform/db/migrate.ts",
+    "db:seed": "tsx src/platform/db/seed.ts",
+    "db:seed:refresh-demo": "tsx src/platform/db/seed.ts --refresh-demo",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w @allora-global/shared && npm run typecheck -w client",
+    "lint": "eslint . && npm run lint -w client",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "tsx --test --test-reporter=spec \"packages/shared/src/**/*.test.ts\" \"src/**/*.unit.test.ts\"",
+    "test:integration": "tsx --test --test-concurrency=1 --test-reporter=spec \"tests/integration/**/*.test.ts\"",
+    "test:live": "cross-env LIVE_NETWORK_TESTS=1 tsx --test --test-reporter=spec \"tests/live/**/*.test.ts\"",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@allora-global/shared": "*",
+    "@cosmjs/amino": "^0.39.0",
+    "@cosmjs/crypto": "^0.39.0",
+    "@cosmjs/encoding": "^0.39.0",
+    "@cosmjs/proto-signing": "^0.39.0",
+    "@fastify/cors": "^11.3.1",
+    "@fastify/helmet": "^13.1.2",
+    "@fastify/rate-limit": "^11.2.1",
+    "better-auth": "^1.7.7",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.5",
+    "fastify-plugin": "^6.0.0",
+    "fastify-type-provider-zod": "^7.0.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.64.0",
+    "@types/node": "^26.6.4",
+    "@types/pg": "^8.23.1",
+    "concurrently": "^10.0.6",
+    "cross-env": "^10.1.0",
+    "drizzle-kit": "^0.31.11",
+    "embedded-postgres": "18.4.0-beta.17",
+    "eslint": "^10.12.0",
+    "globals": "^17.13.0",
+    "pino-pretty": "^13.2.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.71.1"
+  },
+  "allowScripts": {
+    "@embedded-postgres/windows-x64@18.4.0-beta.17": true,
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.27.7": true,
+    "esbuild@0.28.2": true,
+    "unrs-resolver@1.12.2": true
+  }
+}
