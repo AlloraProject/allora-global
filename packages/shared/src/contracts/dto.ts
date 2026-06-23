@@ -53,7 +53,7 @@ export interface PublicConfigDto {
     devWallet: boolean;
     simulationLab: boolean;
     demoParticipants: boolean;
-    shortDisputeWindows: boolean;
+    shortWindows: boolean;
     intentParser: "local" | "openai";
   };
   links: Record<"website" | "docs" | "whitepaper" | "explorer" | "developerPortal" | "networks" | "faucet", string | null>;

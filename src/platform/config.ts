@@ -70,7 +70,7 @@ const schema = z
     DEMO_PARTICIPANT_SIMULATION: bool(true),
     SIMULATION_LAB_ENABLED: bool(true),
     DEV_WALLET_ENABLED: bool(true),
-    SHORT_DISPUTE_WINDOWS: bool(true),
+    DEMO_SHORT_WINDOWS: bool(true),
     SCHEDULER_ENABLED: bool(true),
     SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(5000),
   })
@@ -92,7 +92,7 @@ const schema = z
       if (env.BETTER_AUTH_SECRET === DEV_AUTH_SECRET) issue("BETTER_AUTH_SECRET", "Set a unique secret in production");
       if (env.RUNTIME_SIGNING_SECRET === DEV_RUNTIME_SECRET) issue("RUNTIME_SIGNING_SECRET", "Set a unique secret in production");
       if (!env.APP_ORIGIN.startsWith("https://")) issue("APP_ORIGIN", "Production requires an https origin");
-      for (const flag of ["DEMO_PARTICIPANT_SIMULATION", "SIMULATION_LAB_ENABLED", "DEV_WALLET_ENABLED", "SHORT_DISPUTE_WINDOWS"] as const) {
+      for (const flag of ["DEMO_PARTICIPANT_SIMULATION", "SIMULATION_LAB_ENABLED", "DEV_WALLET_ENABLED", "DEMO_SHORT_WINDOWS"] as const) {
         if (env[flag]) issue(flag, `${flag} must be false in production`);
       }
     }
