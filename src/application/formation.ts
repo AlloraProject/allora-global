@@ -9,7 +9,7 @@ import { and, eq, gt, inArray, lt } from "drizzle-orm";
 import { ASSETS, RISK_TIER_RANK, type AssetCode, type GuildMode, type RiskTier } from "@allora-global/shared/domain";
 import { betaPosterior, distanceKernel, reciprocalScore, sigmoid } from "@allora-global/shared/synthesis";
 import type { DbExecutor } from "../platform/db/client";
-import { intents, participantRoles, profiles, roles, templates, venues, zones } from "../platform/db/schema";
+import { candidateSlots, candidates, intents, participantRoles, profiles, roles, templates, venues, zones } from "../platform/db/schema";
 import { errors } from "../platform/errors";
 import { MINUTE } from "../platform/clock";
 import { LIQUIDITY_BANDWIDTH_KM, travelCompatibility, zoneDistanceKm } from "./territory";
@@ -36,6 +36,8 @@ export interface PoolMember {
   roleReputation: Map<string, number>;
   verifiedRoles: Set<string>;
   isDemo: boolean;
+  /** Time intervals already committed to open or formed guilds. */
+  busy: Array<[Date, Date]>;
 }
 
 export interface DraftSlot {
@@ -113,6 +115,7 @@ function covers(member: PoolMember, start: Date, end: Date): boolean {
 function eligibleFor(member: PoolMember, template: TemplateRow, start: Date, end: Date, venueZone: ZoneRow, ctx: FormationContext, reasons: Record<string, number>): boolean {
   const bump = (k: string) => (reasons[k] = (reasons[k] ?? 0) + 1);
   if (!covers(member, start, end)) return (bump("member_time_window"), false);
+  if (member.busy.some(([s, e]) => s.getTime() < end.getTime() && e.getTime() > start.getTime())) return (bump("member_double_booked"), false);
   if (zoneDistanceKm(member.zone, venueZone, ctx.cellSizeKm) > member.radiusKm) return (bump("member_travel_radius"), false);
   if (RISK_TIER_RANK[member.maxRiskTier] < RISK_TIER_RANK[template.riskTier]) return (bump("member_risk_boundary"), false);
   const cost = costShare(template);
@@ -434,6 +437,7 @@ export async function loadFormationContext(
     ? await db.select().from(participantRoles).where(inArray(participantRoles.userId, userIds))
     : [];
   const history = await loadHistory(db, { templateSlug: "", proposerUserId: null, mode: args.mode ?? "work", zoneId: "", participantIds: userIds });
+  const busyRows = await busyIntervals(db, userIds, args.now);
 
   // One pool entry per user: their intent with the latest-ending window.
   const byUser = new Map<string, (typeof eligibleRows)[number]>();
@@ -461,6 +465,7 @@ export async function loadFormationContext(
       roleReputation: new Map(declared.map((r) => [r.roleSlug, betaPosterior(r.successes, r.failures).mean])),
       verifiedRoles: new Set(declared.filter((r) => r.attestation === "verified").map((r) => r.roleSlug)),
       isDemo: profile.isDemo,
+      busy: busyRows.filter((b) => b.userId === intent.userId).map((b) => [b.start, b.end] as [Date, Date]),
     };
   });
 
@@ -506,7 +511,26 @@ export async function proposerAsMember(
     roleReputation: new Map(declared.map((r) => [r.roleSlug, betaPosterior(r.successes, r.failures).mean])),
     verifiedRoles: new Set(declared.filter((r) => r.attestation === "verified").map((r) => r.roleSlug)),
     isDemo: profile.isDemo,
+    busy: (await busyIntervals(db, [userId], ctx.now)).map((b) => [b.start, b.end] as [Date, Date]),
   };
+}
+
+/** Accepted commitments in live (open or formed, non-simulated) guilds that have not ended yet. */
+async function busyIntervals(db: DbExecutor, userIds: string[], now: Date) {
+  if (userIds.length === 0) return [];
+  return db
+    .select({ userId: candidateSlots.userId, start: candidates.scheduledStart, end: candidates.scheduledEnd })
+    .from(candidateSlots)
+    .innerJoin(candidates, eq(candidates.id, candidateSlots.candidateId))
+    .where(
+      and(
+        inArray(candidateSlots.userId, userIds),
+        eq(candidateSlots.status, "accepted"),
+        inArray(candidates.status, ["open", "formed"]),
+        eq(candidates.isSimulated, false),
+        gt(candidates.scheduledEnd, now),
+      ),
+    );
 }
 
 export function displayAmount(asset: AssetCode, base: bigint): number {
