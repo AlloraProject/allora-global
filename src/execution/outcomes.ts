@@ -56,7 +56,7 @@ export async function recordOutcome(
     })
     .onConflictDoNothing({ target: outcomes.candidateId })
     .returning({ id: outcomes.id });
-  if (inserted.length > 0) {
+  if (inserted.length > 0 && !args.candidate.isSimulated) {
     const participants = args.slots.filter((s) => s.status !== "proposed").map((s) => s.userId);
     await recordActivity(
       db,
@@ -81,45 +81,51 @@ export async function finalizeDueOutcomes(db: Database, now: Date, limit = 25): 
     .limit(limit);
   let finalized = 0;
   for (const outcome of due) {
-    await db.transaction(async (tx) => {
-      const [open] = await tx
-        .select({ id: disputes.id })
-        .from(disputes)
-        .where(and(eq(disputes.outcomeId, outcome.id), eq(disputes.status, "open")))
-        .limit(1);
-      if (open) return;
-      const updated = await tx
-        .update(outcomes)
-        .set({ status: "final", finalizedAt: now })
-        .where(and(eq(outcomes.id, outcome.id), eq(outcomes.status, "provisional")))
-        .returning();
-      if (updated.length === 0) return;
-      const topic = await getFormationTopic(tx);
-      const records = await tx
-        .select()
-        .from(inferenceRecords)
-        .where(and(eq(inferenceRecords.candidateId, outcome.candidateId), eq(inferenceRecords.status, "complete")));
-      for (const record of records) {
-        await scoreInference(tx, topic, record, outcome.value, outcome.containsSimulatedEvidence);
-      }
-      const [candidate] = await tx.select().from(candidates).where(eq(candidates.id, outcome.candidateId)).limit(1);
-      const slots = await tx.select().from(candidateSlots).where(eq(candidateSlots.candidateId, outcome.candidateId));
-      const people = [...new Set([...slots.filter((s) => s.status !== "proposed").map((s) => s.userId), candidate?.proposerUserId].filter((u): u is string => Boolean(u)))];
-      await recordActivity(
-        tx,
-        people.map((userId) => ({
-          userId,
-          type: "outcome.finalized" as const,
-          subjectType: "candidate",
-          subjectId: outcome.candidateId,
-          payload: { value: outcome.value, scored: records.length > 0 },
-          isSimulated: outcome.containsSimulatedEvidence,
-        })),
-      );
-      finalized += 1;
-    });
+    const done = await db.transaction((tx) => finalizeOutcome(tx, outcome.id, now));
+    if (done) finalized += 1;
   }
   return finalized;
+}
+
+/** Make one provisional outcome final (unless disputed) and score its inference records. */
+export async function finalizeOutcome(db: DbExecutor, outcomeId: string, now: Date): Promise<boolean> {
+  const [open] = await db
+    .select({ id: disputes.id })
+    .from(disputes)
+    .where(and(eq(disputes.outcomeId, outcomeId), eq(disputes.status, "open")))
+    .limit(1);
+  if (open) return false;
+  const [outcome] = await db
+    .update(outcomes)
+    .set({ status: "final", finalizedAt: now })
+    .where(and(eq(outcomes.id, outcomeId), eq(outcomes.status, "provisional")))
+    .returning();
+  if (!outcome) return false;
+  const topic = await getFormationTopic(db);
+  const records = await db
+    .select()
+    .from(inferenceRecords)
+    .where(and(eq(inferenceRecords.candidateId, outcome.candidateId), eq(inferenceRecords.status, "complete")));
+  for (const record of records) {
+    await scoreInference(db, topic, record, outcome.value, outcome.containsSimulatedEvidence);
+  }
+  const [candidate] = await db.select().from(candidates).where(eq(candidates.id, outcome.candidateId)).limit(1);
+  if (candidate && !candidate.isSimulated) {
+    const slots = await db.select().from(candidateSlots).where(eq(candidateSlots.candidateId, outcome.candidateId));
+    const people = [...new Set([...slots.filter((s) => s.status !== "proposed").map((s) => s.userId), candidate.proposerUserId].filter((u): u is string => Boolean(u)))];
+    await recordActivity(
+      db,
+      people.map((userId) => ({
+        userId,
+        type: "outcome.finalized" as const,
+        subjectType: "candidate",
+        subjectId: outcome.candidateId,
+        payload: { value: outcome.value, scored: records.length > 0 },
+        isSimulated: outcome.containsSimulatedEvidence,
+      })),
+    );
+  }
+  return true;
 }
 
 export async function openOutcomeDispute(db: DbExecutor, outcomeId: string): Promise<void> {

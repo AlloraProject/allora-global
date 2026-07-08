@@ -105,7 +105,7 @@ interface DraftEvaluationInputs {
   medianBudgetDisplay: number | null;
 }
 
-async function formationContext(deps: AppDeps, mode: CandidateRow["mode"] | null, demoOnly = false) {
+export async function formationContext(deps: AppDeps, mode: CandidateRow["mode"] | null, demoOnly = false) {
   const now = deps.clock.now();
   const { territory } = await loadTerritory(deps.db);
   const ctx = await loadFormationContext(deps.db, {
@@ -402,7 +402,7 @@ export async function evaluateCandidate(deps: AppDeps, candidateId: string): Pro
   });
 }
 
-async function persistRun(
+export async function persistRun(
   deps: AppDeps,
   run: { ctx: FormationContext; territoryId: string; quartiles: Map<string, number>; now: Date },
   result: ReturnType<typeof generateForIntent>,
@@ -796,6 +796,32 @@ export async function resolveDispute(deps: AppDeps, stewardUserId: string, dispu
 // ---------------------------------------------------------------------------------------------
 // Scheduled lifecycle work
 
+/** Close an open candidate as not formed: expire invitations, refund any vault, record F = 0. */
+export async function failOpenCandidate(deps: AppDeps, tx: DbExecutor, candidateId: string, now: Date): Promise<void> {
+  const candidate = await lockCandidate(tx, candidateId);
+  if (candidate.status !== "open") return;
+  await tx.update(candidates).set({ status: "failed", failedAt: now, updatedAt: now }).where(eq(candidates.id, candidateId));
+  await tx
+    .update(candidateSlots)
+    .set({ status: "expired", respondedAt: now })
+    .where(and(eq(candidateSlots.candidateId, candidateId), eq(candidateSlots.status, "invited")));
+  const vault = await vaultForCandidate(tx, candidateId);
+  let vaultState: "refunded" | null = null;
+  if (vault && ["created", "funded"].includes(vault.state)) {
+    await refundAll(tx, vault, candidate, { kind: "system", userId: null }, "Formation deadline passed without quorum and activation");
+    vaultState = "refunded";
+  }
+  const slots = await slotsOf(tx, candidateId);
+  await recordOutcome(tx, { candidate, slots, value: 0, vaultState, disputeWindowMs: disputeWindowMs(deps.config, candidate.disputeWindowMinutes), now });
+  if (!candidate.isSimulated) {
+    const people = [...new Set([...slots.filter((s) => s.status !== "proposed").map((s) => s.userId), candidate.proposerUserId ?? ""].filter(Boolean))];
+    await recordActivity(
+      tx,
+      people.map((p) => ({ userId: p, type: "guild.failed" as const, subjectType: "candidate", subjectId: candidateId, payload: { title: candidate.title } })),
+    );
+  }
+}
+
 /** Open guilds past their deadline fail (refunds, F = 0); unanswered invitations expire. */
 export async function processDeadlines(deps: AppDeps, limit = 25): Promise<number> {
   const now = deps.clock.now();
@@ -805,30 +831,7 @@ export async function processDeadlines(deps: AppDeps, limit = 25): Promise<numbe
     .where(and(eq(candidates.status, "open"), lte(candidates.commitmentDeadline, now)))
     .limit(limit);
   for (const { id } of due) {
-    await deps.db.transaction(async (tx) => {
-      const candidate = await lockCandidate(tx, id);
-      if (candidate.status !== "open") return;
-      await tx.update(candidates).set({ status: "failed", failedAt: now, updatedAt: now }).where(eq(candidates.id, id));
-      await tx
-        .update(candidateSlots)
-        .set({ status: "expired", respondedAt: now })
-        .where(and(eq(candidateSlots.candidateId, id), eq(candidateSlots.status, "invited")));
-      const vault = await vaultForCandidate(tx, id);
-      let vaultState: "refunded" | null = null;
-      if (vault && ["created", "funded"].includes(vault.state)) {
-        await refundAll(tx, vault, candidate, { kind: "system", userId: null }, "Formation deadline passed without quorum and activation");
-        vaultState = "refunded";
-      }
-      const slots = await slotsOf(tx, id);
-      await recordOutcome(tx, { candidate, slots, value: 0, vaultState, disputeWindowMs: disputeWindowMs(deps.config, candidate.disputeWindowMinutes), now });
-      if (!candidate.isSimulated) {
-        const people = [...new Set([...slots.filter((s) => s.status !== "proposed").map((s) => s.userId), candidate.proposerUserId ?? ""].filter(Boolean))];
-        await recordActivity(
-          tx,
-          people.map((p) => ({ userId: p, type: "guild.failed" as const, subjectType: "candidate", subjectId: id, payload: { title: candidate.title } })),
-        );
-      }
-    });
+    await deps.db.transaction((tx) => failOpenCandidate(deps, tx, id, now));
   }
   // Formed guilds keep accepting optional seats until the deadline; afterwards remaining invitations lapse.
   const lapsed = await deps.db
