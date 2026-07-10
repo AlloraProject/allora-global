@@ -624,7 +624,11 @@ export interface BenchmarkDto {
   effectiveWorkers: { mean: number; p025: number; p975: number };
   subgroups: Array<{ subgroup: string; n: number; values: Record<string, number> }>;
   calibration: Record<string, Array<{ lower: number; upper: number; count: number; meanPredicted: number; observedRate: number }>>;
-  provenance: { files: Array<{ path: string; sha256: string }>; source: string };
+  rollingOrigin: Array<{ testYear: number; n: number; equalBrier: number; contextBrier: number; difference: number }>;
+  thresholds: Array<{ threshold: number; positives: number; total: number; equal: number; static: number; context: number }>;
+  cloneSensitivity: Array<{ clones: number; brier: number; difference: number }>;
+  scope: { observed: string; notObserved: string };
+  provenance: { files: Array<{ path: string; sha256: string; verified: boolean }>; source: string };
 }
 
 export interface SimulationLabResultDto {

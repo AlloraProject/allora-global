@@ -1,4 +1,6 @@
 * text=auto eol=lf
+# Research artifacts are verified by SHA-256 against the paper's manifest; keep their bytes exact.
+data/research/** -text
 *.png binary
 *.jpg binary
 *.pdf binary
