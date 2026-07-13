@@ -28,6 +28,7 @@
     "db:migrate": "tsx src/platform/db/migrate.ts",
     "db:seed": "tsx src/platform/db/seed.ts",
     "db:seed:refresh-demo": "tsx src/platform/db/seed.ts --refresh-demo",
+    "lab": "tsx scripts/lab.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w @allora-global/shared && npm run typecheck -w client",
     "lint": "eslint . && npm run lint -w client",
     "test": "npm run test:unit && npm run test:integration",

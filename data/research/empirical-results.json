@@ -1,0 +1,1261 @@
+{
+  "study": "Retrospective out-of-time prediction of documented turnout at realized German-Wikipedia meetups",
+  "dataset_doi": "https://doi.org/10.17605/OSF.IO/EHA4R",
+  "dataset_license": "CC BY-SA 4.0",
+  "seed": 20261008,
+  "truth_lag_days": 7,
+  "primary": {
+    "quorum_threshold": 5,
+    "split_counts": {
+      "fit": 3475,
+      "test": 360,
+      "worker_calibration": 319,
+      "router": 184,
+      "method_calibration": 80
+    },
+    "test_n": 360,
+    "test_positive": 233,
+    "test_prevalence": 0.6472222222222223,
+    "test_organizer_quarter_clusters": 204,
+    "test_organizer_clusters": 86,
+    "best_router_block_worker": "Extra trees",
+    "worker_router_brier": {
+      "Calendar logistic": 0.24235831428011256,
+      "Organizer-history logistic": 0.19806526752470707,
+      "Event-type logistic": 0.23350095686866032,
+      "Full logistic": 0.21391936138741957,
+      "Extra trees": 0.193570726547431,
+      "Poisson turnout": 0.2138619600950454
+    },
+    "metrics": {
+      "Late-2018 prevalence baseline": {
+        "brier": 0.2446546561068226,
+        "log_loss": 0.6912000068251593,
+        "auprc": 0.6472222222222223,
+        "auroc": 0.5,
+        "ece_10": 0.12778512754961735,
+        "calibration_intercept": null,
+        "calibration_slope": null,
+        "top20_quorum_yield": null,
+        "top20_selected_n": 0,
+        "mean_probability": 0.7750073497718396,
+        "observed_prevalence": 0.6472222222222223,
+        "brier_ci_low": 0.2123882708883459,
+        "brier_ci_high": 0.27693886801434753,
+        "log_loss_ci_low": 0.6186433653325927,
+        "log_loss_ci_high": 0.7637967347630314,
+        "auprc_ci_low": 0.5885252238796149,
+        "auprc_ci_high": 0.7058868092691621,
+        "auroc_ci_low": 0.5,
+        "auroc_ci_high": 0.5
+      },
+      "Sequential organizer-rate baseline": {
+        "brier": 0.20320536278000578,
+        "log_loss": 0.5995382715008039,
+        "auprc": 0.8082110562937546,
+        "auroc": 0.6966476293467608,
+        "ece_10": 0.11336183720724809,
+        "calibration_intercept": -0.2710599747916946,
+        "calibration_slope": 0.7588096980620596,
+        "top20_quorum_yield": 0.8472222222222222,
+        "top20_selected_n": 72,
+        "mean_probability": 0.7351857727639517,
+        "observed_prevalence": 0.6472222222222223,
+        "brier_ci_low": 0.17284064713360242,
+        "brier_ci_high": 0.23302462558503623,
+        "log_loss_ci_low": 0.5225613268315074,
+        "log_loss_ci_high": 0.6749285378606289,
+        "auprc_ci_low": 0.7532030863081822,
+        "auprc_ci_high": 0.8580301236763254,
+        "auroc_ci_low": 0.6263685375660399,
+        "auroc_ci_high": 0.7620386957093178
+      },
+      "Best router-block worker": {
+        "brier": 0.2097785435778853,
+        "log_loss": 0.6198671646666518,
+        "auprc": 0.8226663187802308,
+        "auroc": 0.7186813558176474,
+        "ece_10": 0.10855201729157855,
+        "calibration_intercept": -0.10909822224820923,
+        "calibration_slope": 0.6290241624950382,
+        "top20_quorum_yield": 0.8611111111111112,
+        "top20_selected_n": 72,
+        "mean_probability": 0.7285472285875181,
+        "observed_prevalence": 0.6472222222222223,
+        "brier_ci_low": 0.17990302040415657,
+        "brier_ci_high": 0.2385630808441451,
+        "log_loss_ci_low": 0.5432028316196237,
+        "log_loss_ci_high": 0.6950551424409294,
+        "auprc_ci_low": 0.7736531077613663,
+        "auprc_ci_high": 0.8700205459112006,
+        "auroc_ci_low": 0.659568441128531,
+        "auroc_ci_high": 0.7764649557739761
+      },
+      "Equal ensemble": {
+        "brier": 0.2044264669197039,
+        "log_loss": 0.6109164556372056,
+        "auprc": 0.8312041352784885,
+        "auroc": 0.7235814943732891,
+        "ece_10": 0.09153918301846327,
+        "calibration_intercept": -0.05175926716148394,
+        "calibration_slope": 0.5776775095940172,
+        "top20_quorum_yield": 0.9166666666666666,
+        "top20_selected_n": 72,
+        "mean_probability": 0.7119585250133579,
+        "observed_prevalence": 0.6472222222222223,
+        "brier_ci_low": 0.17449174495451808,
+        "brier_ci_high": 0.23308040088253593,
+        "log_loss_ci_low": 0.5298564600140114,
+        "log_loss_ci_high": 0.6890021171252775,
+        "auprc_ci_low": 0.7837295641802209,
+        "auprc_ci_high": 0.876230446081483,
+        "auroc_ci_low": 0.6628178748788761,
+        "auroc_ci_high": 0.7819338158366055
+      },
+      "Static stacking": {
+        "brier": 0.20626120827184607,
+        "log_loss": 0.6074531860685763,
+        "auprc": 0.8074861442196596,
+        "auroc": 0.7114494271906999,
+        "ece_10": 0.10121773207253436,
+        "calibration_intercept": -0.4663165260193414,
+        "calibration_slope": 0.9032300365369317,
+        "top20_quorum_yield": 0.8611111111111112,
+        "top20_selected_n": 72,
+        "mean_probability": 0.7484399542947566,
+        "observed_prevalence": 0.6472222222222223,
+        "brier_ci_low": 0.17735305726534803,
+        "brier_ci_high": 0.23501696594993904,
+        "log_loss_ci_low": 0.5361660967222461,
+        "log_loss_ci_high": 0.6800145367485526,
+        "auprc_ci_low": 0.7517276416084758,
+        "auprc_ci_high": 0.8606693785826695,
+        "auroc_ci_low": 0.6441233504066813,
+        "auroc_ci_high": 0.7751765837020826
+      },
+      "Context-aware ensemble": {
+        "brier": 0.19885138065640748,
+        "log_loss": 0.5879809613484563,
+        "auprc": 0.8338718347608106,
+        "auroc": 0.7348687100807677,
+        "ece_10": 0.08467746451301875,
+        "calibration_intercept": -0.10240036680789084,
+        "calibration_slope": 0.6690933270769142,
+        "top20_quorum_yield": 0.8888888888888888,
+        "top20_selected_n": 72,
+        "mean_probability": 0.7105395044781976,
+        "observed_prevalence": 0.6472222222222223,
+        "brier_ci_low": 0.1689825275233243,
+        "brier_ci_high": 0.22787043201700158,
+        "log_loss_ci_low": 0.5129990553477589,
+        "log_loss_ci_high": 0.661518048369996,
+        "auprc_ci_low": 0.7884005333786587,
+        "auprc_ci_high": 0.8785930573427819,
+        "auroc_ci_low": 0.676109342839079,
+        "auroc_ci_high": 0.7937537110393267
+      }
+    },
+    "reported_brier_comparisons": {
+      "Equal ensemble": {
+        "difference_context_minus_comparator": -0.0055750862632964185,
+        "bootstrap_ci_low": -0.010341155643981054,
+        "bootstrap_ci_high": -0.000677767591999167,
+        "cluster_robust_se": 0.002435165199717245,
+        "p_value": 0.02205566791837579,
+        "relative_brier_skill": 0.027271841788892442,
+        "holm_adjusted_p": 0.06616700375512737
+      },
+      "Best router-block worker": {
+        "difference_context_minus_comparator": -0.010927162921477867,
+        "bootstrap_ci_low": -0.02093245330850245,
+        "bootstrap_ci_high": -0.0012882083067137819,
+        "cluster_robust_se": 0.004883292231607078,
+        "p_value": 0.025243032118756,
+        "relative_brier_skill": 0.05208903987561939,
+        "holm_adjusted_p": 0.06616700375512737
+      },
+      "Sequential organizer-rate baseline": {
+        "difference_context_minus_comparator": -0.004353982123598321,
+        "bootstrap_ci_low": -0.01522692847384836,
+        "bootstrap_ci_high": 0.0065804343618438765,
+        "cluster_robust_se": 0.00573720998109553,
+        "p_value": 0.4479109744894193,
+        "relative_brier_skill": 0.0214265118992554,
+        "holm_adjusted_p": 0.4479109744894193
+      }
+    },
+    "organizer_cluster_sensitivity": {
+      "description": "Paired Brier inference clustered by recurring regional organizer rather than organizer-by-quarter interaction cells.",
+      "comparisons": {
+        "Equal ensemble": {
+          "difference_context_minus_comparator": -0.0055750862632964185,
+          "bootstrap_ci_low": -0.0111775206800298,
+          "bootstrap_ci_high": -0.00018399908486096833,
+          "cluster_robust_se": 0.0028323008718131215,
+          "p_value": 0.04902263156723092,
+          "relative_brier_skill": 0.027271841788892442,
+          "holm_adjusted_p": 0.14706789470169276
+        },
+        "Best router-block worker": {
+          "difference_context_minus_comparator": -0.010927162921477867,
+          "bootstrap_ci_low": -0.027233216728805253,
+          "bootstrap_ci_high": 0.0029726941795512967,
+          "cluster_robust_se": 0.007680124149791021,
+          "p_value": 0.15479858603604232,
+          "relative_brier_skill": 0.05208903987561939,
+          "holm_adjusted_p": 0.30959717207208465
+        },
+        "Sequential organizer-rate baseline": {
+          "difference_context_minus_comparator": -0.004353982123598321,
+          "bootstrap_ci_low": -0.017021959092974583,
+          "bootstrap_ci_high": 0.009571889978295972,
+          "cluster_robust_se": 0.006750325780764066,
+          "p_value": 0.5189250741649254,
+          "relative_brier_skill": 0.0214265118992554,
+          "holm_adjusted_p": 0.5189250741649254
+        }
+      }
+    },
+    "weight_summary": {
+      "Calendar logistic": {
+        "mean_weight": 0.09866325504972154,
+        "std_weight": 0.11570380867046891
+      },
+      "Organizer-history logistic": {
+        "mean_weight": 0.2330730689301116,
+        "std_weight": 0.13276278890801718
+      },
+      "Event-type logistic": {
+        "mean_weight": 0.16970465428936668,
+        "std_weight": 0.15659914602151678
+      },
+      "Full logistic": {
+        "mean_weight": 0.1339542737827376,
+        "std_weight": 0.0714534467177355
+      },
+      "Extra trees": {
+        "mean_weight": 0.21834452565773274,
+        "std_weight": 0.13425406123725586
+      },
+      "Poisson turnout": {
+        "mean_weight": 0.1462602222903298,
+        "std_weight": 0.09300229061404283
+      }
+    },
+    "effective_worker_count_mean": 3.835871343860126,
+    "effective_worker_count_event_quantiles": [
+      2.6096122977694436,
+      4.6695660194850355
+    ],
+    "weight_entropy_mean": 1.511907936459075,
+    "subgroups": [
+      {
+        "subgroup": "Social",
+        "n": 211,
+        "method": "Sequential organizer-rate baseline",
+        "brier": 0.18758666165665627
+      },
+      {
+        "subgroup": "Social",
+        "n": 211,
+        "method": "Equal ensemble",
+        "brier": 0.19293090735332155
+      },
+      {
+        "subgroup": "Social",
+        "n": 211,
+        "method": "Static stacking",
+        "brier": 0.1971345337652863
+      },
+      {
+        "subgroup": "Social",
+        "n": 211,
+        "method": "Context-aware ensemble",
+        "brier": 0.18642838523713692
+      },
+      {
+        "subgroup": "Work",
+        "n": 149,
+        "method": "Sequential organizer-rate baseline",
+        "brier": 0.2253231207466282
+      },
+      {
+        "subgroup": "Work",
+        "n": 149,
+        "method": "Equal ensemble",
+        "brier": 0.22070541368820507
+      },
+      {
+        "subgroup": "Work",
+        "n": 149,
+        "method": "Static stacking",
+        "brier": 0.2191855594187194
+      },
+      {
+        "subgroup": "Work",
+        "n": 149,
+        "method": "Context-aware ensemble",
+        "brier": 0.21644367618302549
+      },
+      {
+        "subgroup": "Cold organizer",
+        "n": 37,
+        "method": "Sequential organizer-rate baseline",
+        "brier": 0.23989765109759587
+      },
+      {
+        "subgroup": "Cold organizer",
+        "n": 37,
+        "method": "Equal ensemble",
+        "brier": 0.2482718016967345
+      },
+      {
+        "subgroup": "Cold organizer",
+        "n": 37,
+        "method": "Static stacking",
+        "brier": 0.24526940989031323
+      },
+      {
+        "subgroup": "Cold organizer",
+        "n": 37,
+        "method": "Context-aware ensemble",
+        "brier": 0.24808112000716392
+      },
+      {
+        "subgroup": "Established organizer",
+        "n": 323,
+        "method": "Sequential organizer-rate baseline",
+        "brier": 0.1990022213937803
+      },
+      {
+        "subgroup": "Established organizer",
+        "n": 323,
+        "method": "Equal ensemble",
+        "brier": 0.19940393631057035
+      },
+      {
+        "subgroup": "Established organizer",
+        "n": 323,
+        "method": "Static stacking",
+        "brier": 0.20179277650750158
+      },
+      {
+        "subgroup": "Established organizer",
+        "n": 323,
+        "method": "Context-aware ensemble",
+        "brier": 0.19321206066885951
+      },
+      {
+        "subgroup": "Sparse geography",
+        "n": 33,
+        "method": "Sequential organizer-rate baseline",
+        "brier": 0.27684866628128774
+      },
+      {
+        "subgroup": "Sparse geography",
+        "n": 33,
+        "method": "Equal ensemble",
+        "brier": 0.29409656981804166
+      },
+      {
+        "subgroup": "Sparse geography",
+        "n": 33,
+        "method": "Static stacking",
+        "brier": 0.2804398800877569
+      },
+      {
+        "subgroup": "Sparse geography",
+        "n": 33,
+        "method": "Context-aware ensemble",
+        "brier": 0.2977686447130285
+      },
+      {
+        "subgroup": "Dense geography",
+        "n": 196,
+        "method": "Sequential organizer-rate baseline",
+        "brier": 0.18997974097916548
+      },
+      {
+        "subgroup": "Dense geography",
+        "n": 196,
+        "method": "Equal ensemble",
+        "brier": 0.18359829106907194
+      },
+      {
+        "subgroup": "Dense geography",
+        "n": 196,
+        "method": "Static stacking",
+        "brier": 0.1936269325367553
+      },
+      {
+        "subgroup": "Dense geography",
+        "n": 196,
+        "method": "Context-aware ensemble",
+        "brier": 0.17830561152025023
+      }
+    ],
+    "clone_sensitivity": {
+      "1": {
+        "brier": 0.20035659990238633,
+        "difference_from_no_clone": 0.0015052192459788505
+      },
+      "5": {
+        "brier": 0.2034764561753851,
+        "difference_from_no_clone": 0.004625075518977617
+      },
+      "20": {
+        "brier": 0.20613246574093816,
+        "difference_from_no_clone": 0.007281085084530681
+      }
+    },
+    "bootstrap_replicates": 5000
+  },
+  "sensitivity": {
+    "3": {
+      "quorum_threshold": 3,
+      "split_counts": {
+        "fit": 3475,
+        "test": 360,
+        "worker_calibration": 319,
+        "router": 184,
+        "method_calibration": 80
+      },
+      "test_n": 360,
+      "test_positive": 316,
+      "test_prevalence": 0.8777777777777778,
+      "test_organizer_quarter_clusters": 204,
+      "test_organizer_clusters": 86,
+      "best_router_block_worker": "Poisson turnout",
+      "worker_router_brier": {
+        "Calendar logistic": 0.087608902824047,
+        "Organizer-history logistic": 0.08016396268995984,
+        "Event-type logistic": 0.08881407219073825,
+        "Full logistic": 0.08526254867193711,
+        "Extra trees": 0.09025957248575099,
+        "Poisson turnout": 0.07735675610176472
+      },
+      "metrics": {
+        "Late-2018 prevalence baseline": {
+          "brier": 0.10777762245005197,
+          "log_loss": 0.3739093233027361,
+          "auprc": 0.8777777777777778,
+          "auroc": 0.5,
+          "ece_10": 0.022218727073530564,
+          "calibration_intercept": null,
+          "calibration_slope": null,
+          "top20_quorum_yield": null,
+          "top20_selected_n": 0,
+          "mean_probability": 0.8999965048513083,
+          "observed_prevalence": 0.8777777777777778,
+          "brier_ci_low": 0.07607262774266106,
+          "brier_ci_high": 0.14333286732572378,
+          "log_loss_ci_low": 0.2868313594872685,
+          "log_loss_ci_high": 0.47156202298958055,
+          "auprc_ci_low": 0.8333333333333334,
+          "auprc_ci_high": 0.9174093674577635,
+          "auroc_ci_low": 0.5,
+          "auroc_ci_high": 0.5
+        },
+        "Sequential organizer-rate baseline": {
+          "brier": 0.08970757812471307,
+          "log_loss": 0.310666128562575,
+          "auprc": 0.9597965664055874,
+          "auroc": 0.8007767548906789,
+          "ece_10": 0.04869378316399116,
+          "calibration_intercept": 0.5046117992617976,
+          "calibration_slope": 0.691885452473141,
+          "top20_quorum_yield": 0.9861111111111112,
+          "top20_selected_n": 72,
+          "mean_probability": 0.8725080017424512,
+          "observed_prevalence": 0.8777777777777778,
+          "brier_ci_low": 0.06391402798518733,
+          "brier_ci_high": 0.11644283272465024,
+          "log_loss_ci_low": 0.2305374999775452,
+          "log_loss_ci_high": 0.39921533524214203,
+          "auprc_ci_low": 0.9323743030029922,
+          "auprc_ci_high": 0.9814490015913279,
+          "auroc_ci_low": 0.7181559159637683,
+          "auroc_ci_high": 0.871350825632911
+        },
+        "Best router-block worker": {
+          "brier": 0.09219570512173093,
+          "log_loss": 0.3779784451346823,
+          "auprc": 0.9349439848204575,
+          "auroc": 0.7410817031070196,
+          "ece_10": 0.049556297821007574,
+          "calibration_intercept": 1.0349142336749262,
+          "calibration_slope": 0.38763501138252027,
+          "top20_quorum_yield": 0.9583333333333334,
+          "top20_selected_n": 72,
+          "mean_probability": 0.8659305044076168,
+          "observed_prevalence": 0.8777777777777778,
+          "brier_ci_low": 0.06765512226818841,
+          "brier_ci_high": 0.1168887634602952,
+          "log_loss_ci_low": 0.2727184159035655,
+          "log_loss_ci_high": 0.49967498336187927,
+          "auprc_ci_low": 0.9027351086694566,
+          "auprc_ci_high": 0.9667513691985476,
+          "auroc_ci_low": 0.6240981081258525,
+          "auroc_ci_high": 0.8319029418893764
+        },
+        "Equal ensemble": {
+          "brier": 0.09857805387255608,
+          "log_loss": 0.3234149592675317,
+          "auprc": 0.9600895440910701,
+          "auroc": 0.782940161104718,
+          "ece_10": 0.0487500148022819,
+          "calibration_intercept": 0.4996878733047544,
+          "calibration_slope": 0.7357484989163151,
+          "top20_quorum_yield": 1.0,
+          "top20_selected_n": 72,
+          "mean_probability": 0.8679668676404895,
+          "observed_prevalence": 0.8777777777777778,
+          "brier_ci_low": 0.07246850917470603,
+          "brier_ci_high": 0.12709126947832197,
+          "log_loss_ci_low": 0.2524760747133328,
+          "log_loss_ci_high": 0.40383377246862723,
+          "auprc_ci_low": 0.9393682278108374,
+          "auprc_ci_high": 0.9782507154173908,
+          "auroc_ci_low": 0.7036878654970758,
+          "auroc_ci_high": 0.8558253305706965
+        },
+        "Static stacking": {
+          "brier": 0.09388183358512345,
+          "log_loss": 0.34708985905920287,
+          "auprc": 0.9400206562183016,
+          "auroc": 0.7576237054085155,
+          "ece_10": 0.035739014345907774,
+          "calibration_intercept": 0.7078286152286618,
+          "calibration_slope": 0.5506652469040362,
+          "top20_quorum_yield": 0.9722222222222222,
+          "top20_selected_n": 72,
+          "mean_probability": 0.8769706396498628,
+          "observed_prevalence": 0.8777777777777778,
+          "brier_ci_low": 0.06825694791698517,
+          "brier_ci_high": 0.11951411323947003,
+          "log_loss_ci_low": 0.25530845156573695,
+          "log_loss_ci_high": 0.44749991013701085,
+          "auprc_ci_low": 0.9108839484868948,
+          "auprc_ci_high": 0.9724230342918304,
+          "auroc_ci_low": 0.6548137518201189,
+          "auroc_ci_high": 0.8443626720686686
+        },
+        "Context-aware ensemble": {
+          "brier": 0.09694932047846277,
+          "log_loss": 0.32427589982113486,
+          "auprc": 0.9569207456283754,
+          "auroc": 0.785385500575374,
+          "ece_10": 0.05565919275762496,
+          "calibration_intercept": 0.7013270801782874,
+          "calibration_slope": 0.6648115496171516,
+          "top20_quorum_yield": 0.9583333333333334,
+          "top20_selected_n": 72,
+          "mean_probability": 0.8514638813112512,
+          "observed_prevalence": 0.8777777777777778,
+          "brier_ci_low": 0.070780485206975,
+          "brier_ci_high": 0.12438894058368657,
+          "log_loss_ci_low": 0.2504774810018652,
+          "log_loss_ci_high": 0.4033760432890373,
+          "auprc_ci_low": 0.9340513435900097,
+          "auprc_ci_high": 0.9768453371273571,
+          "auroc_ci_low": 0.6918471866350815,
+          "auroc_ci_high": 0.8654259766183539
+        }
+      },
+      "reported_brier_comparisons": {
+        "Equal ensemble": {
+          "difference_context_minus_comparator": -0.0016287333940933192,
+          "bootstrap_ci_low": -0.009842593912084635,
+          "bootstrap_ci_high": 0.005875024046359732,
+          "cluster_robust_se": 0.003977312268445682,
+          "p_value": 0.6821683356814139,
+          "relative_brier_skill": 0.016522271744164985,
+          "holm_adjusted_p": 0.6821683356814139
+        },
+        "Best router-block worker": {
+          "difference_context_minus_comparator": 0.004753615356731832,
+          "bootstrap_ci_low": -0.0036267588686740696,
+          "bootstrap_ci_high": 0.014371851257604496,
+          "cluster_robust_se": 0.0046053004901405676,
+          "p_value": 0.30197597483507044,
+          "relative_brier_skill": -0.05156005207027147,
+          "holm_adjusted_p": 0.6039519496701409
+        },
+        "Sequential organizer-rate baseline": {
+          "difference_context_minus_comparator": 0.007241742353749694,
+          "bootstrap_ci_low": -0.0027023072470599165,
+          "bootstrap_ci_high": 0.01813419220428926,
+          "cluster_robust_se": 0.005253782766704924,
+          "p_value": 0.16808404125950094,
+          "relative_brier_skill": -0.0807260936604721,
+          "holm_adjusted_p": 0.5042521237785028
+        }
+      },
+      "organizer_cluster_sensitivity": {
+        "description": "Paired Brier inference clustered by recurring regional organizer rather than organizer-by-quarter interaction cells.",
+        "comparisons": {
+          "Equal ensemble": {
+            "difference_context_minus_comparator": -0.0016287333940933192,
+            "bootstrap_ci_low": -0.013071841686807943,
+            "bootstrap_ci_high": 0.007736311110399524,
+            "cluster_robust_se": 0.005357826284708783,
+            "p_value": 0.7611344031810661,
+            "relative_brier_skill": 0.016522271744164985,
+            "holm_adjusted_p": 1.0
+          },
+          "Best router-block worker": {
+            "difference_context_minus_comparator": 0.004753615356731832,
+            "bootstrap_ci_low": -0.009011847838443318,
+            "bootstrap_ci_high": 0.020354879528008973,
+            "cluster_robust_se": 0.007676451500198569,
+            "p_value": 0.5357540145210988,
+            "relative_brier_skill": -0.05156005207027147,
+            "holm_adjusted_p": 1.0
+          },
+          "Sequential organizer-rate baseline": {
+            "difference_context_minus_comparator": 0.007241742353749694,
+            "bootstrap_ci_low": -0.00679362283254133,
+            "bootstrap_ci_high": 0.022029384094328395,
+            "cluster_robust_se": 0.007403176353092863,
+            "p_value": 0.3279784058471683,
+            "relative_brier_skill": -0.0807260936604721,
+            "holm_adjusted_p": 0.9839352175415049
+          }
+        }
+      },
+      "weight_summary": {
+        "Calendar logistic": {
+          "mean_weight": 0.13406203420526358,
+          "std_weight": 0.12055372009845118
+        },
+        "Organizer-history logistic": {
+          "mean_weight": 0.19901987193088871,
+          "std_weight": 0.11282835071070381
+        },
+        "Event-type logistic": {
+          "mean_weight": 0.14190828646167852,
+          "std_weight": 0.1266453311640412
+        },
+        "Full logistic": {
+          "mean_weight": 0.14463727103132093,
+          "std_weight": 0.09313530537411935
+        },
+        "Extra trees": {
+          "mean_weight": 0.15386987233379462,
+          "std_weight": 0.14561546216161328
+        },
+        "Poisson turnout": {
+          "mean_weight": 0.2265026640370536,
+          "std_weight": 0.14526809405497215
+        }
+      },
+      "effective_worker_count_mean": 3.87322503643619,
+      "effective_worker_count_event_quantiles": [
+        2.524773125051256,
+        5.214672547075547
+      ],
+      "weight_entropy_mean": 1.514701855707658,
+      "subgroups": [
+        {
+          "subgroup": "Social",
+          "n": 211,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.04190926270760715
+        },
+        {
+          "subgroup": "Social",
+          "n": 211,
+          "method": "Equal ensemble",
+          "brier": 0.06127030346444527
+        },
+        {
+          "subgroup": "Social",
+          "n": 211,
+          "method": "Static stacking",
+          "brier": 0.052613551646654315
+        },
+        {
+          "subgroup": "Social",
+          "n": 211,
+          "method": "Context-aware ensemble",
+          "brier": 0.04948615419135866
+        },
+        {
+          "subgroup": "Work",
+          "n": 149,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.15739512546034637
+        },
+        {
+          "subgroup": "Work",
+          "n": 149,
+          "method": "Equal ensemble",
+          "brier": 0.1514098346518271
+        },
+        {
+          "subgroup": "Work",
+          "n": 149,
+          "method": "Static stacking",
+          "brier": 0.1523221523033583
+        },
+        {
+          "subgroup": "Work",
+          "n": 149,
+          "method": "Context-aware ensemble",
+          "brier": 0.1641622606568451
+        },
+        {
+          "subgroup": "Cold organizer",
+          "n": 37,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.17212089486063567
+        },
+        {
+          "subgroup": "Cold organizer",
+          "n": 37,
+          "method": "Equal ensemble",
+          "brier": 0.17160006381044976
+        },
+        {
+          "subgroup": "Cold organizer",
+          "n": 37,
+          "method": "Static stacking",
+          "brier": 0.17992767364273118
+        },
+        {
+          "subgroup": "Cold organizer",
+          "n": 37,
+          "method": "Context-aware ensemble",
+          "brier": 0.19065128762261388
+        },
+        {
+          "subgroup": "Established organizer",
+          "n": 323,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.08026704339025756
+        },
+        {
+          "subgroup": "Established organizer",
+          "n": 323,
+          "method": "Equal ensemble",
+          "brier": 0.09021330350815342
+        },
+        {
+          "subgroup": "Established organizer",
+          "n": 323,
+          "method": "Static stacking",
+          "brier": 0.0840251893679981
+        },
+        {
+          "subgroup": "Established organizer",
+          "n": 323,
+          "method": "Context-aware ensemble",
+          "brier": 0.08621565860746096
+        },
+        {
+          "subgroup": "Sparse geography",
+          "n": 33,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.15871968836611766
+        },
+        {
+          "subgroup": "Sparse geography",
+          "n": 33,
+          "method": "Equal ensemble",
+          "brier": 0.15685898920712646
+        },
+        {
+          "subgroup": "Sparse geography",
+          "n": 33,
+          "method": "Static stacking",
+          "brier": 0.14695908583963993
+        },
+        {
+          "subgroup": "Sparse geography",
+          "n": 33,
+          "method": "Context-aware ensemble",
+          "brier": 0.16081859329682155
+        },
+        {
+          "subgroup": "Dense geography",
+          "n": 196,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.09107416915046189
+        },
+        {
+          "subgroup": "Dense geography",
+          "n": 196,
+          "method": "Equal ensemble",
+          "brier": 0.10137085356381763
+        },
+        {
+          "subgroup": "Dense geography",
+          "n": 196,
+          "method": "Static stacking",
+          "brier": 0.09777741128640033
+        },
+        {
+          "subgroup": "Dense geography",
+          "n": 196,
+          "method": "Context-aware ensemble",
+          "brier": 0.09622815518214659
+        }
+      ],
+      "clone_sensitivity": {},
+      "bootstrap_replicates": 1000
+    },
+    "10": {
+      "quorum_threshold": 10,
+      "split_counts": {
+        "fit": 3475,
+        "test": 360,
+        "worker_calibration": 319,
+        "router": 184,
+        "method_calibration": 80
+      },
+      "test_n": 360,
+      "test_positive": 85,
+      "test_prevalence": 0.2361111111111111,
+      "test_organizer_quarter_clusters": 204,
+      "test_organizer_clusters": 86,
+      "best_router_block_worker": "Extra trees",
+      "worker_router_brier": {
+        "Calendar logistic": 0.1611221367286016,
+        "Organizer-history logistic": 0.1355522453560749,
+        "Event-type logistic": 0.1596710349369089,
+        "Full logistic": 0.14018912633683203,
+        "Extra trees": 0.12832686414901337,
+        "Poisson turnout": 0.1333507264656527
+      },
+      "metrics": {
+        "Late-2018 prevalence baseline": {
+          "brier": 0.1906385813413108,
+          "log_loss": 0.5709725993628341,
+          "auprc": 0.2361111111111111,
+          "auroc": 0.5,
+          "ece_10": 0.10137024721447219,
+          "calibration_intercept": null,
+          "calibration_slope": null,
+          "top20_quorum_yield": null,
+          "top20_selected_n": 0,
+          "mean_probability": 0.3374813583255833,
+          "observed_prevalence": 0.2361111111111111,
+          "brier_ci_low": 0.17511952668465094,
+          "brier_ci_high": 0.20715989603139187,
+          "log_loss_ci_low": 0.5387664520382293,
+          "log_loss_ci_high": 0.6052587016207811,
+          "auprc_ci_low": 0.1883656509695291,
+          "auprc_ci_high": 0.28694009454299085,
+          "auroc_ci_low": 0.5,
+          "auroc_ci_high": 0.5
+        },
+        "Sequential organizer-rate baseline": {
+          "brier": 0.1597958550601499,
+          "log_loss": 0.5000038211099397,
+          "auprc": 0.5352569778621888,
+          "auroc": 0.781903743315508,
+          "ece_10": 0.1074527197179617,
+          "calibration_intercept": -0.5584149773105835,
+          "calibration_slope": 0.511956160132449,
+          "top20_quorum_yield": 0.5,
+          "top20_selected_n": 72,
+          "mean_probability": 0.2689983015953144,
+          "observed_prevalence": 0.2361111111111111,
+          "brier_ci_low": 0.12965016383362077,
+          "brier_ci_high": 0.1904610883615983,
+          "log_loss_ci_low": 0.41249629542645966,
+          "log_loss_ci_high": 0.5903474866905802,
+          "auprc_ci_low": 0.43846552181846943,
+          "auprc_ci_high": 0.6281203462877618,
+          "auroc_ci_low": 0.7272331225542257,
+          "auroc_ci_high": 0.835249487477498
+        },
+        "Best router-block worker": {
+          "brier": 0.13983427412512206,
+          "log_loss": 0.45188479689090955,
+          "auprc": 0.6465803860670843,
+          "auroc": 0.8201925133689839,
+          "ece_10": 0.07170187766680249,
+          "calibration_intercept": -0.48230576382540996,
+          "calibration_slope": 0.5846562330498287,
+          "top20_quorum_yield": 0.6111111111111112,
+          "top20_selected_n": 72,
+          "mean_probability": 0.25664557343044314,
+          "observed_prevalence": 0.2361111111111111,
+          "brier_ci_low": 0.11197745539449241,
+          "brier_ci_high": 0.16967819532567935,
+          "log_loss_ci_low": 0.3654348494728027,
+          "log_loss_ci_high": 0.5432390949109815,
+          "auprc_ci_low": 0.5485746352273634,
+          "auprc_ci_high": 0.7380687074399518,
+          "auroc_ci_low": 0.7692116248317146,
+          "auroc_ci_high": 0.8708153840594143
+        },
+        "Equal ensemble": {
+          "brier": 0.14868629425182334,
+          "log_loss": 0.4888865560100139,
+          "auprc": 0.6513406153490271,
+          "auroc": 0.8094117647058824,
+          "ece_10": 0.09895457574804614,
+          "calibration_intercept": -0.4290063084471031,
+          "calibration_slope": 0.4986995988240318,
+          "top20_quorum_yield": 0.5833333333333334,
+          "top20_selected_n": 72,
+          "mean_probability": 0.2374896237742137,
+          "observed_prevalence": 0.2361111111111111,
+          "brier_ci_low": 0.11753419519649118,
+          "brier_ci_high": 0.17925716830189015,
+          "log_loss_ci_low": 0.39041026382402777,
+          "log_loss_ci_high": 0.5886130954330228,
+          "auprc_ci_low": 0.5642295460618827,
+          "auprc_ci_high": 0.7434661955828465,
+          "auroc_ci_low": 0.7568031418449475,
+          "auroc_ci_high": 0.8595836120826743
+        },
+        "Static stacking": {
+          "brier": 0.13965711677626205,
+          "log_loss": 0.4507496952416318,
+          "auprc": 0.6590253947441421,
+          "auroc": 0.8203208556149731,
+          "ece_10": 0.07780896373219603,
+          "calibration_intercept": -0.46582159628654124,
+          "calibration_slope": 0.57454845501335,
+          "top20_quorum_yield": 0.5972222222222222,
+          "top20_selected_n": 72,
+          "mean_probability": 0.2505844889009339,
+          "observed_prevalence": 0.2361111111111111,
+          "brier_ci_low": 0.11135116213112073,
+          "brier_ci_high": 0.16955147990759836,
+          "log_loss_ci_low": 0.3625794896772637,
+          "log_loss_ci_high": 0.5396436398758786,
+          "auprc_ci_low": 0.571498270604946,
+          "auprc_ci_high": 0.7467518851963252,
+          "auroc_ci_low": 0.7702165052017843,
+          "auroc_ci_high": 0.8710512401258484
+        },
+        "Context-aware ensemble": {
+          "brier": 0.14286751370077672,
+          "log_loss": 0.47957942758562616,
+          "auprc": 0.6491066835689296,
+          "auroc": 0.8138181818181819,
+          "ece_10": 0.09397228748819987,
+          "calibration_intercept": -0.41106832087210804,
+          "calibration_slope": 0.4914027204454518,
+          "top20_quorum_yield": 0.5833333333333334,
+          "top20_selected_n": 72,
+          "mean_probability": 0.22875334665961466,
+          "observed_prevalence": 0.2361111111111111,
+          "brier_ci_low": 0.11288134345806777,
+          "brier_ci_high": 0.1729757977733219,
+          "log_loss_ci_low": 0.3765478217540823,
+          "log_loss_ci_high": 0.5796956190604592,
+          "auprc_ci_low": 0.5558099965346727,
+          "auprc_ci_high": 0.7391325035055062,
+          "auroc_ci_low": 0.762097315460036,
+          "auroc_ci_high": 0.8647728950235543
+        }
+      },
+      "reported_brier_comparisons": {
+        "Equal ensemble": {
+          "difference_context_minus_comparator": -0.005818780551046644,
+          "bootstrap_ci_low": -0.01498083761246943,
+          "bootstrap_ci_high": 0.002665451532429248,
+          "cluster_robust_se": 0.004503610702872058,
+          "p_value": 0.19634826149902995,
+          "relative_brier_skill": 0.03913461277871121,
+          "holm_adjusted_p": 0.3926965229980599
+        },
+        "Best router-block worker": {
+          "difference_context_minus_comparator": 0.0030332395756546486,
+          "bootstrap_ci_low": -0.009230081955497453,
+          "bootstrap_ci_high": 0.014612157300694404,
+          "cluster_robust_se": 0.005933813380911869,
+          "p_value": 0.6092258653315863,
+          "relative_brier_skill": -0.02169167462435246,
+          "holm_adjusted_p": 0.6092258653315863
+        },
+        "Sequential organizer-rate baseline": {
+          "difference_context_minus_comparator": -0.016928341359373184,
+          "bootstrap_ci_low": -0.03629593774236454,
+          "bootstrap_ci_high": 0.0017274623858820814,
+          "cluster_robust_se": 0.009054128468018062,
+          "p_value": 0.061527985404635444,
+          "relative_brier_skill": 0.10593729951882085,
+          "holm_adjusted_p": 0.18458395621390633
+        }
+      },
+      "organizer_cluster_sensitivity": {
+        "description": "Paired Brier inference clustered by recurring regional organizer rather than organizer-by-quarter interaction cells.",
+        "comparisons": {
+          "Equal ensemble": {
+            "difference_context_minus_comparator": -0.005818780551046644,
+            "bootstrap_ci_low": -0.020693584783280858,
+            "bootstrap_ci_high": 0.0057272889646782415,
+            "cluster_robust_se": 0.006865508961861117,
+            "p_value": 0.39669524941974244,
+            "relative_brier_skill": 0.03913461277871121,
+            "holm_adjusted_p": 0.7933904988394849
+          },
+          "Best router-block worker": {
+            "difference_context_minus_comparator": 0.0030332395756546486,
+            "bootstrap_ci_low": -0.014549307505342585,
+            "bootstrap_ci_high": 0.019284895182465286,
+            "cluster_robust_se": 0.008667902111232889,
+            "p_value": 0.726384254182574,
+            "relative_brier_skill": -0.02169167462435246,
+            "holm_adjusted_p": 0.7933904988394849
+          },
+          "Sequential organizer-rate baseline": {
+            "difference_context_minus_comparator": -0.016928341359373184,
+            "bootstrap_ci_low": -0.043362522242106,
+            "bootstrap_ci_high": 0.006531478939528954,
+            "cluster_robust_se": 0.012930823719396984,
+            "p_value": 0.19048476342030674,
+            "relative_brier_skill": 0.10593729951882085,
+            "holm_adjusted_p": 0.5714542902609202
+          }
+        }
+      },
+      "weight_summary": {
+        "Calendar logistic": {
+          "mean_weight": 0.09013882319310301,
+          "std_weight": 0.09220255381976533
+        },
+        "Organizer-history logistic": {
+          "mean_weight": 0.19002168549285223,
+          "std_weight": 0.10610616997656942
+        },
+        "Event-type logistic": {
+          "mean_weight": 0.17251367873196635,
+          "std_weight": 0.1878627427192489
+        },
+        "Full logistic": {
+          "mean_weight": 0.1681864214439536,
+          "std_weight": 0.09916921894181338
+        },
+        "Extra trees": {
+          "mean_weight": 0.21492985033770262,
+          "std_weight": 0.12297293229170558
+        },
+        "Poisson turnout": {
+          "mean_weight": 0.16420954080042222,
+          "std_weight": 0.1114309907145218
+        }
+      },
+      "effective_worker_count_mean": 3.9068549937971997,
+      "effective_worker_count_event_quantiles": [
+        2.260857029506033,
+        5.209616034302822
+      ],
+      "weight_entropy_mean": 1.5167450120415709,
+      "subgroups": [
+        {
+          "subgroup": "Social",
+          "n": 211,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.13984287013997954
+        },
+        {
+          "subgroup": "Social",
+          "n": 211,
+          "method": "Equal ensemble",
+          "brier": 0.13035224677524934
+        },
+        {
+          "subgroup": "Social",
+          "n": 211,
+          "method": "Static stacking",
+          "brier": 0.12707644107716415
+        },
+        {
+          "subgroup": "Social",
+          "n": 211,
+          "method": "Context-aware ensemble",
+          "brier": 0.12300002182613223
+        },
+        {
+          "subgroup": "Work",
+          "n": 149,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.18805142430951866
+        },
+        {
+          "subgroup": "Work",
+          "n": 149,
+          "method": "Equal ensemble",
+          "brier": 0.17464927423542814
+        },
+        {
+          "subgroup": "Work",
+          "n": 149,
+          "method": "Static stacking",
+          "brier": 0.15747270451122622
+        },
+        {
+          "subgroup": "Work",
+          "n": 149,
+          "method": "Context-aware ensemble",
+          "brier": 0.17100201561721956
+        },
+        {
+          "subgroup": "Cold organizer",
+          "n": 37,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.2898692844601213
+        },
+        {
+          "subgroup": "Cold organizer",
+          "n": 37,
+          "method": "Equal ensemble",
+          "brier": 0.31364197417504563
+        },
+        {
+          "subgroup": "Cold organizer",
+          "n": 37,
+          "method": "Static stacking",
+          "brier": 0.29849127986645313
+        },
+        {
+          "subgroup": "Cold organizer",
+          "n": 37,
+          "method": "Context-aware ensemble",
+          "brier": 0.30958809484382027
+        },
+        {
+          "subgroup": "Established organizer",
+          "n": 323,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.1448958027759426
+        },
+        {
+          "subgroup": "Established organizer",
+          "n": 323,
+          "method": "Equal ensemble",
+          "brier": 0.12979044237207346
+        },
+        {
+          "subgroup": "Established organizer",
+          "n": 323,
+          "method": "Static stacking",
+          "brier": 0.12146249128295844
+        },
+        {
+          "subgroup": "Established organizer",
+          "n": 323,
+          "method": "Context-aware ensemble",
+          "brier": 0.12376949047386462
+        },
+        {
+          "subgroup": "Sparse geography",
+          "n": 33,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.2033783377544811
+        },
+        {
+          "subgroup": "Sparse geography",
+          "n": 33,
+          "method": "Equal ensemble",
+          "brier": 0.23508766198134534
+        },
+        {
+          "subgroup": "Sparse geography",
+          "n": 33,
+          "method": "Static stacking",
+          "brier": 0.20742090996903342
+        },
+        {
+          "subgroup": "Sparse geography",
+          "n": 33,
+          "method": "Context-aware ensemble",
+          "brier": 0.2283946031701549
+        },
+        {
+          "subgroup": "Dense geography",
+          "n": 196,
+          "method": "Sequential organizer-rate baseline",
+          "brier": 0.16494768672634008
+        },
+        {
+          "subgroup": "Dense geography",
+          "n": 196,
+          "method": "Equal ensemble",
+          "brier": 0.14014438035821966
+        },
+        {
+          "subgroup": "Dense geography",
+          "n": 196,
+          "method": "Static stacking",
+          "brier": 0.12642014345659286
+        },
+        {
+          "subgroup": "Dense geography",
+          "n": 196,
+          "method": "Context-aware ensemble",
+          "brier": 0.13428825116658022
+        }
+      ],
+      "clone_sensitivity": {},
+      "bootstrap_replicates": 1000
+    }
+  },
+  "rolling_origin": [
+    {
+      "fold": 1,
+      "fit_end": 2013,
+      "test_year": 2017,
+      "test_n": 319,
+      "equal_brier": 0.18322471392501422,
+      "context_brier": 0.18127229846339948,
+      "difference_context_minus_equal": -0.0019524154616147316
+    },
+    {
+      "fold": 2,
+      "fit_end": 2014,
+      "test_year": 2018,
+      "test_n": 264,
+      "equal_brier": 0.18825004799698525,
+      "context_brier": 0.18201959300268986,
+      "difference_context_minus_equal": -0.006230454994295392
+    },
+    {
+      "fold": 3,
+      "fit_end": 2015,
+      "test_year": 2019,
+      "test_n": 293,
+      "equal_brier": 0.1944573048503049,
+      "context_brier": 0.19258051510435809,
+      "difference_context_minus_equal": -0.001876789745946822
+    }
+  ],
+  "count_results": {
+    "Global historical mean": {
+      "mae_attendees": 5.417134292565947,
+      "rmsle": 0.7237177310112938,
+      "poisson_deviance": 6.640932318864864
+    },
+    "Organizer historical mean": {
+      "mae_attendees": 4.583619963506919,
+      "rmsle": 0.6102497613911014,
+      "poisson_deviance": 4.371543868238662
+    },
+    "Poisson GLM": {
+      "mae_attendees": 13.950732276349118,
+      "rmsle": 0.5946885112718919,
+      "poisson_deviance": 20.58939855071623
+    },
+    "Poisson gradient boosting": {
+      "mae_attendees": 4.6071778115193975,
+      "rmsle": 0.629930644782702,
+      "poisson_deviance": 3.749954834076377
+    },
+    "Extra-trees count": {
+      "mae_attendees": 3.803732738744348,
+      "rmsle": 0.5830609651150347,
+      "poisson_deviance": 3.3014324962340154
+    }
+  },
+  "scope": {
+    "observed": "Documented attendee count at realized meetups and whether count reached the analysis-defined five-person quorum.",
+    "not_observed": "Failed proposals, invitation exposure, verified physical presence, event quality, welfare, safety, or causal effects of recommendation."
+  }
+}

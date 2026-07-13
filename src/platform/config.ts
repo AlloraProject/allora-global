@@ -67,10 +67,13 @@ const schema = z
     OPENAI_BASE_URL: z.url().default("https://api.openai.com/v1"),
     OPENAI_MODEL: z.string().optional(),
 
+    /** Accounts allowed to resolve disputes (comma-separated emails); a steward never resolves a guild they belong to. */
+    STEWARD_EMAILS: z.string().default(""),
+
     DEMO_PARTICIPANT_SIMULATION: bool(true),
     SIMULATION_LAB_ENABLED: bool(true),
     DEV_WALLET_ENABLED: bool(true),
-    SHORT_DISPUTE_WINDOWS: bool(true),
+    DEMO_SHORT_WINDOWS: bool(true),
     SCHEDULER_ENABLED: bool(true),
     SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(5000),
   })
@@ -92,7 +95,7 @@ const schema = z
       if (env.BETTER_AUTH_SECRET === DEV_AUTH_SECRET) issue("BETTER_AUTH_SECRET", "Set a unique secret in production");
       if (env.RUNTIME_SIGNING_SECRET === DEV_RUNTIME_SECRET) issue("RUNTIME_SIGNING_SECRET", "Set a unique secret in production");
       if (!env.APP_ORIGIN.startsWith("https://")) issue("APP_ORIGIN", "Production requires an https origin");
-      for (const flag of ["DEMO_PARTICIPANT_SIMULATION", "SIMULATION_LAB_ENABLED", "DEV_WALLET_ENABLED", "SHORT_DISPUTE_WINDOWS"] as const) {
+      for (const flag of ["DEMO_PARTICIPANT_SIMULATION", "SIMULATION_LAB_ENABLED", "DEV_WALLET_ENABLED", "DEMO_SHORT_WINDOWS"] as const) {
         if (env[flag]) issue(flag, `${flag} must be false in production`);
       }
     }
@@ -100,6 +103,7 @@ const schema = z
 
 export type AppConfig = z.infer<typeof schema> & {
   trustedOrigins: string[];
+  stewardEmails: Set<string>;
   usingDevSecrets: boolean;
 };
 
@@ -116,6 +120,11 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     ...env,
     trustedOrigins: [env.APP_ORIGIN, ...extra],
+    stewardEmails: new Set(
+      env.STEWARD_EMAILS.split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    ),
     usingDevSecrets: env.BETTER_AUTH_SECRET === DEV_AUTH_SECRET || env.RUNTIME_SIGNING_SECRET === DEV_RUNTIME_SECRET,
   };
 }

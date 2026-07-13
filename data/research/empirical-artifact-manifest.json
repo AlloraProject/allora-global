@@ -1,0 +1,93 @@
+{
+  "study": "Retrospective, non-preregistered temporal prediction benchmark on documented turnout at recorded realized meetups",
+  "dataset_doi": "https://doi.org/10.17605/OSF.IO/EHA4R",
+  "dataset_license": "CC BY-SA 4.0",
+  "seed": 20261008,
+  "files": [
+    {
+      "path": "data/raw/dewiki_meetups.csv",
+      "bytes": 9886630,
+      "sha256": "290f3c0bdb45ac417948e9b0235feee4bf07af5885439b31b515b5ec92a2f007"
+    },
+    {
+      "path": "data/audit-report.json",
+      "bytes": 5392,
+      "sha256": "0482da4f4d013d6c1ac3ce0d65be317627735d03572f861e991996393a016c38"
+    },
+    {
+      "path": "source/audit_empirical_data.py",
+      "bytes": 5708,
+      "sha256": "79b35a26775fee2354032ac74a21bfe98973520c7328fb0d9804d988f5844ac5"
+    },
+    {
+      "path": "source/empirical_benchmark.py",
+      "bytes": 60157,
+      "sha256": "eef93daf3d0f8cde627efa4b28b9a9af466e7e034f15352dee3b564259f802e3"
+    },
+    {
+      "path": "source/generate_research_inputs.py",
+      "bytes": 11929,
+      "sha256": "3f003214f5f4321659aa3e370c43e69df2d045b07d48cb47c5ce846adc343a6a"
+    },
+    {
+      "path": "source/generate_research_diagrams.py",
+      "bytes": 20367,
+      "sha256": "f392903aa730b9247f233469a8fbcf33bc3128bf52694085b83123bf31ba9da0"
+    },
+    {
+      "path": "source/rerender_empirical_figures.py",
+      "bytes": 1567,
+      "sha256": "acdd615a923f1b3389b4e6cfdac4600cd217275e285fa5a840397a93cea26517"
+    },
+    {
+      "path": "results/empirical/empirical-results.json",
+      "bytes": 45503,
+      "sha256": "2ab3e0d6c824b9b8e6646a248a81471ea8bec857db79d47174a65213a9d81627"
+    },
+    {
+      "path": "results/empirical/test-predictions.csv",
+      "bytes": 60584,
+      "sha256": "83e381df22cf23d725b74935e9b07e3d7811b966c852426c4a4599359516740c"
+    },
+    {
+      "path": "results/empirical/subgroup-results.csv",
+      "bytes": 1471,
+      "sha256": "4032ccaefdef16e9b2a22b693660b999edb8ce0b3ed3c9fc8e3ba00d2ac3f4a4"
+    },
+    {
+      "path": "paper/Allora_Global_Research_Paper_v1.0.typ",
+      "bytes": 54840,
+      "sha256": "3d18ac00daf63ed3690cbe7a83380ed4b30e923bc51b5750a3586d60c4444b58"
+    },
+    {
+      "path": "paper/diagrams.typ",
+      "bytes": 18582,
+      "sha256": "657d6ce3bbbd5a0e0160bd3a48332426bf92d617bc25e534c51368131deaa120"
+    },
+    {
+      "path": "paper/references.bib",
+      "bytes": 5528,
+      "sha256": "bf11acbe10695c44d210264b7270cfde21194a68b303b0186f1d1df81104e316"
+    },
+    {
+      "path": "paper/ieee.csl",
+      "bytes": 17587,
+      "sha256": "b4c7619fc16c45a31e4cc3271eab94ffe83192d3b4c7fc729470a3b459448de3"
+    },
+    {
+      "path": "paper/Allora_Global_Research_Paper_v1.0.pdf",
+      "bytes": 575717,
+      "sha256": "d721e932ff556e8e86133b6900037272f5bcee9a1d8d233128e7efedcd336600"
+    },
+    {
+      "path": "paper/Allora_Global_Research_Paper_v1.0.docx",
+      "bytes": 2434346,
+      "sha256": "188727349d29d94c04b7b0069cb141f03cbc0d2f7722c7e812bfd1fa8e6d51d8"
+    },
+    {
+      "path": "requirements.lock",
+      "bytes": 711,
+      "sha256": "e48318e7a331c73ca840fa95dad2917c4c2bb5cac0a2298497b268414c35d132"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+subgroup,n,method,brier
+Social,211,Sequential organizer-rate baseline,0.18758666165665627
+Social,211,Equal ensemble,0.19293090735332155
+Social,211,Static stacking,0.1971345337652863
+Social,211,Context-aware ensemble,0.18642838523713692
+Work,149,Sequential organizer-rate baseline,0.2253231207466282
+Work,149,Equal ensemble,0.22070541368820507
+Work,149,Static stacking,0.2191855594187194
+Work,149,Context-aware ensemble,0.21644367618302549
+Cold organizer,37,Sequential organizer-rate baseline,0.23989765109759587
+Cold organizer,37,Equal ensemble,0.2482718016967345
+Cold organizer,37,Static stacking,0.24526940989031323
+Cold organizer,37,Context-aware ensemble,0.24808112000716392
+Established organizer,323,Sequential organizer-rate baseline,0.1990022213937803
+Established organizer,323,Equal ensemble,0.19940393631057035
+Established organizer,323,Static stacking,0.20179277650750158
+Established organizer,323,Context-aware ensemble,0.19321206066885951
+Sparse geography,33,Sequential organizer-rate baseline,0.27684866628128774
+Sparse geography,33,Equal ensemble,0.29409656981804166
+Sparse geography,33,Static stacking,0.2804398800877569
+Sparse geography,33,Context-aware ensemble,0.2977686447130285
+Dense geography,196,Sequential organizer-rate baseline,0.18997974097916548
+Dense geography,196,Equal ensemble,0.18359829106907194
+Dense geography,196,Static stacking,0.1936269325367553
+Dense geography,196,Context-aware ensemble,0.17830561152025023
