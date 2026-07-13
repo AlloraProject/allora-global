@@ -20,10 +20,12 @@ type TemplateRow = typeof templates.$inferSelect;
 type VenueRow = typeof venues.$inferSelect;
 type ZoneRow = typeof zones.$inferSelect;
 
+/** One active intent in the pool; a person with several intents appears once per intent. */
 export interface PoolMember {
   userId: string;
   handle: string;
   intentId: string | null;
+  mode: GuildMode | null;
   zone: ZoneRow;
   radiusKm: number;
   windowStart: Date;
@@ -114,6 +116,7 @@ function covers(member: PoolMember, start: Date, end: Date): boolean {
 
 function eligibleFor(member: PoolMember, template: TemplateRow, start: Date, end: Date, venueZone: ZoneRow, ctx: FormationContext, reasons: Record<string, number>): boolean {
   const bump = (k: string) => (reasons[k] = (reasons[k] ?? 0) + 1);
+  if (member.mode !== null && member.mode !== template.mode) return false;
   if (!covers(member, start, end)) return (bump("member_time_window"), false);
   if (member.busy.some(([s, e]) => s.getTime() < end.getTime() && e.getTime() > start.getTime())) return (bump("member_double_booked"), false);
   if (zoneDistanceKm(member.zone, venueZone, ctx.cellSizeKm) > member.radiusKm) return (bump("member_travel_radius"), false);
@@ -209,8 +212,10 @@ export function buildTeam(ctx: FormationContext, args: TeamBuildArgs, reasons: R
 
   let backupLiquidity = 0;
   for (const role of template.roles.filter((r) => r.mandatory)) {
+    const counted = new Set<string>();
     for (const m of candidates) {
-      if (slots.some((s) => s.userId === m.userId) || !offers(m, role.slug)) continue;
+      if (counted.has(m.userId) || slots.some((s) => s.userId === m.userId) || !offers(m, role.slug)) continue;
+      counted.add(m.userId);
       const d = zoneDistanceKm(m.zone, venueZone, ctx.cellSizeKm);
       backupLiquidity +=
         distanceKernel(d, LIQUIDITY_BANDWIDTH_KM) * (m.roleReputation.get(role.slug) ?? 0.5) * travelCompatibility(d, m.radiusKm);
@@ -439,20 +444,14 @@ export async function loadFormationContext(
   const history = await loadHistory(db, { templateSlug: "", proposerUserId: null, mode: args.mode ?? "work", zoneId: "", participantIds: userIds });
   const busyRows = await busyIntervals(db, userIds, args.now);
 
-  // One pool entry per user: their intent with the latest-ending window.
-  const byUser = new Map<string, (typeof eligibleRows)[number]>();
-  for (const row of eligibleRows) {
-    const prev = byUser.get(row.intent.userId);
-    if (!prev || row.intent.windowEnd > prev.intent.windowEnd) byUser.set(row.intent.userId, row);
-  }
-
-  const pool: PoolMember[] = [...byUser.values()].map(({ intent, profile }) => {
+  const pool: PoolMember[] = eligibleRows.map(({ intent, profile }) => {
     const declared = roleRows.filter((r) => r.userId === intent.userId);
     const declaredSet = new Set(declared.map((r) => r.roleSlug));
     return {
       userId: intent.userId,
       handle: profile.handle,
       intentId: intent.id,
+      mode: intent.mode,
       zone: zoneById.get(intent.zoneId) as ZoneRow,
       radiusKm: Math.min(intent.radiusKm, profile.travelRadiusKm * 1.5),
       windowStart: intent.windowStart,
@@ -499,6 +498,7 @@ export async function proposerAsMember(
     userId,
     handle: profile.handle,
     intentId: existing?.intentId ?? null,
+    mode: null,
     zone,
     radiusKm: profile.travelRadiusKm,
     windowStart: window.start,
