@@ -13,7 +13,7 @@ import {
   numeric,
   pgTable,
   primaryKey,
-  real,
+  doublePrecision,
   text,
   timestamp,
   uniqueIndex,
@@ -46,7 +46,7 @@ export const vaults = pgTable(
     state: text("state").$type<VaultState>().notNull(),
     executionMode: text("execution_mode").$type<ExecutionMode>().notNull(),
     custody: text("custody").$type<"ledger_simulation">().notNull(),
-    activationThreshold: real("activation_threshold").notNull(),
+    activationThreshold: doublePrecision("activation_threshold").notNull(),
     inferenceRecordId: text("inference_record_id"),
     fundingDeadline: ts("funding_deadline").notNull(),
     submissionDeadline: ts("submission_deadline").notNull(),
@@ -204,7 +204,7 @@ export const outcomes = pgTable(
     topicId: text("topic_id")
       .notNull()
       .references(() => topics.id),
-    value: real("value").notNull(),
+    value: doublePrecision("value").notNull(),
     evidence: jsonb("evidence").$type<OutcomeEvidence>().notNull(),
     evidenceHash: text("evidence_hash").notNull(),
     containsSimulatedEvidence: boolean("contains_simulated_evidence").notNull(),

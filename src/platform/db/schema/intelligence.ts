@@ -12,7 +12,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
-  real,
+  doublePrecision,
   text,
   timestamp,
   uniqueIndex,
@@ -49,7 +49,7 @@ export const topics = pgTable(
     params: jsonb("params").$type<TopicParams>().notNull(),
     contentHash: text("content_hash").notNull(),
     /** EMA of the network's log Brier loss; exp() of it is used as L_{i−1} (whitepaper Eq. 4). */
-    networkLogLossEma: real("network_log_loss_ema"),
+    networkLogLossEma: doublePrecision("network_log_loss_ema"),
     resolvedCount: integer("resolved_count").notNull().default(0),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
@@ -70,11 +70,11 @@ export const topicWorkers = pgTable(
     description: text("description").notNull(),
     modelVersion: text("model_version").notNull(),
     params: jsonb("params").$type<Record<string, number>>().notNull().default({}),
-    regret: real("regret").notNull().default(0),
-    naiveRegret: real("naive_regret").notNull().default(0),
-    meanLoss: real("mean_loss"),
+    regret: doublePrecision("regret").notNull().default(0),
+    naiveRegret: doublePrecision("naive_regret").notNull().default(0),
+    meanLoss: doublePrecision("mean_loss"),
     scoredCount: integer("scored_count").notNull().default(0),
-    lastScore: real("last_score"),
+    lastScore: doublePrecision("last_score"),
     recentScores: jsonb("recent_scores").$type<number[]>().notNull().default([]),
     active: boolean("active").notNull().default(true),
     updatedAt: ts("updated_at").notNull().defaultNow(),
@@ -90,7 +90,7 @@ export const workerContextStats = pgTable(
       .references(() => topicWorkers.id),
     contextKey: text("context_key").notNull(),
     n: integer("n").notNull().default(0),
-    lossEma: real("loss_ema").notNull(),
+    lossEma: doublePrecision("loss_ema").notNull(),
   },
   (t) => [primaryKey({ columns: [t.workerId, t.contextKey] })],
 );
@@ -127,10 +127,10 @@ export const inferenceRecords = pgTable(
     alloraTopicId: integer("allora_topic_id"),
     alloraBlockHeight: bigint("allora_block_height", { mode: "number" }),
     status: text("status").$type<"complete" | "pending_network" | "failed">().notNull(),
-    value: real("value"),
-    naiveValue: real("naive_value"),
-    contextPoolValue: real("context_pool_value"),
-    equalValue: real("equal_value"),
+    value: doublePrecision("value"),
+    naiveValue: doublePrecision("naive_value"),
+    contextPoolValue: doublePrecision("context_pool_value"),
+    equalValue: doublePrecision("equal_value"),
     confidenceInterval: jsonb("confidence_interval").$type<Array<{ percentile: number; value: number }>>().notNull().default([]),
     inferers: jsonb("inferers").$type<InfererRecord[]>().notNull().default([]),
     forecasters: jsonb("forecasters").$type<ForecasterRecord[]>().notNull().default([]),
@@ -167,7 +167,7 @@ export const topicScores = pgTable(
     candidateId: text("candidate_id")
       .notNull()
       .references(() => candidates.id, { onDelete: "cascade" }),
-    outcome: real("outcome").notNull(),
+    outcome: doublePrecision("outcome").notNull(),
     losses: jsonb("losses")
       .$type<{
         network: number;

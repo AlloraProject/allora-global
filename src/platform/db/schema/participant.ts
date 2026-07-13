@@ -12,7 +12,7 @@ import {
   numeric,
   pgTable,
   primaryKey,
-  real,
+  doublePrecision,
   text,
   timestamp,
   uniqueIndex,
@@ -41,7 +41,7 @@ export const profiles = pgTable(
     handle: text("handle").notNull().unique(),
     bio: text("bio").notNull().default(""),
     homeZoneId: text("home_zone_id").references(() => zones.id),
-    travelRadiusKm: real("travel_radius_km").notNull().default(3),
+    travelRadiusKm: doublePrecision("travel_radius_km").notNull().default(3),
     maxRiskTier: text("max_risk_tier").$type<RiskTier>().notNull().default("low"),
     ageConfirmedAt: ts("age_confirmed_at"),
     onboardedAt: ts("onboarded_at"),
@@ -149,7 +149,7 @@ export const intents = pgTable(
     zoneId: text("zone_id")
       .notNull()
       .references(() => zones.id),
-    radiusKm: real("radius_km").notNull(),
+    radiusKm: doublePrecision("radius_km").notNull(),
     budgetAsset: text("budget_asset").$type<AssetCode>(),
     budgetAmount: numeric("budget_amount", { precision: 78, scale: 0 }),
     maxGroupSize: integer("max_group_size"),
