@@ -119,7 +119,7 @@ export async function scoreInference(
               target: [workerContextStats.workerId, workerContextStats.contextKey],
               set: {
                 n: sql`${workerContextStats.n} + 1`,
-                lossEma: sql`${CONTEXT_ALPHA} * ${workerLoss} + ${1 - CONTEXT_ALPHA} * ${workerContextStats.lossEma}`,
+                lossEma: sql`${CONTEXT_ALPHA}::double precision * ${workerLoss}::double precision + ${1 - CONTEXT_ALPHA}::double precision * ${workerContextStats.lossEma}`,
               },
             });
         }
