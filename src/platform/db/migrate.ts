@@ -2,9 +2,10 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { config } from "../config";
+import { projectPath } from "../paths";
 import { createDatabase } from "./client";
 
-const MIGRATIONS_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../drizzle");
+const MIGRATIONS_DIR = projectPath("drizzle");
 
 /** Apply pending SQL migrations from ./drizzle in order; already-applied migrations are skipped. */
 export async function runMigrations(connectionString: string): Promise<void> {

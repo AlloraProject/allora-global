@@ -53,7 +53,7 @@ import { decide, POLICY_VERSION, type PolicyParticipant } from "./policy";
 import { computeTerritoryDto, densityQuartiles, loadTerritory } from "./territory";
 import { blockedPairs } from "../participant/profiles";
 import { getOwnIntent } from "../participant/intents";
-import { verifyCommitmentProof } from "../participant/wallets";
+import { activeWallet, verifyCommitmentProof } from "../participant/wallets";
 import { buildFeatures, loadHistory, type RoleStructure } from "../intelligence/features";
 import { recordInference, verifyInferenceRecord } from "../intelligence/runtime";
 import { getFormationTopic } from "../intelligence/topic";
@@ -662,6 +662,7 @@ export async function declineGuild(deps: AppDeps, userId: string, candidateId: s
 export async function depositToVault(deps: AppDeps, userId: string, candidateId: string, asset: AssetCode) {
   const now = deps.clock.now();
   return deps.db.transaction(async (tx) => {
+    if (!(await activeWallet(tx, userId))) throw errors.walletRequired();
     const candidate = await lockCandidate(tx, candidateId);
     if (!candidate.isMaterial) throw errors.conflict("NO_VAULT", "This guild has no vault");
     const vault = await vaultForCandidate(tx, candidateId);
