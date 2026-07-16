@@ -30,7 +30,6 @@ export async function buildApp(deps: AppDeps, options: BuildAppOptions = {}): Pr
     bodyLimit: 64 * 1024,
     requestIdHeader: "x-request-id",
     genReqId: () => uuidv7(),
-    disableRequestLogging: deps.config.NODE_ENV === "test",
   });
 
   app.setValidatorCompiler(validatorCompiler);
