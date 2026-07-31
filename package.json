@@ -52,14 +52,18 @@
     "fastify-plugin": "^6.0.0",
     "fastify-type-provider-zod": "^7.0.0",
     "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "secure-json-parse": "^4.1.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@cosmjs/stargate": "^0.39.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.0",
     "@types/node": "^26.6.4",
     "@types/pg": "^8.23.1",
     "concurrently": "^10.0.6",
+    "cosmjs-types": "^0.11.0",
     "cross-env": "^10.1.0",
     "drizzle-kit": "^0.31.11",
     "embedded-postgres": "18.4.0-beta.17",

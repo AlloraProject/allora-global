@@ -5,11 +5,11 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { BenchmarkDto } from "@allora-global/shared/contracts";
 import { sha256Hex } from "../platform/crypto";
+import { projectPath } from "../platform/paths";
 
-const DATA_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../data/research");
+const DATA_DIR = projectPath("data", "research");
 
 const METHODS: Array<{ key: string; label: string; column: string; resultKey: string }> = [
   { key: "prevalence", label: "Late-2018 prevalence", column: "p_late_2018_prevalence_baseline", resultKey: "Late-2018 prevalence baseline" },
