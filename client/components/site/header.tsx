@@ -8,8 +8,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { useMe } from "@/lib/queries";
 
 const LINKS = [
-  { href: "/network", label: "Allora network" },
-  { href: "/research", label: "Evidence" },
+  { href: "/network", label: "Allora network", short: "Network" },
+  { href: "/research", label: "Evidence", short: "Evidence" },
 ];
 
 export function SiteHeader() {
@@ -21,14 +21,15 @@ export function SiteHeader() {
         <Link href="/" aria-label="Allora Global home">
           <Wordmark />
         </Link>
-        <nav aria-label="Primary" className="hidden items-center gap-1 sm:flex">
+        <nav aria-label="Primary" className="flex items-center gap-1">
           {LINKS.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className={clsx("rounded-lg px-3 py-1.5 text-sm transition-colors", pathname === l.href ? "bg-ink-800 text-fog-50" : "text-fog-300 hover:text-fog-50")}
+              className={clsx("rounded-lg px-2 py-1.5 text-xs transition-colors sm:px-3 sm:text-sm", pathname === l.href ? "bg-ink-800 text-fog-50" : "text-fog-300 hover:text-fog-50")}
             >
-              {l.label}
+              <span className="sm:hidden">{l.short}</span>
+              <span className="hidden sm:inline">{l.label}</span>
             </Link>
           ))}
         </nav>
@@ -39,7 +40,7 @@ export function SiteHeader() {
             </ButtonLink>
           ) : (
             <>
-              <ButtonLink href="/login" variant="ghost" size="sm">
+              <ButtonLink href="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">
                 Sign in
               </ButtonLink>
               <ButtonLink href="/register" size="sm">

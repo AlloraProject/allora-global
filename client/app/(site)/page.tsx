@@ -154,8 +154,9 @@ export default function LandingPage() {
             <li className="flex items-start gap-3">
               <SimulatedTag />
               <span className="text-fog-200">
-                Guild Vault custody and {config.data?.executionMode === "simulation" ? "all ALLO balances" : "stablecoin balances"} are a simulated ledger. Demo participants answer
-                through a behavioural model.
+                Guild Vault custody is a simulated ledger
+                {config.data ? (config.data.executionMode === "simulation" ? ", and so are all ALLO balances" : "; ALLO inference fees are real transactions") : ""}. Demo
+                participants answer through a behavioural model.
               </span>
             </li>
           </ul>
