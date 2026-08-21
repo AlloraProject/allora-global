@@ -2,17 +2,26 @@
 
 import { useEffect, useState, type RefObject } from "react";
 
+let webglSupport: boolean | undefined;
+
+function detectWebgl(): boolean {
+  if (webglSupport !== undefined) return webglSupport;
+  try {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    webglSupport = Boolean(gl);
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  } catch {
+    webglSupport = false;
+  }
+  return webglSupport;
+}
+
 /** WebGL availability and reduced-motion preference, resolved on the client only. */
 export function useRenderSupport(): { ready: boolean; webgl: boolean; reducedMotion: boolean } {
   const [state, setState] = useState({ ready: false, webgl: false, reducedMotion: false });
   useEffect(() => {
-    let webgl = false;
-    try {
-      const canvas = document.createElement("canvas");
-      webgl = Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
-    } catch {
-      webgl = false;
-    }
+    const webgl = detectWebgl();
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setState({ ready: true, webgl, reducedMotion: media.matches });
     update();

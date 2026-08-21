@@ -1,12 +1,14 @@
 "use client";
 
-import { Html, OrbitControls, QuadraticBezierLine } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { OrbitControls, QuadraticBezierLine } from "@react-three/drei";
+import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { ZoneDto } from "@allora-global/shared/contracts";
 import { GUILD_MODES, type GuildMode } from "@allora-global/shared/domain";
 import { axialToWorld, MODE_HEX, useInView } from "./support";
+import { SceneTooltip, useTooltipStore, type TooltipStore } from "./tooltip";
 
 export interface TerritoryArc {
   fromZoneId: string;
@@ -38,7 +40,7 @@ function hash01(seed: string): number {
   return ((h >>> 0) % 10000) / 10000;
 }
 
-function Zone({ zone, maxLiquidity, selected, hovered, onHover, onSelect, reducedMotion }: {
+function Zone({ zone, maxLiquidity, selected, hovered, onHover, onSelect, reducedMotion, tips }: {
   zone: ZoneDto;
   maxLiquidity: number;
   selected: boolean;
@@ -46,6 +48,7 @@ function Zone({ zone, maxLiquidity, selected, hovered, onHover, onSelect, reduce
   onHover: (id: string | null) => void;
   onSelect?: (id: string) => void;
   reducedMotion: boolean;
+  tips?: TooltipStore;
 }) {
   const [x, z] = axialToWorld(zone.q, zone.r, CELL);
   const intensity = maxLiquidity > 0 ? zone.liquidity.total / maxLiquidity : 0;
@@ -55,6 +58,16 @@ function Zone({ zone, maxLiquidity, selected, hovered, onHover, onSelect, reduce
   const emissive = useMemo(() => new THREE.Color(MODE_HEX[mode]), [mode]);
   const motes = BUCKET_MOTES[zone.activityBucket];
   const moteRefs = useRef<THREE.Mesh[]>([]);
+  const showTip = (e: ThreeEvent<PointerEvent>) =>
+    tips?.show(
+      e.nativeEvent.clientX,
+      e.nativeEvent.clientY,
+      <>
+        <p className="font-medium text-fog-50">{zone.name}</p>
+        <p className="num text-signal-300">n_eff {zone.liquidity.total.toFixed(2)}</p>
+        <p className="text-fog-400">activity: {zone.activityBucket}</p>
+      </>,
+    );
 
   useFrame(({ clock }) => {
     if (reducedMotion) return;
@@ -72,8 +85,13 @@ function Zone({ zone, maxLiquidity, selected, hovered, onHover, onSelect, reduce
         onPointerOver={(e) => {
           e.stopPropagation();
           onHover(zone.id);
+          showTip(e);
         }}
-        onPointerOut={() => onHover(null)}
+        onPointerMove={showTip}
+        onPointerOut={() => {
+          onHover(null);
+          tips?.hide();
+        }}
         onClick={(e) => {
           e.stopPropagation();
           onSelect?.(zone.id);
@@ -104,15 +122,6 @@ function Zone({ zone, maxLiquidity, selected, hovered, onHover, onSelect, reduce
           </mesh>
         );
       })}
-      {hovered && (
-        <Html position={[0, height + 0.7, 0]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
-          <div className="whitespace-nowrap rounded-lg border border-ink-600 bg-ink-850/95 px-3 py-2 text-xs shadow-xl">
-            <p className="font-medium text-fog-50">{zone.name}</p>
-            <p className="num text-signal-300">n_eff {zone.liquidity.total.toFixed(2)}</p>
-            <p className="text-fog-400">activity: {zone.activityBucket}</p>
-          </div>
-        </Html>
-      )}
     </group>
   );
 }
@@ -168,16 +177,20 @@ function Arcs({ arcs, zones, reducedMotion }: { arcs: TerritoryArc[]; zones: Zon
 export default function TerritoryScene({ zones, arcs = [], selectedZoneId = null, onSelectZone, reducedMotion, interactive = true, className }: Props) {
   const wrapper = useRef<HTMLDivElement>(null);
   const inView = useInView(wrapper);
+  const tips = useTooltipStore(wrapper);
   const [hovered, setHovered] = useState<string | null>(null);
   const maxLiquidity = Math.max(0.0001, ...zones.map((z) => z.liquidity.total));
   return (
-    <div ref={wrapper} className={className} aria-hidden={!interactive}>
+    <div ref={wrapper} className={clsx("relative", className)} aria-hidden={!interactive}>
       <Canvas
         dpr={[1, 1.75]}
         frameloop={inView && !reducedMotion ? "always" : "demand"}
         camera={{ position: [6.5, 7.5, 8.5], fov: 38 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
-        onPointerMissed={() => setHovered(null)}
+        onPointerMissed={() => {
+          setHovered(null);
+          tips.hide();
+        }}
       >
         <color attach="background" args={["#05070d"]} />
         <fog attach="fog" args={["#05070d", 14, 26]} />
@@ -196,6 +209,7 @@ export default function TerritoryScene({ zones, arcs = [], selectedZoneId = null
               onHover={interactive ? setHovered : () => undefined}
               onSelect={interactive ? onSelectZone : undefined}
               reducedMotion={reducedMotion}
+              tips={interactive ? tips : undefined}
             />
           ))}
           <Arcs arcs={arcs} zones={zones} reducedMotion={reducedMotion} />
@@ -206,6 +220,7 @@ export default function TerritoryScene({ zones, arcs = [], selectedZoneId = null
         </group>
         <OrbitControls enablePan={false} enableZoom={interactive} minDistance={7} maxDistance={18} maxPolarAngle={Math.PI / 2.3} autoRotate={!reducedMotion} autoRotateSpeed={0.35} />
       </Canvas>
+      <SceneTooltip store={tips} />
     </div>
   );
 }
