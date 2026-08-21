@@ -28,7 +28,6 @@ import {
   profiles,
   roles,
   templates,
-  user,
   vaults,
   venues,
   zones,

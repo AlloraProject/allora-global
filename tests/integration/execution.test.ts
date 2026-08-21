@@ -124,7 +124,7 @@ describe("wallet ownership, Guild Vaults and ALLO operations (simulation mode)",
     });
     assert.equal(proposal.status, 201, JSON.stringify(proposal.body));
     const guildId = proposal.body.generated[0]!.id;
-    let guild = (await call<GuildDetailDto>(h, "GET", `/api/guilds/${guildId}`, { session: learner })).body;
+    const guild = (await call<GuildDetailDto>(h, "GET", `/api/guilds/${guildId}`, { session: learner })).body;
     assert.equal(guild.isMaterial, true);
     assert.equal(guild.vault?.state, "created");
     assert.equal(guild.vault?.custody, "ledger_simulation");
