@@ -26,7 +26,7 @@ export default function GuildPage({ params }: { params: Promise<{ id: string }> 
   if (guild.error || !guild.data) return <ErrorState error={guild.error} title="Guild unavailable" onRetry={() => guild.refetch()} />;
   const g = guild.data;
   const template = templates.data?.find((t) => t.slug === g.templateSlug);
-  const showDeadline = g.status === "open" && new Date(g.commitmentDeadline).getTime() > Date.now();
+  const showDeadline = g.status === "open";
 
   return (
     <div className="flex flex-col gap-5">

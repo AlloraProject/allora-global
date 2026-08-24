@@ -278,7 +278,7 @@ export default function ResearchPage() {
             ))}
           </ul>
           <p className="mt-3 text-[11px] text-fog-500">
-            Each file's SHA-256 is checked against the paper's artifact manifest when the API loads it. Dataset:{" "}
+            Each file’s SHA-256 is checked against the paper’s artifact manifest when the API loads it. Dataset:{" "}
             <a href={b.datasetDoi} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
               OSF EHA4R <ExternalLink className="size-3" />
             </a>{" "}

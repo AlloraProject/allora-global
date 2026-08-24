@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
-import { updateProfileSchema, updateRolesSchema, type MeDto } from "@allora-global/shared/contracts";
+import { updateProfileSchema, updateRolesSchema, type MeDto, type RoleDto } from "@allora-global/shared/contracts";
 import { GUILD_MODES, MODE_LABELS } from "@allora-global/shared/domain";
 import { api, errorMessage } from "@/lib/api";
 import { keys, useRoles, useTerritory } from "@/lib/queries";
@@ -30,7 +30,7 @@ export function ProfileForm({ me, onSaved, submitLabel }: { me: MeDto; onSaved?:
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const rolesByMode = useMemo(() => {
-    const map = new Map<string, NonNullable<typeof roles.data>>();
+    const map = new Map<string, RoleDto[]>();
     for (const mode of GUILD_MODES) map.set(mode, (roles.data ?? []).filter((r) => r.modes[0] === mode));
     return map;
   }, [roles.data]);

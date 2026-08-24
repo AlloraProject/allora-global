@@ -19,6 +19,17 @@ function toLocalInput(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function initialForm() {
+  return {
+    startAt: toLocalInput(new Date(Date.now() + 3 * 3_600_000)),
+    deadlineMinutes: 10,
+    zoneId: "",
+    venueId: "",
+    proposerRole: "",
+    title: "",
+  };
+}
+
 const DEADLINES = [
   { label: "10 minutes", minutes: 10 },
   { label: "1 hour", minutes: 60 },
@@ -43,23 +54,17 @@ export default function ProposePage() {
   const key = useRef(newIdempotencyKey());
   const [slug, setSlug] = useState<string | null>(null);
   const template = templates.data?.find((t) => t.slug === slug) ?? null;
-  const [form, setForm] = useState({
-    startAt: toLocalInput(new Date(Date.now() + 3 * 3_600_000)),
-    deadlineMinutes: 10,
-    zoneId: me.data?.profile?.homeZoneId ?? "",
-    venueId: "",
-    proposerRole: "",
-    title: "",
-  });
+  const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [run, setRun] = useState<FormationRunDto | null>(null);
+  const zoneId = form.zoneId || me.data?.profile?.homeZoneId || "";
 
   const venues = useMemo(
     () =>
       (territory.data?.venues ?? [])
         .filter((v) => !template || template.venueKinds.includes(v.kind))
-        .sort((a, b) => Number(b.zoneId === form.zoneId) - Number(a.zoneId === form.zoneId)),
-    [territory.data, template, form.zoneId],
+        .sort((a, b) => Number(b.zoneId === zoneId) - Number(a.zoneId === zoneId)),
+    [territory.data, template, zoneId],
   );
   const myRoles = useMemo(() => (template ? template.roles.filter((r) => me.data?.roles.includes(r.slug)) : []), [template, me.data]);
 
@@ -70,7 +75,7 @@ export default function ProposePage() {
       const payload = {
         templateSlug: slug,
         startAt: start.toISOString(),
-        zoneId: form.zoneId,
+        zoneId,
         venueId: form.venueId || null,
         commitmentDeadline: deadline.toISOString(),
         proposerRole: form.proposerRole,
@@ -152,7 +157,7 @@ export default function ProposePage() {
             </Field>
             <Field label="Zone" error={errors.zoneId}>
               {(a) => (
-                <Select {...a} value={form.zoneId} onChange={(e) => setForm({ ...form, zoneId: e.target.value, venueId: "" })}>
+                <Select {...a} value={zoneId} onChange={(e) => setForm({ ...form, zoneId: e.target.value, venueId: "" })}>
                   <option value="">Choose…</option>
                   {territory.data?.zones.map((z) => (
                     <option key={z.id} value={z.id}>

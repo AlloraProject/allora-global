@@ -52,7 +52,7 @@ export default function LandingPage() {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <p className="eyebrow mb-4 text-signal-300">Predictive coordination on the Allora Network</p>
           <h1 className="text-4xl font-semibold leading-[1.05] text-fog-50 md:text-5xl lg:text-[3.4rem]">
-            Form the groups that are <span className="text-ember-300">likely to happen</span>, with everyone's consent.
+            Form the groups that are <span className="text-ember-300">likely to happen</span>, with everyone’s consent.
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-fog-300 md:text-lg">
             Allora Global turns private intents into candidate guilds for work, learning, play and social life. Each candidate gets a formation probability from
@@ -147,7 +147,7 @@ export default function LandingPage() {
             <li className="flex items-start gap-3">
               <SimulatedTag />
               <span className="text-fog-200">
-                The formation topic runs locally with six worker models and three forecasters combined by Allora's published synthesis equations; no Allora Global topic
+                The formation topic runs locally with six worker models and three forecasters combined by Allora’s published synthesis equations; no Allora Global topic
                 exists on-chain yet.
               </span>
             </li>

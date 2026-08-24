@@ -148,7 +148,7 @@ export default function NetworkPage() {
         <PanelHeader title="How Allora Global connects to a live topic" />
         <div className="grid gap-4 text-sm text-fog-300 md:grid-cols-3">
           <p>
-            <span className="text-fog-100">Formation topic.</span> A multi-output topic (allora-chain v0.17 labelled outputs) where each epoch evaluates a batch of candidates. A candidate's label is{" "}
+            <span className="text-fog-100">Formation topic.</span> A multi-output topic (allora-chain v0.17 labelled outputs) where each epoch evaluates a batch of candidates. A candidate’s label is{" "}
             <code className="num text-xs">g-&lt;first 16 hex of its content hash&gt;</code>, and workers read the candidate registry to predict formation.
           </p>
           <p>
@@ -156,7 +156,7 @@ export default function NetworkPage() {
             candidate. Until workers submit, the record stays <em>pending</em> and the policy takes no decision.
           </p>
           <p>
-            <span className="text-fog-100">Paying for inference.</span> Inference fees use the chain's <code className="num text-xs">FundTopic</code> message, signed in your wallet. In this
+            <span className="text-fog-100">Paying for inference.</span> Inference fees use the chain’s <code className="num text-xs">FundTopic</code> message, signed in your wallet. In this
             deployment the formation topic runs on the simulated runtime because no Allora Global topic exists on-chain yet.
           </p>
         </div>
