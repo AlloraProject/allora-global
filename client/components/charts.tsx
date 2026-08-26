@@ -55,21 +55,23 @@ export interface ReliabilitySeries {
 
 /** Reliability diagram: observed frequency against mean predicted probability; the diagonal is perfect calibration. */
 export function ReliabilityChart({ series, caption }: { series: ReliabilitySeries[]; caption?: string }) {
-  const size = 220;
-  const pad = 28;
-  const scale = (v: number) => pad + v * (size - pad * 1.5);
-  const y = (v: number) => size - scale(v) + pad / 2;
+  const margin = { top: 8, right: 8, bottom: 30, left: 38 };
+  const plot = 190;
+  const width = margin.left + plot + margin.right;
+  const height = margin.top + plot + margin.bottom;
+  const scale = (v: number) => margin.left + v * plot;
+  const y = (v: number) => margin.top + (1 - v) * plot;
   return (
     <figure className="flex flex-col gap-2">
-      <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-sm" role="img" aria-label={caption ?? "Reliability diagram"}>
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full max-w-sm" role="img" aria-label={caption ?? "Reliability diagram"}>
         {[0, 0.25, 0.5, 0.75, 1].map((t) => (
           <g key={t}>
             <line x1={scale(t)} x2={scale(t)} y1={y(0)} y2={y(1)} stroke="#172036" />
             <line x1={scale(0)} x2={scale(1)} y1={y(t)} y2={y(t)} stroke="#172036" />
-            <text x={scale(t)} y={y(0) + 12} textAnchor="middle" fontSize="7" className="fill-fog-500 font-mono">
+            <text x={scale(t)} y={y(0) + 11} textAnchor="middle" fontSize="7" className="fill-fog-500 font-mono">
               {t}
             </text>
-            <text x={scale(0) - 6} y={y(t) + 2} textAnchor="end" fontSize="7" className="fill-fog-500 font-mono">
+            <text x={scale(0) - 5} y={y(t) + 2.5} textAnchor="end" fontSize="7" className="fill-fog-500 font-mono">
               {t}
             </text>
           </g>
@@ -94,10 +96,10 @@ export function ReliabilityChart({ series, caption }: { series: ReliabilitySerie
             ))}
           </g>
         ))}
-        <text x={size / 2} y={size - 2} textAnchor="middle" fontSize="7.5" className="fill-fog-400">
+        <text x={scale(0.5)} y={height - 4} textAnchor="middle" fontSize="7.5" className="fill-fog-400">
           mean predicted probability
         </text>
-        <text x={8} y={size / 2} textAnchor="middle" fontSize="7.5" className="fill-fog-400" transform={`rotate(-90 8 ${size / 2})`}>
+        <text x={9} y={y(0.5)} textAnchor="middle" fontSize="7.5" className="fill-fog-400" transform={`rotate(-90 9 ${y(0.5)})`}>
           observed frequency
         </text>
       </svg>

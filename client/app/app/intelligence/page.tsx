@@ -80,7 +80,7 @@ export default function IntelligencePage() {
               </ul>
             </div>
           </div>
-          <Notice tone={t.provider.kind === "simulated" ? "sim" : "info"} title="Provider">
+          <Notice tone={t.provider.kind === "simulated" ? "sim" : "info"} title="Provider" className="mt-4">
             {t.provider.description} Records are signed with {t.signingKey.algorithm} key <span className="num">{t.signingKey.keyId}</span>.
           </Notice>
         </Panel>
@@ -171,7 +171,7 @@ export default function IntelligencePage() {
             </div>
             <ReliabilityChart
               series={[{ label: "Network inference", color: "#6ff0d3", points: t.scoreboard.calibration }]}
-              caption="Five equal-width bins. Points on the dashed diagonal mean predicted probabilities match observed formation rates."
+              caption="Five equal-width bins. A point on the dashed diagonal means guilds in that bin formed as often as predicted."
             />
           </div>
         )}

@@ -48,11 +48,12 @@ export function ErrorState({ error, onRetry, title = "Could not load this" }: { 
   );
 }
 
-export function Notice({ tone = "info", title, children }: { tone?: "info" | "warn" | "sim"; title?: string; children: ReactNode }) {
+export function Notice({ tone = "info", title, children, className }: { tone?: "info" | "warn" | "sim"; title?: string; children: ReactNode; className?: string }) {
   return (
     <div
       className={clsx(
         "rounded-[12px] border px-4 py-3 text-sm",
+        className,
         tone === "info" && "border-ink-600 bg-ink-850 text-fog-200",
         tone === "warn" && "border-warn/40 bg-warn/10 text-warn",
         tone === "sim" && "sim-stripes border-ember-500/40 text-ember-200",

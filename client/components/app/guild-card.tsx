@@ -25,7 +25,7 @@ export function GuildCard({ guild }: { guild: GuildSummaryDto }) {
           <h3 className="truncate font-semibold text-fog-50 group-hover:text-ember-200">{guild.title}</h3>
         </div>
         {invited && (
-          <div className="text-right">
+          <div className="ml-auto text-right">
             <p className="eyebrow">Respond within</p>
             <Countdown to={guild.commitmentDeadline} className="text-sm" />
           </div>
