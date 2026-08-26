@@ -150,7 +150,7 @@ export default function WalletPage() {
           ) : (
             <div className="flex flex-col gap-3">
               {providers.map((p) => (
-                <div key={p.provider} className="flex items-center justify-between gap-3 rounded-[12px] border border-ink-750 p-3">
+                <div key={p.provider} role="group" aria-label={providerLabel[p.provider]} className="flex items-center justify-between gap-3 rounded-[12px] border border-ink-750 p-3">
                   <div>
                     <p className="text-sm font-medium text-fog-100">{providerLabel[p.provider]}</p>
                     <p className="text-xs text-fog-400">

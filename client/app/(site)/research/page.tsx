@@ -269,7 +269,11 @@ export default function ResearchPage() {
           <ul className="flex flex-col gap-2 text-xs">
             {b.provenance.files.map((f) => (
               <li key={f.path} className="flex items-start gap-2">
-                {f.verified ? <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-ok" /> : <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-bad" />}
+                {f.verified ? (
+                  <CheckCircle2 role="img" aria-label="Hash verified" className="mt-0.5 size-3.5 shrink-0 text-ok" />
+                ) : (
+                  <TriangleAlert role="img" aria-label="Hash mismatch" className="mt-0.5 size-3.5 shrink-0 text-bad" />
+                )}
                 <span className="min-w-0">
                   <span className="text-fog-200">{f.path}</span>
                   <span className="num block break-all text-fog-500">{f.sha256}</span>
