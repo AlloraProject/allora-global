@@ -16,8 +16,18 @@ export interface DatabaseHandle {
   close(): Promise<void>;
 }
 
-export function createDatabase(connectionString: string, max = 10): DatabaseHandle {
+/**
+ * pg-pool re-emits errors from idle clients (server restart, killed backend, network reset) on the
+ * pool, and an EventEmitter without an `error` listener throws, which would take the process down.
+ * The broken client is already discarded and the next query opens a fresh connection.
+ */
+export function createDatabase(
+  connectionString: string,
+  max = 10,
+  onIdleClientError: (error: Error) => void = (error) => process.emitWarning(`PostgreSQL idle client error: ${error.message}`),
+): DatabaseHandle {
   const pool = new pg.Pool({ connectionString, max, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000 });
+  pool.on("error", onIdleClientError);
   const db = drizzle(pool, { schema });
   return { db, pool, close: () => pool.end() };
 }
