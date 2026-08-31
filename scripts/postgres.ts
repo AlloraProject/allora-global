@@ -106,13 +106,18 @@ async function ensureDatabases(port: number, user: string, password: string, dat
 /**
  * The server outlives pg_ctl and would inherit captured stdio pipes, which keeps execFile waiting
  * forever on Windows. Output goes to the log file instead, and only pg_ctl's exit code is awaited.
+ *
+ * On Windows pg_ctl runs the server through cmd.exe. A detached pg_ctl has no console, so cmd.exe
+ * would open a new console window, and closing that window or pressing Ctrl+C in it stops the
+ * database. Not detached, `windowsHide` with ignored stdio gives pg_ctl a console without a window,
+ * which the server inherits. Elsewhere `detached` starts a new session, away from terminal signals.
  */
 function pgCtlStart(bin: Binaries, port: number): Promise<void> {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(
       bin.pg_ctl,
       ["start", "-D", DATA_DIR, "-l", LOG_FILE, "-w", "-t", "60", "-o", `-p ${port} -h 127.0.0.1`],
-      { stdio: "ignore", detached: true, windowsHide: true },
+      { stdio: "ignore", detached: platform() !== "win32", windowsHide: true },
     );
     child.once("error", reject);
     child.once("exit", (code) =>

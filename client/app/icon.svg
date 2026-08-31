@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <defs>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#c9fff2"/>
+      <stop offset="100%" stop-color="#33d6b2"/>
+    </radialGradient>
+  </defs>
+  <rect width="24" height="24" rx="5" fill="#05070d"/>
+  <polygon points="12,3 19.79,7.5 19.79,16.5 12,21 4.21,16.5 4.21,7.5" fill="none" stroke="#ffbd61" stroke-opacity="0.55" stroke-width="1"/>
+  <g stroke="#6ff0d3" stroke-opacity="0.45" stroke-width="0.8">
+    <line x1="12" y1="12" x2="12" y2="3"/>
+    <line x1="12" y1="12" x2="19.79" y2="7.5"/>
+    <line x1="12" y1="12" x2="19.79" y2="16.5"/>
+    <line x1="12" y1="12" x2="12" y2="21"/>
+    <line x1="12" y1="12" x2="4.21" y2="16.5"/>
+    <line x1="12" y1="12" x2="4.21" y2="7.5"/>
+  </g>
+  <circle cx="12" cy="3" r="1.9" fill="#ffbd61"/>
+  <circle cx="19.79" cy="7.5" r="1.9" fill="#ffd08a"/>
+  <circle cx="19.79" cy="16.5" r="1.9" fill="#ffbd61"/>
+  <circle cx="12" cy="21" r="1.9" fill="#ffd08a"/>
+  <circle cx="4.21" cy="16.5" r="1.9" fill="#ffbd61"/>
+  <circle cx="4.21" cy="7.5" r="1.9" fill="#ffd08a"/>
+  <circle cx="12" cy="12" r="3.1" fill="url(#core)"/>
+</svg>

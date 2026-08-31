@@ -35,7 +35,7 @@
     "test:unit": "tsx --test --test-reporter=spec \"packages/shared/src/**/*.test.ts\" \"src/**/*.unit.test.ts\"",
     "test:integration": "tsx --test --test-concurrency=1 --test-reporter=spec \"tests/integration/**/*.test.ts\"",
     "test:live": "cross-env LIVE_NETWORK_TESTS=1 tsx --test --test-reporter=spec \"tests/live/**/*.test.ts\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "npm run build -w client && playwright test"
   },
   "dependencies": {
     "@allora-global/shared": "*",

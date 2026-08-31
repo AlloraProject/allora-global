@@ -15,7 +15,9 @@ export interface BuiltDeps {
 
 /** Wire integrations from configuration; anything unconfigured falls back to its local implementation. */
 export function buildDeps(config: AppConfig, log: Logger, overrides: Partial<AppDeps> & { clock?: Clock } = {}): BuiltDeps {
-  const database = createDatabase(config.DATABASE_URL, config.DATABASE_POOL_MAX);
+  const database = createDatabase(config.DATABASE_URL, config.DATABASE_POOL_MAX, (error) =>
+    log.error({ err: error.message, code: (error as NodeJS.ErrnoException).code }, "PostgreSQL connection lost; the pool reconnects on the next query"),
+  );
   const chainNetwork = walletNetwork(config);
   const chain = new AlloraRestClient(chainNetwork, config.ALLORA_EMISSIONS_API_VERSION, config.ALLORA_HTTP_TIMEOUT_MS);
   const showcase =

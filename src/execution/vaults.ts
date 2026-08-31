@@ -13,7 +13,7 @@ import type { VaultDto } from "@allora-global/shared/contracts";
 import type { DbExecutor } from "../platform/db/client";
 import {
   candidateSlots,
-  candidates,
+  type candidates,
   operations,
   profiles,
   simulatedAccounts,
