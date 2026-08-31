@@ -65,9 +65,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     <div className="mx-auto w-full max-w-md px-4 py-14">
       <div className="panel p-7 animate-rise">
         <LogoMark className="mb-5 size-9" />
-        <h1 className="text-2xl font-semibold text-fog-50">{mode === "register" ? "Join the Meridian pilot" : "Welcome back"}</h1>
+        <h1 className="text-2xl font-semibold text-fog-50">{mode === "register" ? "Create your account" : "Welcome back"}</h1>
         <p className="mt-1 text-sm text-fog-300">
-          {mode === "register" ? "Create an account to post intents and take part in guilds." : "Sign in to see your invitations and guilds."}
+          {mode === "register"
+            ? "Post intents and take part in guilds in Meridian, a demo territory with simulated participants."
+            : "Sign in to see your invitations and guilds."}
         </p>
         <form onSubmit={onSubmit} noValidate className="mt-6 flex flex-col gap-4">
           {mode === "register" && (
