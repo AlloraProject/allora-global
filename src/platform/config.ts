@@ -54,8 +54,6 @@ const schema = z
     ALLORA_FUND_TOPIC_ID: z.coerce.number().int().positive().optional(),
     ALLORA_SHOWCASE_TOPIC_ID: z.coerce.number().int().positive().default(69),
     ALLORA_SHOWCASE_NETWORK: z.enum(["testnet", "mainnet"]).default("testnet"),
-    ALLORA_API_BASE_URL: z.url().default("https://api.allora.network/v2"),
-    ALLORA_API_KEY: z.string().optional(),
     ALLORA_HTTP_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(8000),
 
     FORMATION_INFERENCE_PROVIDER: z.enum(["simulated", "allora"]).default("simulated"),
