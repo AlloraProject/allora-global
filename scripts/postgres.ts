@@ -16,6 +16,7 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import pg from "pg";
 import { config } from "../src/platform/config";
+import { isEmbeddedDatabaseUrl } from "../src/platform/db/embedded";
 
 const run = promisify(execFile);
 const DATA_DIR = resolve(process.env.EMBEDDED_PG_DATA_DIR ?? ".data/postgres");
@@ -126,7 +127,14 @@ function pgCtlStart(bin: Binaries, port: number): Promise<void> {
   });
 }
 
+function embeddedNotice(action: string): boolean {
+  if (!isEmbeddedDatabaseUrl(config().DATABASE_URL)) return false;
+  console.log(`DATABASE_URL uses the built-in database, so "${action}" is not needed. npm run dev creates it. Set DATABASE_URL to a postgres:// address to manage a separate PostgreSQL server.`);
+  return true;
+}
+
 async function start() {
+  if (embeddedNotice("db:start")) return;
   const bin = await binaries();
   const { port, user, password, databases } = target();
   if (!existsSync(join(DATA_DIR, "PG_VERSION"))) await initialise(bin, user, password);
@@ -140,6 +148,7 @@ async function start() {
 }
 
 async function stop() {
+  if (embeddedNotice("db:stop")) return;
   const bin = await binaries();
   if (!(await isRunning(bin))) {
     console.log("PostgreSQL is not running");
@@ -150,6 +159,7 @@ async function stop() {
 }
 
 async function status() {
+  if (embeddedNotice("db:status")) return;
   const bin = await binaries();
   console.log((await isRunning(bin)) ? `PostgreSQL running (data: ${DATA_DIR})` : "PostgreSQL is not running");
 }

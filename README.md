@@ -38,15 +38,22 @@ labelled as simulated in the API data and in the UI.
 
 ## Quick start
 
-Requirements: Node.js 22.12 or newer (developed with Node 26 and npm 11). No Docker and no
-system PostgreSQL install: `npm run setup` runs PostgreSQL 18 from the `embedded-postgres` npm
-binaries. Any PostgreSQL 14+ server works instead.
+Requirements: Node.js 22.12 or newer (developed with Node 26 and npm 11). No Docker, Python, or
+system PostgreSQL install. The default database runs inside the API process. `npm run setup`
+still starts a standalone PostgreSQL 18 from the `embedded-postgres` binaries when you opt into
+that.
 
 ```bash
 npm install
-npm run setup   # start the local PostgreSQL cluster, run migrations, seed demo data
-npm run dev     # API on http://127.0.0.1:4000 and web app on http://localhost:3000
+npm run dev     # built-in database, API on http://127.0.0.1:4000, web app on http://localhost:3000
 ```
+
+`npm install` installs the API at the repository root and then the client into `client/node_modules`.
+`npm run dev` is enough on a machine that has only Node.js. The API creates a PostgreSQL-compatible
+database in `.data/pglite` (no PostgreSQL install, Docker, or Python), applies migrations, and
+seeds the demo territory. Set `DATABASE_URL` to a `postgres://` address and use `npm run setup`
+when you want a standalone PostgreSQL server instead. Integration tests and the Playwright
+suite use that server's `_test` database, so they still need `npm run db:start`.
 
 Open http://localhost:3000, create an account, set your boundaries and roles, and post an intent.
 The seeded demo participants answer invitations through the participant simulator, so a guild
@@ -119,7 +126,7 @@ src/                     Fastify API, organised by the paper's planes
   execution/             Guild Vault, outcomes and disputes, ALLO operations
   platform/              config, database, HTTP app, auth, security, scheduler
 packages/shared/         synthesis maths, domain vocabulary, request schemas and DTOs, FundTopic codec
-client/                  Next.js 16 app (React 19, Tailwind 4, React Three Fiber)
+client/                  Next.js 16 app, installed separately into client/node_modules
 drizzle/                 SQL migrations
 data/research/           benchmark artifacts from the research paper (CC BY-SA 4.0)
 scripts/                 local PostgreSQL manager, simulation lab, inspection

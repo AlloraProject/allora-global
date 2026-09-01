@@ -11,6 +11,7 @@ export function ModeBanner() {
   else parts.push(`ALLO inference fees are real ${data.chain.chainId} transactions`);
   if (data.inferenceProvider === "simulated") parts.push("formation predictions come from a local simulated topic runtime using Allora's synthesis equations");
   if (data.features.demoParticipants) parts.push("demo participants are simulated");
+  if (data.features.embeddedDatabase) parts.push("data is kept in the built-in local database");
   return (
     <div className={data.executionMode === "simulation" ? "sim-stripes border-b border-ember-500/30" : "border-b border-pulse-500/30 bg-pulse-500/10"}>
       <p className="mx-auto max-w-7xl px-4 py-1.5 text-[11px] leading-snug text-ember-200 md:px-6">

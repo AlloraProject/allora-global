@@ -34,6 +34,7 @@ export function publicConfig(cfg: AppConfig): PublicConfigDto {
       demoParticipants: cfg.DEMO_PARTICIPANT_SIMULATION,
       shortWindows: cfg.DEMO_SHORT_WINDOWS,
       intentParser: cfg.INTENT_PARSER,
+      embeddedDatabase: cfg.databaseDriver === "embedded",
     },
     links: {
       website: "https://www.allora.network/",

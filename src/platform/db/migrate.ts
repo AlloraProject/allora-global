@@ -4,6 +4,7 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { config } from "../config";
 import { projectPath } from "../paths";
 import { createDatabase } from "./client";
+import { resolveDatabaseUrl, stopEmbeddedDatabase } from "./embedded";
 
 const MIGRATIONS_DIR = projectPath("drizzle");
 
@@ -19,13 +20,15 @@ export async function runMigrations(connectionString: string): Promise<void> {
 
 const isEntrypoint = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isEntrypoint) {
-  const url = process.env.MIGRATE_DATABASE_URL ?? config().DATABASE_URL;
+  const configured = process.env.MIGRATE_DATABASE_URL ?? config().DATABASE_URL;
+  const url = await resolveDatabaseUrl(configured);
   runMigrations(url)
     .then(() => {
-      console.log(`Migrations applied to ${new URL(url).pathname.slice(1)}`);
+      console.log(configured === url ? `Migrations applied to ${new URL(url).pathname.slice(1)}` : "Migrations applied to the built-in database");
     })
     .catch((error: unknown) => {
       console.error("Migration failed:", error);
       process.exitCode = 1;
-    });
+    })
+    .finally(() => stopEmbeddedDatabase());
 }

@@ -31,7 +31,8 @@ const schema = z
     ADDITIONAL_TRUSTED_ORIGINS: z.string().default(""),
     TRUST_PROXY: z.string().default("loopback"),
 
-    DATABASE_URL: z.string().default("postgres://allora:allora_dev_password@127.0.0.1:54329/allora_global"),
+    // "pglite" uses the built-in database (no PostgreSQL install). A postgres:// URL uses a real server.
+    DATABASE_URL: z.string().default("pglite"),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
 
     BETTER_AUTH_SECRET: z.string().min(32).default(DEV_AUTH_SECRET),
@@ -103,6 +104,8 @@ export type AppConfig = z.infer<typeof schema> & {
   trustedOrigins: string[];
   stewardEmails: Set<string>;
   usingDevSecrets: boolean;
+  /** "embedded" is the built-in PGlite database. "postgres" is a DATABASE_URL the operator provided. */
+  databaseDriver: "embedded" | "postgres";
 };
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -124,6 +127,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
         .filter(Boolean),
     ),
     usingDevSecrets: env.BETTER_AUTH_SECRET === DEV_AUTH_SECRET || env.RUNTIME_SIGNING_SECRET === DEV_RUNTIME_SECRET,
+    databaseDriver: env.DATABASE_URL === "pglite" || env.DATABASE_URL.startsWith("pglite:") ? "embedded" : "postgres",
   };
 }
 
