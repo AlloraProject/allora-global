@@ -61,6 +61,11 @@ says what would close it.
 - **The development wallet keeps its mnemonic in `localStorage`.** It exists for local testing
   and must be disabled in production; the API refuses to start in production otherwise.
 
+## Field, feed, and identity
+
+- The state map, moving trails, illustrated portraits, scores, badges, and sample posts are fixtures. They are labeled simulated. A browser location is shown only after a click, only in that browser, and is not uploaded.
+- Soulbound tokens saved from the identity page are simulated records. The database rejects a row that claims to be a real token. Allora mainnet does not issue them. A value in the URL is discarded and is not treated as authorization. Mainnet reachability on that page is a real REST read, separate from the animation.
+
 ## Operations
 
 - **The scheduler runs inside each API process.** Tasks are idempotent and use row locks, so

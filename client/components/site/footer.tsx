@@ -48,6 +48,21 @@ export function SiteFooter() {
           <p className="eyebrow mb-3">Allora Global</p>
           <ul className="space-y-2 text-sm">
             <li>
+              <Link href="/map" className="text-fog-300 hover:text-fog-50">
+                Sample field
+              </Link>
+            </li>
+            <li>
+              <Link href="/community" className="text-fog-300 hover:text-fog-50">
+                Sample feed
+              </Link>
+            </li>
+            <li>
+              <Link href="/identity" className="text-fog-300 hover:text-fog-50">
+                Simulated identity
+              </Link>
+            </li>
+            <li>
               <Link href="/network" className="text-fog-300 hover:text-fog-50">
                 Live network view
               </Link>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Activity, BrainCircuit, Compass, LayoutDashboard, LogOut, Radio, Settings, Sparkles, Users, Wallet } from "lucide-react";
+import { Activity, BrainCircuit, Compass, Fingerprint, LayoutDashboard, LogOut, Map, MessagesSquare, Radio, Settings, Sparkles, Users, Wallet } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/logo";
 import { BrandLoader } from "@/components/brand/loader";
@@ -22,6 +22,9 @@ const NAV = [
   { href: "/app/wallet", label: "Wallet", icon: Wallet },
   { href: "/app/activity", label: "Activity", icon: Activity },
   { href: "/app/settings", label: "Settings", icon: Settings },
+  { href: "/app/map", label: "Field", icon: Map },
+  { href: "/app/community", label: "Feed", icon: MessagesSquare },
+  { href: "/app/identity", label: "Identity", icon: Fingerprint },
 ];
 
 function isActive(pathname: string, href: string) {

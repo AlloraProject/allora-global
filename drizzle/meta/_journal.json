@@ -15,6 +15,13 @@
       "when": 1791529097151,
       "tag": "0001_double_precision_floats",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791570000000,
+      "tag": "0002_field_identity",
+      "breakpoints": true
     }
   ]
 }

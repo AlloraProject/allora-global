@@ -37,7 +37,11 @@ export async function publicRoutes(instance: FastifyInstance, { deps }: RouteCon
     async (request) => topicDto(deps, request.query.scope),
   );
 
-  app.get("/api/network/status", async () => networkStatus(deps));
+  app.get(
+    "/api/network/status",
+    { schema: { querystring: z.object({ network: z.enum(["testnet", "mainnet"]).optional() }) } },
+    async (request) => networkStatus(deps, request.query.network),
+  );
 
   app.get(
     "/api/network/inference",
