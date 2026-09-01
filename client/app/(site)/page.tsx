@@ -60,7 +60,7 @@ export default function LandingPage() {
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <ButtonLink href="/register" size="lg" icon={<ArrowRight className="size-4" />}>
-              Join the Meridian pilot
+              Create an account
             </ButtonLink>
             <ButtonLink href="/research" variant="secondary" size="lg">
               Read the evidence
@@ -84,7 +84,7 @@ export default function LandingPage() {
             <div>
               <dt className="eyebrow">Open guilds</dt>
               <dd className="num mt-1 text-lg text-fog-50">{territory.data?.totals.openGuilds ?? "…"}</dd>
-              <dd className="text-[11px] text-fog-400">{territory.data?.name ?? "pilot territory"}</dd>
+              <dd className="text-[11px] text-fog-400">{territory.data?.name ?? "demo territory"}</dd>
             </div>
           </dl>
         </motion.div>
@@ -93,7 +93,7 @@ export default function LandingPage() {
           {territory.data ? <Territory zones={territory.data.zones} interactive={false} /> : <Skeleton className="h-full w-full rounded-none" />}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950/95 to-transparent p-4">
             <p className="text-xs text-fog-300">
-              <span className="text-fog-100">{territory.data?.name ?? "Pilot territory"}</span> (a demo territory). Column height is effective local liquidity n<sub>eff</sub>{" "}
+              <span className="text-fog-100">{territory.data?.name ?? "Demo territory"}</span> (a demo territory, not a real place). Column height is effective local liquidity n<sub>eff</sub>{" "}
               (paper Eq. 2.2); color is the dominant mode. Dots are bucketed activity, never real positions.
             </p>
           </div>

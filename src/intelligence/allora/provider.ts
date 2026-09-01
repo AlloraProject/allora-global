@@ -59,6 +59,7 @@ export class AlloraNetworkProvider implements FormationInferenceProvider {
     const bundle = mapBundle(raw, label);
     if (bundle.combined === null) return pending(`Label ${label} has no combined value`, bundle.blockHeight);
     const clampP = (v: number) => Math.min(1, Math.max(0, v));
+    const infererValues = bundle.inferers.map((i) => clampP(i.value));
     return {
       status: "complete",
       provider: "allora_network",
@@ -68,7 +69,7 @@ export class AlloraNetworkProvider implements FormationInferenceProvider {
       value: clampP(bundle.combined),
       naiveValue: bundle.naive === null ? null : clampP(bundle.naive),
       contextPoolValue: null,
-      equalValue: bundle.inferers.length > 0 ? clampP(mean(bundle.inferers.map((i) => i.value))) : null,
+      equalValue: infererValues.length > 0 ? mean(infererValues) : null,
       confidenceInterval: [],
       inferers: bundle.inferers.map((i) => ({ key: i.address, value: clampP(i.value), weight: 0, naiveWeight: 0, regret: 0 })),
       forecasters: bundle.forecasters.map((f) => ({

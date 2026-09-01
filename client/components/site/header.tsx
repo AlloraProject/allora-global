@@ -44,7 +44,7 @@ export function SiteHeader() {
                 Sign in
               </ButtonLink>
               <ButtonLink href="/register" size="sm">
-                Join the pilot
+                Create account
               </ButtonLink>
             </>
           )}
