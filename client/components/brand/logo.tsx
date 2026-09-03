@@ -4,30 +4,43 @@ import { useId } from "react";
 import clsx from "clsx";
 
 /**
- * Allora Global mark. The orbital rings and mint-on-dark palette are in the same family as
- * Allora's public network branding; the geometry is this product's own: two tilted orbits,
- * an ember arc, and three unequal satellites around an off-center core. Hand-built SVG, not a
- * copy of the Allora Labs mark and not a generated image.
+ * Allora Global mark. It sits in the same family as the Allora Labs bloom: a light radial
+ * flower on a dark ground. The geometry is this product's own: seven separate petals, a
+ * cut-out core, and an ember notch. It is hand-built SVG, not their wordmark and not a copy
+ * of their outline.
  */
+function petal(angle: number): string {
+  const rot = (x: number, y: number) => {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return [16 + x * c - y * s, 16 + x * s + y * c] as const;
+  };
+  const [x1, y1] = rot(-1.15, 0.6);
+  const [x2, y2] = rot(1.15, 0.6);
+  const [lx, ly] = rot(-3.4, -3.1);
+  const [rx, ry] = rot(3.4, -3.1);
+  const [tx, ty] = rot(0, -12.2);
+  return `M${x1.toFixed(2)} ${y1.toFixed(2)} Q${lx.toFixed(2)} ${ly.toFixed(2)} ${tx.toFixed(2)} ${ty.toFixed(2)} Q${rx.toFixed(2)} ${ry.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+}
+
 export function LogoMark({ className }: { className?: string }) {
   const id = useId().replace(/:/g, "");
+  const petals = Array.from({ length: 7 }, (_, i) => petal((i / 7) * Math.PI * 2 - Math.PI / 2));
   return (
     <svg viewBox="0 0 32 32" className={clsx("size-7", className)} aria-hidden="true">
       <defs>
-        <radialGradient id={`${id}-core`} cx="38%" cy="35%" r="65%">
-          <stop offset="0%" stopColor="#f3fffb" />
-          <stop offset="48%" stopColor="#3ee0c2" />
-          <stop offset="100%" stopColor="#0c7d6c" />
+        <radialGradient id={`${id}-core`} cx="40%" cy="35%" r="70%">
+          <stop offset="0%" stopColor="#f4fffb" />
+          <stop offset="55%" stopColor="#3ee0c2" />
+          <stop offset="100%" stopColor="#0d6e60" />
         </radialGradient>
       </defs>
-      <circle cx="16" cy="16" r="13.4" fill="none" stroke="#16343a" strokeWidth="1.25" />
-      <ellipse cx="16" cy="16" rx="11.4" ry="4.5" fill="none" stroke="#6ff0d3" strokeWidth="1.2" transform="rotate(-32 16 16)" />
-      <ellipse cx="16" cy="16" rx="11.4" ry="4.5" fill="none" stroke="#8eb6ff" strokeWidth="1.05" opacity="0.9" transform="rotate(40 16 16)" />
-      <path d="M16.2 3.4 A12.6 12.6 0 0 1 27.4 19.8" fill="none" stroke="#ffbd61" strokeWidth="1.35" strokeLinecap="round" />
-      <circle cx="15.2" cy="15.2" r="3.2" fill={`url(#${id}-core)`} />
-      <circle cx="25.1" cy="10.6" r="1.55" fill="#e7fff8" />
-      <circle cx="7.8" cy="21.8" r="1.2" fill="#a9c4ff" />
-      <circle cx="21.2" cy="25.1" r="1.05" fill="#ffd08a" />
+      {petals.map((d, i) => (
+        <path key={i} d={d} fill={i % 2 === 0 ? "#f4f6f5" : "#d5ddd9"} />
+      ))}
+      <circle cx="16" cy="16" r="4.15" fill="#070b14" />
+      <circle cx="16" cy="16" r="2.35" fill={`url(#${id}-core)`} />
+      <path d="M16 6.2 A9.8 9.8 0 0 1 24.6 13.4" fill="none" stroke="#ffbd61" strokeWidth="1.15" strokeLinecap="round" />
     </svg>
   );
 }
