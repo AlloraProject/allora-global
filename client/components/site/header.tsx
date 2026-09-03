@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { useMe } from "@/lib/queries";
 
 const LINKS = [
+  { href: "/map", label: "Field", short: "Field" },
   { href: "/network", label: "Allora network", short: "Network" },
   { href: "/research", label: "Evidence", short: "Evidence" },
 ];

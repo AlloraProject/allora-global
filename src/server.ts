@@ -1,10 +1,17 @@
 import pino from "pino";
 import { config } from "./platform/config";
 import { buildDeps } from "./platform/bootstrap";
+import { resolveDatabaseUrl, stopEmbeddedDatabase } from "./platform/db/embedded";
+import { runMigrations } from "./platform/db/migrate";
+import { seed } from "./platform/db/seed";
 import { buildApp } from "./platform/http/app";
 import { startScheduler } from "./platform/scheduler";
 
 const cfg = config();
+const embedded = cfg.databaseDriver === "embedded";
+const databaseUrl = embedded ? await resolveDatabaseUrl(cfg.DATABASE_URL) : cfg.DATABASE_URL;
+if (embedded) await runMigrations(databaseUrl);
+const runtime = { ...cfg, DATABASE_URL: databaseUrl };
 const logger = pino({
   level: cfg.LOG_LEVEL,
   redact: {
@@ -16,7 +23,8 @@ const logger = pino({
     : {}),
 });
 
-const { deps, database } = buildDeps(cfg, logger);
+const { deps, database } = buildDeps(runtime, logger);
+if (embedded) await seed(deps.db);
 const { app } = await buildApp(deps, { loggerInstance: logger });
 const scheduler = cfg.SCHEDULER_ENABLED ? startScheduler(deps) : null;
 
@@ -29,6 +37,7 @@ logger.info(
     inference: deps.inference.kind,
     intentParser: deps.intentParser.kind,
     demoParticipants: cfg.DEMO_PARTICIPANT_SIMULATION,
+    databaseDriver: cfg.databaseDriver,
   },
   "Allora Global API starting",
 );
@@ -43,6 +52,7 @@ async function shutdown(signal: string) {
   await scheduler?.stop();
   await app.close();
   await database.close();
+  await stopEmbeddedDatabase();
   process.exit(0);
 }
 process.on("SIGINT", () => void shutdown("SIGINT"));

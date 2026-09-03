@@ -18,6 +18,7 @@ import { config } from "../config";
 import { contentHash } from "../crypto";
 import { HOUR } from "../clock";
 import { createDatabase, type Database } from "./client";
+import { resolveDatabaseUrl, stopEmbeddedDatabase } from "./embedded";
 import {
   intents,
   participantRoles,
@@ -606,7 +607,9 @@ export async function seed(db: Database, options: { now?: Date; refreshDemo?: bo
 
 const isEntrypoint = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isEntrypoint) {
-  const handle = createDatabase(process.env.SEED_DATABASE_URL ?? config().DATABASE_URL, 2);
+  const configured = process.env.SEED_DATABASE_URL ?? config().DATABASE_URL;
+  const url = await resolveDatabaseUrl(configured);
+  const handle = createDatabase(url, 2);
   seed(handle.db, { refreshDemo: process.argv.includes("--refresh-demo") })
     .then((result) => {
       console.log(`Seed complete (demo intents created: ${result.intents})`);
@@ -615,5 +618,8 @@ if (isEntrypoint) {
       console.error("Seed failed:", error);
       process.exitCode = 1;
     })
-    .finally(() => handle.close());
+    .finally(async () => {
+      await handle.close();
+      await stopEmbeddedDatabase();
+    });
 }

@@ -55,6 +55,7 @@ export interface PublicConfigDto {
     demoParticipants: boolean;
     shortWindows: boolean;
     intentParser: "local" | "openai";
+    embeddedDatabase: boolean;
   };
   links: Record<"website" | "docs" | "whitepaper" | "explorer" | "developerPortal" | "networks" | "faucet", string | null>;
   independenceNotice: string;

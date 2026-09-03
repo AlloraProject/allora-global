@@ -4,11 +4,15 @@
  * not include synthesis weights, so each inferer's influence is shown as combined − one-out value.
  */
 import type { NetworkInferenceDto, NetworkStatusDto } from "@allora-global/shared/contracts";
+import { alloraNetwork } from "../../platform/config";
 import type { AppDeps } from "../../platform/context";
-import { mapBundle } from "./client";
+import { AlloraRestClient, mapBundle } from "./client";
 
-export async function networkStatus(deps: AppDeps): Promise<NetworkStatusDto> {
-  const client = deps.showcase;
+export async function networkStatus(deps: AppDeps, network?: "testnet" | "mainnet"): Promise<NetworkStatusDto> {
+  const client =
+    network && network !== deps.showcase.network.network
+      ? new AlloraRestClient(alloraNetwork(deps.config, network), deps.config.ALLORA_EMISSIONS_API_VERSION, deps.config.ALLORA_HTTP_TIMEOUT_MS)
+      : deps.showcase;
   const checkedAt = deps.clock.now().toISOString();
   try {
     const block = await client.latestBlock();

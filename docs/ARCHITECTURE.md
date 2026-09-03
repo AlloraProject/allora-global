@@ -2,7 +2,9 @@
 
 Allora Global is a TypeScript monorepo with three parts: a Fastify API at the root, a Next.js
 client in `client/`, and a shared package (`packages/shared`) holding the maths, domain rules
-and API contracts that both sides use. PostgreSQL is the only stateful dependency.
+and API contracts that both sides use. PostgreSQL is the only stateful dependency. With no `DATABASE_URL`, the API runs that
+PostgreSQL inside the process (PGlite) and migrates and seeds it on startup. A `postgres://`
+URL uses a standalone server instead.
 
 ```mermaid
 flowchart LR

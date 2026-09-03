@@ -15,6 +15,7 @@ import { publicRoutes } from "./routes/public";
 import { participantRoutes } from "./routes/participant";
 import { guildRoutes } from "./routes/guilds";
 import { executionRoutes } from "./routes/execution";
+import { communityRoutes } from "./routes/community";
 
 export interface BuildAppOptions {
   loggerInstance?: FastifyBaseLogger;
@@ -94,6 +95,7 @@ export async function buildApp(deps: AppDeps, options: BuildAppOptions = {}): Pr
   await app.register(async (scope) => participantRoutes(scope, context));
   await app.register(async (scope) => guildRoutes(scope, context));
   await app.register(async (scope) => executionRoutes(scope, context));
+  await app.register(async (scope) => communityRoutes(scope, context));
 
   return { app, auth };
 }

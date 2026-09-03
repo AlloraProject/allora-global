@@ -9,17 +9,17 @@
     "node": ">=22.12"
   },
   "workspaces": [
-    "packages/*",
-    "client"
+    "packages/*"
   ],
   "scripts": {
     "dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "tsx watch --clear-screen=false src/server.ts",
-    "dev:web": "npm run dev -w client",
-    "build": "npm run build:api && npm run build -w client",
+    "postinstall": "npm install --prefix client",
+    "dev:web": "npm run dev --prefix client",
+    "build": "npm run build:api && npm run build --prefix client",
     "build:api": "tsup",
     "start": "node dist/server.js",
-    "start:web": "npm run start -w client",
+    "start:web": "npm run start --prefix client",
     "setup": "npm run db:start && npm run db:migrate && npm run db:seed",
     "db:start": "tsx scripts/postgres.ts start",
     "db:stop": "tsx scripts/postgres.ts stop",
@@ -29,13 +29,13 @@
     "db:seed": "tsx src/platform/db/seed.ts",
     "db:seed:refresh-demo": "tsx src/platform/db/seed.ts --refresh-demo",
     "lab": "tsx scripts/lab.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w @allora-global/shared && npm run typecheck -w client",
-    "lint": "eslint . && npm run lint -w client",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w @allora-global/shared && npm run typecheck --prefix client",
+    "lint": "eslint . && npm run lint --prefix client",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "tsx --test --test-reporter=spec \"packages/shared/src/**/*.test.ts\" \"src/**/*.unit.test.ts\"",
     "test:integration": "tsx --test --test-concurrency=1 --test-reporter=spec \"tests/integration/**/*.test.ts\"",
     "test:live": "cross-env LIVE_NETWORK_TESTS=1 tsx --test --test-reporter=spec \"tests/live/**/*.test.ts\"",
-    "test:e2e": "npm run build -w client && playwright test"
+    "test:e2e": "npm run build --prefix client && playwright test"
   },
   "dependencies": {
     "@allora-global/shared": "*",
@@ -47,6 +47,8 @@
     "@fastify/helmet": "^13.1.2",
     "@fastify/rate-limit": "^11.2.1",
     "better-auth": "^1.7.7",
+    "@electric-sql/pglite": "^0.5.8",
+    "@electric-sql/pglite-socket": "^0.2.11",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.5",
     "fastify-plugin": "^6.0.0",
