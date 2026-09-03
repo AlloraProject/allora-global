@@ -25,14 +25,23 @@ const PLACES: Array<[number, number]> = [
 function Scene({ reducedMotion }: { reducedMotion: boolean }) {
   const globe = useRef<THREE.Group>(null);
   const rings = useRef<Array<THREE.Mesh | null>>([]);
+  const pulses = useRef<Array<THREE.Mesh | null>>([]);
   const nodes = useMemo(() => PLACES.map(([lat, lon]) => latLon(lat, lon, 1.22)), []);
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (!reducedMotion && globe.current) globe.current.rotation.y = t * 0.18;
     rings.current.forEach((mesh, index) => {
       if (!mesh) return;
-      const scale = 1 + Math.sin(t * 0.9 + index * 0.8) * (reducedMotion ? 0 : 0.06);
+      const scale = 1 + Math.sin(t * 0.9 + index * 0.8) * (reducedMotion ? 0 : 0.08);
       mesh.scale.setScalar(scale);
+    });
+    pulses.current.forEach((mesh, index) => {
+      if (!mesh) return;
+      const cycle = reducedMotion ? 0.35 : (t * 0.22 + index * 0.33) % 1;
+      const scale = 1.15 + cycle * 1.35;
+      mesh.scale.setScalar(scale);
+      const material = mesh.material as THREE.MeshBasicMaterial;
+      material.opacity = 0.55 * (1 - cycle);
     });
   });
   return (
@@ -70,8 +79,20 @@ function Scene({ reducedMotion }: { reducedMotion: boolean }) {
         {nodes.slice(0, -1).map((position, index) => (
           <Line key={`link-${index}`} points={[position, nodes[index + 1]!]} color="#8eb6ff" lineWidth={1} transparent opacity={0.55} />
         ))}
-        <Line points={[nodes[0]!, nodes[4]!]} color="#ffbd61" lineWidth={1} transparent opacity={0.45} />
+        <Line points={[nodes[0]!, nodes[3]!, nodes[5]!]} color="#6ff0d3" lineWidth={1} transparent opacity={0.4} />
+        <Line points={[nodes[2]!, nodes[6]!, nodes[4]!]} color="#ffbd61" lineWidth={1} transparent opacity={0.4} />
       </group>
+      {[0, 1, 2].map((index) => (
+        <mesh
+          key={`pulse-${index}`}
+          ref={(mesh) => {
+            pulses.current[index] = mesh;
+          }}
+        >
+          <ringGeometry args={[1.12, 1.16, 72]} />
+          <meshBasicMaterial color={index === 2 ? "#ffbd61" : "#7ef3dc"} transparent opacity={0.4} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
     </>
   );
 }
