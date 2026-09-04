@@ -28,6 +28,44 @@ export const communityPosts = pgTable(
   ],
 );
 
+export const accessGrants = pgTable("access_grants", {
+  id: text("id").primaryKey(),
+  mode: text("mode").notNull(),
+  address: text("address"),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const fieldIdentities = pgTable("field_identities", {
+  id: text("id").primaryKey(),
+  grantId: text("grant_id")
+    .notNull()
+    .unique()
+    .references(() => accessGrants.id, { onDelete: "cascade" }),
+  did: text("did").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const fieldCredentials = pgTable(
+  "field_credentials",
+  {
+    id: text("id").primaryKey(),
+    identityId: text("identity_id")
+      .notNull()
+      .references(() => fieldIdentities.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    /** Registry record. The Allora chain does not mint these, so this stays true. */
+    isSimulated: boolean("is_simulated").notNull().default(true),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("field_credentials_identity_idx").on(t.identityId),
+    check("field_credentials_simulated_chk", sql`${t.isSimulated} = true`),
+  ],
+);
+
 export const identityTokens = pgTable(
   "identity_tokens",
   {

@@ -35,6 +35,9 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <ButtonLink href="/connect" variant="secondary" size="sm">
+            Connect
+          </ButtonLink>
           {me.data ? (
             <ButtonLink href="/app" size="sm">
               Open app

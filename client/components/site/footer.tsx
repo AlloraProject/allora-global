@@ -22,8 +22,7 @@ export function SiteFooter() {
         <div className="space-y-3">
           <Wordmark />
           <p className="max-w-md text-xs leading-relaxed text-fog-400">
-            {config.data?.independenceNotice ??
-              "Allora Global is an independent application-layer project built on the Allora Network. It is not an official product of, endorsed by, or affiliated with the Allora Foundation or Allora Labs."}
+            {config.data?.independenceNotice ?? "Allora Global is a product of Allora Labs, built on the Allora Network."}
           </p>
           <p className="text-xs text-fog-500">
             Research basis: <em>Allora Global: Context-Aware Inference Synthesis for Real-World Coordination</em> (v1.0), and Kruijssen et al., “Allora: a Self-Improving,

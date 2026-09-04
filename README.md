@@ -15,8 +15,7 @@ Synthesis for Real-World Coordination* (v1.0, bundled at
 Kruijssen et al., *Allora: a Self-Improving, Decentralized Machine Intelligence Network* (2024,
 [doi:10.70235/allora.0x10001](https://doi.org/10.70235/allora.0x10001)).
 
-> Allora Global is an independent application-layer project built on the Allora Network. It is
-> not an official product of, endorsed by, or affiliated with the Allora Foundation or Allora Labs.
+> Allora Global is a product of Allora Labs, built on the Allora Network.
 
 ## What is live and what is simulated
 
@@ -56,6 +55,11 @@ when you want a standalone PostgreSQL server instead. Integration tests and the 
 suite use that server's `_test` database, so they still need `npm run db:start`.
 
 Open http://localhost:3000, create an account, set your boundaries and roles, and post an intent.
+The header **Connect** control opens a separate view that keeps trying to reach the Allora
+Network until the API accepts a credential. With the local default `ACCESS_VERIFICATION=simulation`,
+[http://localhost:3000/connect?v=c2ltdWxhdGlvbg==](http://localhost:3000/connect?v=c2ltdWxhdGlvbg==)
+opens the identity space and labels that session simulated. The same value is refused when
+`ACCESS_VERIFICATION=mainnet`. A value the API has not accepted never opens that space.
 The seeded demo participants answer invitations through the participant simulator, so a guild
 can form while you watch. With `DEMO_SHORT_WINDOWS=true` (the default locally), commitment and
 dispute windows last minutes instead of days.

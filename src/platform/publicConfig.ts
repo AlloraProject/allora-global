@@ -2,7 +2,7 @@ import type { PublicConfigDto } from "@allora-global/shared/contracts";
 import { alloraNetwork, walletNetwork, type AppConfig } from "./config";
 
 export const INDEPENDENCE_NOTICE =
-  "Allora Global is an independent application-layer project built on the Allora Network. It is not an official product of, endorsed by, or affiliated with the Allora Foundation or Allora Labs. ALLO is the native token of the Allora Network.";
+  "Allora Global is a product of Allora Labs, built on the Allora Network. ALLO is the native token of the Allora Network.";
 
 /** Only values that are safe for browsers; secrets and privileged settings never leave the server. */
 export function publicConfig(cfg: AppConfig): PublicConfigDto {

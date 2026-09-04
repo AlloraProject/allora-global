@@ -1,11 +1,11 @@
 import { expect, test } from "./fixtures";
 
 test.describe("public pages", () => {
-  test("the landing page states the execution mode and that the project is independent", async ({ page }) => {
+  test("the landing page states the execution mode and that this is an Allora Labs product", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.headers()["content-security-policy"]).toContain("connect-src 'self' https://*.allora.network");
     await expect(page.getByText("Simulation mode").first()).toBeVisible();
-    await expect(page.getByText("not an official product of", { exact: false }).first()).toBeVisible();
+    await expect(page.getByText("a product of Allora Labs", { exact: false }).first()).toBeVisible();
   });
 
   test("the evidence page shows the benchmark with every artifact hash verified", async ({ page }) => {

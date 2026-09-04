@@ -16,6 +16,8 @@ says what would close it.
 - **Guild Vault custody is a ledger.** No funds are held anywhere. `USDC_SIM` is not a real
   asset, and venue or mentor payouts are ledger entries only.
 - **The territory is fictional.** "Meridian Campus District" is demo data, not a real place.
+- **The US field is a sample.** The people, scores, badges, levels, and moving trails are fixtures in the client. A browser location you choose to follow is drawn on that device and is not uploaded.
+- **Soulbound credentials are registry records.** They cannot be transferred, and they are not Allora chain NFTs. A session marked simulated was not confirmed on mainnet.
 
 ## Evidence
 

@@ -1,129 +1,135 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Lock, Unlock } from "lucide-react";
+import { useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
-import { when } from "@/lib/format";
-import { useMe } from "@/lib/queries";
-import { Globe } from "@/components/three/Globe";
 import { SimulatedTag } from "@/components/ui/badges";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
 import { Notice, Skeleton } from "@/components/ui/feedback";
 import { PageHeader, Panel, PanelHeader } from "@/components/ui/panel";
-import type { NetworkStatusDto } from "@allora-global/shared/contracts";
 
-interface TokenRow {
-  id: string;
-  label: string;
-  kind: "simulated_sbt";
-  isSimulated: true;
-  createdAt: string;
+interface IdentityViewModel {
+  accessMode: "simulation" | "mainnet";
+  address: string | null;
+  identity: { did: string; displayName: string } | null;
+  credentials: Array<{ slug: string; title: string; isSimulated: true; createdAt: string }>;
+  spaces: Array<{ slug: string; title: string; detail: string; unlocked: boolean }>;
 }
 
-function IdentityView() {
-  const params = useSearchParams();
-  const pathname = usePathname();
+const OFFERED = [
+  { slug: "cartographer", title: "Cartographer" },
+  { slug: "coordinator", title: "Coordinator" },
+  { slug: "signal", title: "Signal" },
+] as const;
+
+export default function IdentityPage() {
   const router = useRouter();
-  const supplied = [...params.keys()].length > 0;
-  const me = useMe();
   const queryClient = useQueryClient();
-  const mainnet = useQuery({
-    queryKey: ["network", "status", "mainnet"],
-    queryFn: () => api<NetworkStatusDto>("/api/network/status?network=mainnet"),
-    refetchInterval: 20_000,
+  const session = useQuery({
+    queryKey: ["access", "session"],
+    queryFn: () => api<{ authorized: boolean }>("/api/access/session"),
   });
-  const tokens = useQuery({
-    queryKey: ["identity", "tokens"],
-    queryFn: () => api<TokenRow[]>("/api/identity/tokens"),
-    enabled: Boolean(me.data),
+  const desk = useQuery({
+    queryKey: ["access", "identity"],
+    queryFn: () => api<IdentityViewModel>("/api/access/identity"),
+    enabled: session.data?.authorized === true,
   });
-  const [label, setLabel] = useState("");
-  const create = useMutation({
-    mutationFn: () => api<TokenRow>("/api/identity/tokens", { method: "POST", body: { label } }),
+  const [name, setName] = useState("");
+
+  useEffect(() => {
+    if (session.data && !session.data.authorized) router.replace("/connect");
+  }, [session.data, router]);
+
+  const register = useMutation({
+    mutationFn: () => api("/api/access/identity", { method: "POST", body: { displayName: name } }),
     onSuccess: async () => {
-      setLabel("");
-      await queryClient.invalidateQueries({ queryKey: ["identity", "tokens"] });
+      setName("");
+      await queryClient.invalidateQueries({ queryKey: ["access", "identity"] });
+    },
+  });
+  const issue = useMutation({
+    mutationFn: (slug: string) => api("/api/access/credentials", { method: "POST", body: { slug } }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["access", "identity"] });
     },
   });
 
-  useEffect(() => {
-    if (supplied) router.replace(pathname);
-  }, [supplied, pathname, router]);
+  if (session.isLoading || !session.data?.authorized) return <Skeleton className="mx-auto mt-16 h-40 max-w-3xl" />;
+  const data = desk.data;
+  const held = new Set(data?.credentials.map((item) => item.slug));
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-10 md:px-6">
       <PageHeader
         eyebrow="Identity"
-        title="A simulated soulbound token desk"
-        description="Allora mainnet does not issue these tokens. Registration here stores a simulated record on your account. It is not a chain credential and it does not unlock a hidden part of the app."
+        title="Soulbound credentials"
+        description="Register a decentralized identifier and hold credentials that open rooms in this space. Credentials cannot be transferred."
       />
-      {supplied && (
-        <Notice tone="warn" title="That link is not a credential">
-          The address included extra parameters. They were discarded and were not sent anywhere. A value in the URL is not proof of identity and does not grant access.
+      {data?.accessMode === "simulation" && (
+        <Notice tone="sim" title="Simulated verification">
+          This session was not confirmed on Allora mainnet. The identifier and credentials below are registry records for local use.
         </Notice>
       )}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="panel relative min-h-[28rem] overflow-hidden p-0">
-          <Globe className="absolute inset-0" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950 via-ink-950/80 to-transparent p-5">
-            <p className="text-sm text-fog-100">The animation keeps running on its own.</p>
-            <p className="mt-1 max-w-lg text-xs text-fog-400">It is not waiting on a secret, and it is not a connection attempt. Mainnet reachability is the separate status on the right.</p>
+      {data?.accessMode === "mainnet" && (
+        <Notice tone="info" title="Mainnet check">
+          The address on this session was confirmed against Allora mainnet. The credentials themselves are Allora Labs registry records, not chain NFTs.
+        </Notice>
+      )}
+      {desk.isLoading && <Skeleton className="h-40" />}
+      {data && !data.identity && (
+        <Panel>
+          <PanelHeader title="Register an identity" description={data.address ? `Bound to ${data.address}` : "A local identifier, because this session is simulated."} />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <Field label="Display name" className="flex-1">
+              {(props) => <Input {...props} value={name} maxLength={60} onChange={(event) => setName(event.target.value)} />}
+            </Field>
+            <Button onClick={() => register.mutate()} loading={register.isPending} disabled={name.trim().length < 2}>
+              Register
+            </Button>
           </div>
-        </div>
-        <div className="flex flex-col gap-4">
-          <Panel>
-            <PanelHeader title="Allora mainnet" description="A real read of the public REST API. Unreachable means unreachable." />
-            {mainnet.isLoading && <Skeleton className="h-16" />}
-            {mainnet.data?.reachable && (
-              <p className="text-sm text-fog-100">
-                Reachable. Latest block <span className="num">{mainnet.data.latestBlockHeight?.toLocaleString()}</span> on <span className="num">{mainnet.data.chainId}</span>.
-              </p>
-            )}
-            {mainnet.data && !mainnet.data.reachable && <p className="text-sm text-warn">Unreachable. {mainnet.data.error}</p>}
-            {mainnet.error && <p className="text-sm text-warn">{errorMessage(mainnet.error)}</p>}
-          </Panel>
-          <Panel>
-            <PanelHeader title="Simulated token" actions={<SimulatedTag label="Not on-chain" />} />
-            {me.data ? (
-              <div className="flex flex-col gap-3">
-                <Field label="What should this sample token say?">
-                  {(props) => <Input {...props} value={label} maxLength={80} onChange={(event) => setLabel(event.target.value)} placeholder="Weekend player" />}
-                </Field>
-                <Button onClick={() => create.mutate()} loading={create.isPending} disabled={label.trim().length < 2}>
-                  Save simulated token
-                </Button>
-                <FormError message={create.error ? errorMessage(create.error) : null} />
-                <ul className="flex flex-col gap-2">
-                  {tokens.data?.map((token) => (
-                    <li key={token.id} className="rounded-[12px] border border-ink-750 px-3 py-2 text-sm">
-                      <span className="text-fog-50">{token.label}</span> <SimulatedTag label="Simulated" />
-                      <p className="text-[11px] text-fog-500">{when(token.createdAt)} · not an Allora transaction</p>
-                    </li>
-                  ))}
-                  {tokens.data?.length === 0 && <li className="text-xs text-fog-500">No simulated tokens saved on this account.</li>}
-                </ul>
+          <FormError message={register.error ? errorMessage(register.error) : null} />
+        </Panel>
+      )}
+      {data?.identity && (
+        <Panel>
+          <PanelHeader title={data.identity.displayName} description={data.identity.did} />
+          <div className="flex flex-wrap gap-2">
+            {OFFERED.map((item) => (
+              <Button key={item.slug} size="sm" variant={held.has(item.slug) ? "secondary" : "pulse"} disabled={held.has(item.slug)} loading={issue.isPending && issue.variables === item.slug} onClick={() => issue.mutate(item.slug)}>
+                {held.has(item.slug) ? item.title : `Receive ${item.title}`}
+              </Button>
+            ))}
+          </div>
+          {data.credentials.length > 0 && (
+            <ul className="mt-4 flex flex-col gap-2">
+              {data.credentials.map((item) => (
+                <li key={item.slug} className="flex items-center justify-between rounded-[12px] border border-ink-750 px-3 py-2 text-sm">
+                  <span className="text-fog-100">{item.title}</span>
+                  <SimulatedTag label="Registry · non-transferable" />
+                </li>
+              ))}
+            </ul>
+          )}
+          <FormError message={issue.error ? errorMessage(issue.error) : null} />
+        </Panel>
+      )}
+      {data && (
+        <div className="grid gap-3 md:grid-cols-3">
+          {data.spaces.map((space) => (
+            <Panel key={space.slug} className={space.unlocked ? "" : "opacity-70"}>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-semibold text-fog-50">{space.title}</h2>
+                {space.unlocked ? <Unlock className="size-4 text-signal-300" aria-label="Unlocked" /> : <Lock className="size-4 text-fog-500" aria-label="Locked" />}
               </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                <p className="text-sm text-fog-300">Sign in to save a simulated token on your account.</p>
-                <ButtonLink href="/login?next=/identity" size="sm">
-                  Sign in
-                </ButtonLink>
-              </div>
-            )}
-          </Panel>
+              <p className="mt-2 text-sm text-fog-300">{space.detail}</p>
+              <p className="mt-3 text-xs text-fog-500">{space.unlocked ? "Open" : "Held credentials do not open this room yet."}</p>
+            </Panel>
+          ))}
         </div>
-      </div>
+      )}
     </div>
-  );
-}
-
-export default function IdentityPage() {
-  return (
-    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-10 text-sm text-fog-400">Opening the identity desk…</div>}>
-      <IdentityView />
-    </Suspense>
   );
 }
