@@ -11,6 +11,29 @@ check that the live path works.
 | Intent parsing | `LocalIntentParser` (deterministic rules) | `OpenAiIntentParser`: any OpenAI-compatible chat-completions API | `INTENT_PARSER` |
 | Guild Vault custody | Simulated ledger (`src/execution/vaults.ts`) | Not built; see [Vault custody](#vault-custody) | n/a |
 | Chain reads | Always live and read-only (REST API) | n/a | `ALLORA_*_REST_URL` |
+| Identity space | Local simulation credential, labeled simulated | A signed credential plus a live Allora mainnet account read | `ACCESS_VERIFICATION` |
+
+## Identity space
+
+`/connect` stays on the connection view until `POST /api/access/verify` accepts a credential.
+The browser forwards the `v` query value and does not interpret it.
+
+`ACCESS_VERIFICATION=simulation` (the local default) accepts the development value documented
+in the README and records the session as simulation. `ACCESS_VERIFICATION=mainnet` (required in
+production) ignores that value.
+
+A mainnet credential is base64-encoded JSON `{ "address", "pubKey", "signature" }`. The signature
+is ADR-036 over this exact text, with the address filled in:
+
+```
+Allora Labs identity access
+Address: <allo1… address>
+```
+
+The API then reads `GET /cosmos/auth/v1beta1/accounts/<address>` on `ALLORA_MAINNET_REST_URL`.
+The identity space opens only when the signature verifies and that account read includes the
+address. A missing account, a bad signature, or an unreachable mainnet all leave the connection
+view in place. An outage is never treated as a successful or simulated check.
 
 ## Testnet ALLO payments
 

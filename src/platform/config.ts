@@ -75,6 +75,12 @@ const schema = z
     DEMO_SHORT_WINDOWS: bool(true),
     SCHEDULER_ENABLED: bool(true),
     SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(5000),
+
+    /**
+     * simulation: a local development credential can open the identity space, and the space says so.
+     * mainnet: only a credential the Allora mainnet account check accepts can open it.
+     */
+    ACCESS_VERIFICATION: z.enum(["simulation", "mainnet"]).default("simulation"),
   })
   .superRefine((env, ctx) => {
     const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
@@ -97,6 +103,7 @@ const schema = z
       for (const flag of ["DEMO_PARTICIPANT_SIMULATION", "SIMULATION_LAB_ENABLED", "DEV_WALLET_ENABLED", "DEMO_SHORT_WINDOWS"] as const) {
         if (env[flag]) issue(flag, `${flag} must be false in production`);
       }
+      if (env.ACCESS_VERIFICATION !== "mainnet") issue("ACCESS_VERIFICATION", "Production identity access must be checked on Allora mainnet");
     }
   });
 
