@@ -73,6 +73,7 @@ export interface ProfileDto {
   displayName: string;
   handle: string;
   bio: string;
+  portrait: string;
   homeZoneId: string | null;
   travelRadiusKm: number;
   maxRiskTier: RiskTier;

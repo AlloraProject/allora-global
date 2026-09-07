@@ -30,6 +30,7 @@ labelled as simulated in the API data and in the UI.
 | ALLO inference-fee payments | Simulation mode: simulated balances, no transaction is created | Testnet `FundTopic` signed in Keplr or Leap and verified by the server on chain ([guide](docs/INTEGRATIONS.md#testnet-allo-payments)) |
 | Guild Vault custody | Simulated ledger with enforced conservation | Requires a custody adapter, which is not built |
 | Demo participants | Seeded, simulated, and labelled "demo participant" | n/a |
+| Field map, portraits, feed, and messages | Live in this build: OpenStreetMap of the states, published profiles with photographs, persisted posts, replies, and direct messages | n/a |
 | Intent parsing | Local deterministic parser | Any OpenAI-compatible endpoint, with automatic fallback |
 | Development wallet | Throwaway in-browser key, for local testing only | Keplr or Leap |
 
@@ -152,5 +153,4 @@ The application code is private (`UNLICENSED`). The files in `data/research/` de
 Schwitter, *Offline Meetups on the German-Language Wikipedia* (2023),
 [doi:10.17605/OSF.IO/EHA4R](https://doi.org/10.17605/OSF.IO/EHA4R), and are shared under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The Allora whitepaper is cited,
-not redistributed. All interface graphics are hand-built SVG or procedural Three.js geometry; no
-generated imagery is used.
+not redistributed. Portrait photographs are from [randomuser.me](https://randomuser.me/). The field map uses © OpenStreetMap contributors via [OpenFreeMap](https://openfreemap.org/). Other interface graphics are hand-built SVG or procedural Three.js geometry.

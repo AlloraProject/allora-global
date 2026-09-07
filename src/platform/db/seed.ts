@@ -39,6 +39,7 @@ import {
 import { FORECASTERS, INFERERS } from "../../intelligence/workers";
 import { FORMATION_TOPIC_KEY } from "../../intelligence/topic";
 import { FORMATION_EVIDENCE_RULE } from "../../execution/outcomes";
+import { seedField } from "./seedField";
 
 const TERRITORY_ID = "territory-meridian";
 const allo = (v: string) => parseUnits(v, ASSETS.ALLO.decimals).toString();
@@ -597,6 +598,7 @@ export async function seed(db: Database, options: { now?: Date; refreshDemo?: bo
   const now = options.now ?? new Date();
   await seedCatalog(db);
   await seedDemoPeople(db);
+  await seedField(db, now);
   const active = await db
     .select({ id: intents.id })
     .from(intents)

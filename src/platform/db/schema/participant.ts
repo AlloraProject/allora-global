@@ -40,6 +40,8 @@ export const profiles = pgTable(
     displayName: text("display_name").notNull(),
     handle: text("handle").notNull().unique(),
     bio: text("bio").notNull().default(""),
+    /** Chosen file in the portrait library. Empty until the member picks one. */
+    avatarKey: text("avatar_key"),
     homeZoneId: text("home_zone_id").references(() => zones.id),
     travelRadiusKm: doublePrecision("travel_radius_km").notNull().default(3),
     maxRiskTier: text("max_risk_tier").$type<RiskTier>().notNull().default("low"),

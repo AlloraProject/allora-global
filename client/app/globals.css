@@ -86,6 +86,14 @@
       opacity: 0.35;
     }
   }
+  @keyframes aurora {
+    from {
+      transform: translate3d(-1.5%, -1%, 0) scale(1);
+    }
+    to {
+      transform: translate3d(1.5%, 1.5%, 0) scale(1.06);
+    }
+  }
 }
 
 @layer base {
@@ -99,12 +107,20 @@
     min-height: 100dvh;
     color: var(--color-fog-100);
     font-family: var(--font-sans);
-    background:
-      radial-gradient(1200px 600px at 8% -10%, rgb(255 165 58 / 0.07), transparent 60%),
-      radial-gradient(900px 600px at 105% 110%, rgb(51 214 178 / 0.06), transparent 60%),
-      var(--color-ink-950);
-    background-attachment: fixed;
+    background: var(--color-ink-950);
     -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: -12%;
+    z-index: -1;
+    background:
+      radial-gradient(900px 520px at 12% 0%, rgb(255 165 58 / 0.09), transparent 62%),
+      radial-gradient(720px 480px at 92% 8%, rgb(51 214 178 / 0.08), transparent 58%),
+      radial-gradient(640px 420px at 70% 100%, rgb(125 106 242 / 0.07), transparent 55%);
+    animation: aurora 32s ease-in-out infinite alternate;
   }
   h1,
   h2,
@@ -182,6 +198,88 @@
   }
   .link:hover {
     text-decoration: underline;
+  }
+  .social-card {
+    animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .field-map .maplibregl-ctrl-group {
+    background: #121a2b;
+    border: 1px solid #29355a;
+    box-shadow: none;
+  }
+  .field-map .maplibregl-ctrl-group button + button {
+    border-top-color: #29355a;
+  }
+  .field-map .maplibregl-ctrl button .maplibregl-ctrl-icon {
+    filter: invert(0.92);
+  }
+  .field-map .maplibregl-ctrl-attrib {
+    background: rgb(9 13 23 / 0.82);
+    color: #a7b1cb;
+    font-size: 10px;
+  }
+  .field-map .maplibregl-ctrl-attrib a {
+    color: #a2f9e5;
+  }
+  .field-map .maplibregl-ctrl-scale {
+    background: rgb(9 13 23 / 0.82);
+    border-color: #8aa0c8;
+    color: #e9edf7;
+  }
+  .field-pin {
+    display: flex;
+    width: 38px;
+    flex-direction: column;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    animation: pin-in 280ms ease-out both;
+  }
+  .field-pin-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: 2px solid #f5f7fc;
+    object-fit: cover;
+    background: #121a2b;
+    box-shadow: 0 8px 18px rgb(5 7 13 / 0.5);
+  }
+  .field-pin.is-selected .field-pin-avatar {
+    border-color: #ffbd61;
+  }
+  .field-pin-stem {
+    width: 2px;
+    height: 10px;
+    background: #f5f7fc;
+  }
+  .field-pin-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #ffbd61;
+    box-shadow: 0 0 0 4px rgb(255 189 97 / 0.28);
+  }
+}
+
+@keyframes pin-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

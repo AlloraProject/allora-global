@@ -1,9 +1,10 @@
 import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { MeDto, ProfileDto, ReputationDto, RoleDto } from "@allora-global/shared/contracts";
 import type { UpdateProfileInput } from "@allora-global/shared/contracts";
+import { resolvePortrait } from "@allora-global/shared/field";
 import { betaPosterior } from "@allora-global/shared/synthesis";
 import type { DbExecutor } from "../platform/db/client";
-import { blocks, participantRoles, profiles, roles, user, walletLinks, zones } from "../platform/db/schema";
+import { blocks, fieldPeople, participantRoles, profiles, roles, user, walletLinks, zones } from "../platform/db/schema";
 import { errors } from "../platform/errors";
 import { recordActivity } from "../application/activity";
 
@@ -14,6 +15,7 @@ export function toProfileDto(p: ProfileRow): ProfileDto {
     displayName: p.displayName,
     handle: p.handle,
     bio: p.bio,
+    portrait: resolvePortrait(p.handle, p.avatarKey),
     homeZoneId: p.homeZoneId,
     travelRadiusKm: p.travelRadiusKm,
     maxRiskTier: p.maxRiskTier,
@@ -61,6 +63,8 @@ export async function upsertProfile(db: DbExecutor, userId: string, input: Updat
     .where(and(eq(profiles.handle, input.handle), ne(profiles.userId, userId)))
     .limit(1);
   if (taken) throw errors.conflict("HANDLE_TAKEN", "That handle is already in use");
+  const [reserved] = await db.select({ id: fieldPeople.id }).from(fieldPeople).where(eq(fieldPeople.handle, input.handle)).limit(1);
+  if (reserved) throw errors.conflict("HANDLE_TAKEN", "That handle is already in use");
 
   const values = {
     displayName: input.displayName,

@@ -29,6 +29,13 @@
       "when": 1791538000000,
       "tag": "0003_access_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791600000000,
+      "tag": "0004_social_field",
+      "breakpoints": true
     }
   ]
 }

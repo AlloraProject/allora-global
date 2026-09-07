@@ -28,6 +28,9 @@ export function SiteFooter() {
             Research basis: <em>Allora Global: Context-Aware Inference Synthesis for Real-World Coordination</em> (v1.0), and Kruijssen et al., “Allora: a Self-Improving,
             Decentralized Machine Intelligence Network” (2024).
           </p>
+          <p className="text-xs text-fog-500">
+            Portraits are photographs from randomuser.me. The field map is © OpenStreetMap contributors, via OpenFreeMap.
+          </p>
         </div>
         <nav aria-label="Official Allora resources">
           <p className="eyebrow mb-3">Official Allora resources</p>
@@ -48,12 +51,17 @@ export function SiteFooter() {
           <ul className="space-y-2 text-sm">
             <li>
               <Link href="/map" className="text-fog-300 hover:text-fog-50">
-                Sample field
+                Field map
               </Link>
             </li>
             <li>
               <Link href="/community" className="text-fog-300 hover:text-fog-50">
-                Sample feed
+                Feed
+              </Link>
+            </li>
+            <li>
+              <Link href="/messages" className="text-fog-300 hover:text-fog-50">
+                Messages
               </Link>
             </li>
             <li>

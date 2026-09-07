@@ -9,6 +9,8 @@ import { useMe } from "@/lib/queries";
 
 const LINKS = [
   { href: "/map", label: "Field", short: "Field" },
+  { href: "/community", label: "Feed", short: "Feed" },
+  { href: "/messages", label: "Messages", short: "Chat" },
   { href: "/network", label: "Allora network", short: "Network" },
   { href: "/research", label: "Evidence", short: "Evidence" },
 ];

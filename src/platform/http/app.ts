@@ -16,6 +16,8 @@ import { participantRoutes } from "./routes/participant";
 import { guildRoutes } from "./routes/guilds";
 import { executionRoutes } from "./routes/execution";
 import { communityRoutes } from "./routes/community";
+import { fieldRoutes } from "./routes/field";
+import { messageRoutes } from "./routes/messages";
 import { accessRoutes } from "./routes/access";
 
 export interface BuildAppOptions {
@@ -97,6 +99,8 @@ export async function buildApp(deps: AppDeps, options: BuildAppOptions = {}): Pr
   await app.register(async (scope) => guildRoutes(scope, context));
   await app.register(async (scope) => executionRoutes(scope, context));
   await app.register(async (scope) => communityRoutes(scope, context));
+  await app.register(async (scope) => fieldRoutes(scope, context));
+  await app.register(async (scope) => messageRoutes(scope, context));
   await app.register(async (scope) => accessRoutes(scope, context));
 
   return { app, auth };

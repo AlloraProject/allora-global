@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Activity, BrainCircuit, Compass, Fingerprint, LayoutDashboard, LogOut, Map, MessagesSquare, Radio, Settings, Sparkles, Users, Wallet } from "lucide-react";
+import { Activity, BrainCircuit, Compass, Fingerprint, LayoutDashboard, LogOut, Map, MessageCircle, MessagesSquare, Radio, Settings, Sparkles, Users, Wallet } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/logo";
 import { BrandLoader } from "@/components/brand/loader";
 import { ModeBanner } from "@/components/site/mode-banner";
 import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/api";
 import { shortAddress } from "@/lib/format";
 import { useGuilds, useMe } from "@/lib/queries";
 
@@ -24,6 +25,7 @@ const NAV = [
   { href: "/app/settings", label: "Settings", icon: Settings },
   { href: "/app/map", label: "Field", icon: Map },
   { href: "/app/community", label: "Feed", icon: MessagesSquare },
+  { href: "/app/messages", label: "Messages", icon: MessageCircle },
   { href: "/app/identity", label: "Identity", icon: Fingerprint },
 ];
 
@@ -37,6 +39,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const me = useMe();
   const invitations = useGuilds("invitations");
+  const inbox = useQuery({
+    queryKey: ["conversations"],
+    enabled: Boolean(me.data),
+    queryFn: () => api<{ items: Array<{ unread: boolean }> }>("/api/messages/conversations"),
+    refetchInterval: 20_000,
+    staleTime: 10_000,
+  });
+  const unread = inbox.data?.items.filter((item) => item.unread).length ?? 0;
 
   useEffect(() => {
     if (me.isLoading) return;
@@ -101,6 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <item.icon className="size-3.5" />
               {item.label}
               {item.href === "/app/guilds" && inviteCount > 0 && <span className="num rounded-full bg-ember-400 px-1.5 text-[10px] text-ink-950">{inviteCount}</span>}
+              {item.href === "/app/messages" && unread > 0 && <span className="num rounded-full bg-ember-400 px-1.5 text-[10px] text-ink-950">{unread}</span>}
             </Link>
           ))}
         </nav>
@@ -123,6 +134,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {item.href === "/app/guilds" && inviteCount > 0 && (
                   <span className="num rounded-full bg-ember-400 px-1.5 text-[11px] font-semibold text-ink-950" aria-label={`${inviteCount} invitations`}>
                     {inviteCount}
+                  </span>
+                )}
+                {item.href === "/app/messages" && unread > 0 && (
+                  <span className="num rounded-full bg-ember-400 px-1.5 text-[11px] font-semibold text-ink-950" aria-label={`${unread} unread conversations`}>
+                    {unread}
                   </span>
                 )}
               </Link>

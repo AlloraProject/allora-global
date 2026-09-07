@@ -22,9 +22,10 @@ function contentSecurityPolicy(): string {
     // App Router hydration uses inline scripts; a nonce-based policy is a documented hardening step.
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://tiles.openfreemap.org",
     "font-src 'self'",
-    `connect-src ${["'self'", ...connect].join(" ")}`,
+    "worker-src 'self' blob:",
+    `connect-src ${["'self'", ...connect, "https://tiles.openfreemap.org"].join(" ")}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

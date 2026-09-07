@@ -16,7 +16,7 @@ says what would close it.
 - **Guild Vault custody is a ledger.** No funds are held anywhere. `USDC_SIM` is not a real
   asset, and venue or mentor payouts are ledger entries only.
 - **The territory is fictional.** "Meridian Campus District" is demo data, not a real place.
-- **The US field is a sample.** The people, scores, badges, levels, and moving trails are fixtures in the client. A browser location you choose to follow is drawn on that device and is not uploaded.
+- **The US field is published presence.** Profiles, portraits, standing, posts, and road routes are stored. Movement is drawn only at street zoom. It is not a private location feed.
 - **Soulbound credentials are registry records.** They cannot be transferred, and they are not Allora chain NFTs. A session marked simulated was not confirmed on mainnet.
 
 ## Evidence
@@ -65,7 +65,8 @@ says what would close it.
 
 ## Field, feed, and identity
 
-- The state map, moving trails, illustrated portraits, scores, badges, and sample posts are fixtures. They are labeled simulated. A browser location is shown only after a click, only in that browser, and is not uploaded.
+- The state map is OpenStreetMap. Published profiles have fixed cities. A few follow stored road geometry at walking, cycling, or urban driving speed, and that motion is sent to the browser only when the requested view is at street zoom. A browser location is shown only after the map's location control is used, only in that browser, and is not uploaded.
+- Portraits are photographs from randomuser.me, chosen from a fixed library. They are not verified photos of the account holder.
 - Soulbound tokens saved from the identity page are simulated records. The database rejects a row that claims to be a real token. Allora mainnet does not issue them. A value in the URL is discarded and is not treated as authorization. Mainnet reachability on that page is a real REST read, separate from the animation.
 
 ## Operations
