@@ -3,7 +3,7 @@
  * OpenStreetMap, via the public OSRM service, stored here so the running product does not
  * call that service. Only a few people have a route. Everyone else stays put.
  */
-import { CYCLE_MPS, DRIVE_MPS, WALK_MPS, type LngLat, type MotionMode } from "@allora-global/shared/field";
+import { CYCLE_MPS, DRIVE_MPS, PORTRAIT_FILES, WALK_MPS, type LngLat, type MotionMode } from "@allora-global/shared/field";
 import roadsJson from "./roads.json" with { type: "json" };
 
 export interface FieldProfile {
@@ -125,7 +125,47 @@ function publish(person: SeedPerson): FieldProfile {
   };
 }
 
-export const FIELD_PROFILES: FieldProfile[] = SEED.map(publish);
+const SOMA_NAMES = [
+  ["Ava Cole", "avacole"],
+  ["Ben Ortiz", "benortiz"],
+  ["Chiara Bell", "chiarabell"],
+  ["Drew Patel", "drewpatel"],
+  ["Eden Brooks", "edenbrooks"],
+  ["Farid Nasser", "faridnasser"],
+  ["Gia Romero", "giaromero"],
+  ["Hugo Klein", "hugoklein"],
+  ["Iris Dalton", "irisdalton"],
+  ["Jules Park", "julespark"],
+  ["Kai Nguyen", "kainguyen"],
+  ["Lena Ortiz", "lenaortiz"],
+] as const;
+
+/** Twelve neighbors on one Mission block, so a zoomed-out map has a point with more than ten people. */
+function somaCrowd(): FieldProfile[] {
+  return SOMA_NAMES.map(([name, handle], index) => {
+    const portrait = PORTRAIT_FILES[index % PORTRAIT_FILES.length]!;
+    return {
+      id: `field-${handle}`,
+      handle,
+      name,
+      portrait,
+      bio: "On the same Mission block and open to a small group.",
+      skill: "Neighbor",
+      level: 2,
+      score: 210 + index * 7,
+      badges: index % 3 === 0 ? ["Host"] : ["Play"],
+      state: "California",
+      city: "San Francisco",
+      lon: -122.4142 + (index % 4) * 0.0018,
+      lat: 37.7742 + Math.floor(index / 4) * 0.0016,
+      motion: null,
+      speedMps: null,
+      path: null,
+    };
+  });
+}
+
+export const FIELD_PROFILES: FieldProfile[] = [...SEED.map(publish), ...somaCrowd()];
 
 export const FIELD_INTROS: FieldIntro[] = [
   { id: "field-post-mina-1", personId: "field-mina", hoursAgo: 2, body: "Riverside courts are open Saturday at 9. I need two more for a side. Beginners who can run are welcome. I will post the exact court once four people reply." },

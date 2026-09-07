@@ -3,9 +3,7 @@
  * Routes are returned only for a street-level neighborhood. A wide view never receives them.
  */
 import { z } from "zod";
-import { INDIVIDUAL_ZOOM } from "@allora-global/shared/field";
 import { fieldPresence, listFieldPeople } from "../../../application/field/presence";
-import { errors } from "../../errors";
 import { typed, type RouteContext } from "./context";
 import type { FastifyInstance } from "fastify";
 
@@ -32,10 +30,6 @@ export async function fieldRoutes(instance: FastifyInstance, { deps }: RouteCont
   });
 
   app.get("/api/field/presence", { schema: { querystring: presenceQuery } }, async (request) => {
-    const box = request.query;
-    if (box.zoom >= INDIVIDUAL_ZOOM && box.north - box.south > 40) {
-      throw errors.validation("Zoom in before asking for individual people");
-    }
-    return fieldPresence(deps.db, box, deps.clock.now());
+    return fieldPresence(deps.db, request.query, deps.clock.now());
   });
 }

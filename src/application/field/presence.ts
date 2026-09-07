@@ -1,6 +1,5 @@
 import { and, between, desc, eq, isNull, sql } from "drizzle-orm";
 import {
-  INDIVIDUAL_ZOOM,
   ROAD_ZOOM,
   motionIsRevealed,
   portraitUrl,
@@ -32,6 +31,10 @@ export interface PresencePerson extends FieldSummary {
   mode: MotionMode | null;
   speedMps: number | null;
   path: LngLat[] | null;
+  /** Where a published route ends. Present even when the moving position is hidden. */
+  destination: { lon: number; lat: number } | null;
+  /** This profile is offering a seat. */
+  opening: boolean;
 }
 
 export interface PresenceQuery {
@@ -62,6 +65,25 @@ function summary(row: PersonRow): FieldSummary {
   };
 }
 
+function destinationOf(path: LngLat[] | null): { lon: number; lat: number } | null {
+  const last = path?.[path.length - 1];
+  return last ? { lon: last[0], lat: last[1] } : null;
+}
+
+function placed(row: PersonRow, moving: boolean, point?: LngLat): PresencePerson {
+  const base = summary(row);
+  return {
+    ...base,
+    lon: point ? point[0] : row.lon,
+    lat: point ? point[1] : row.lat,
+    moving,
+    mode: moving ? row.motion : null,
+    speedMps: moving ? row.speedMps : null,
+    path: moving ? row.path : null,
+    destination: destinationOf(row.path),
+    opening: row.badges.includes("Host"),
+  };
+}
 function inside(lon: number, lat: number, box: PresenceQuery): boolean {
   return lon >= box.west && lon <= box.east && lat >= box.south && lat <= box.north;
 }
@@ -69,7 +91,7 @@ function inside(lon: number, lat: number, box: PresenceQuery): boolean {
 export async function listFieldPeople(db: DbExecutor, state?: string): Promise<FieldSummary[]> {
   const rows = state
     ? await db.select().from(fieldPeople).where(eq(fieldPeople.stateName, state)).orderBy(desc(fieldPeople.score))
-    : await db.select().from(fieldPeople).orderBy(desc(fieldPeople.score)).limit(100);
+    : await db.select().from(fieldPeople).orderBy(desc(fieldPeople.score)).limit(200);
   return rows.map(summary);
 }
 
@@ -82,15 +104,12 @@ export async function fieldPresence(db: DbExecutor, box: PresenceQuery, now: Dat
     .groupBy(fieldPeople.stateName);
 
   const states = counts.map((row) => ({ name: row.state, count: Number(row.count) }));
-  if (box.zoom < INDIVIDUAL_ZOOM) {
-    return { roadZoom: ROAD_ZOOM, motionRevealed: false as const, states, people: [] as PresencePerson[] };
-  }
 
   const stationary = await db
     .select()
     .from(fieldPeople)
     .where(and(isNull(fieldPeople.motion), between(fieldPeople.lat, box.south, box.north), between(fieldPeople.lon, box.west, box.east)))
-    .limit(80);
+    .limit(250);
 
   const movers = revealed
     ? await db.select().from(fieldPeople).where(sql`${fieldPeople.motion} is not null`)
@@ -98,29 +117,20 @@ export async function fieldPresence(db: DbExecutor, box: PresenceQuery, now: Dat
         .select()
         .from(fieldPeople)
         .where(and(sql`${fieldPeople.motion} is not null`, between(fieldPeople.lat, box.south, box.north), between(fieldPeople.lon, box.west, box.east)))
-        .limit(40);
+        .limit(80);
 
-  const people: PresencePerson[] = stationary.map((row) => ({ ...summary(row), moving: false, mode: null, speedMps: null, path: null }));
+  const people: PresencePerson[] = stationary.map((row) => placed(row, false));
 
   for (const row of movers) {
-    const base = summary(row);
     const route = row.path;
     if (revealed && row.motion && row.speedMps && route && route.length >= 2) {
       const point = positionAtTime(route, row.speedMps, now.getTime());
       if (!inside(point[0], point[1], box)) continue;
-      people.push({
-        ...base,
-        lon: point[0],
-        lat: point[1],
-        moving: true,
-        mode: row.motion,
-        speedMps: row.speedMps,
-        path: route,
-      });
+      people.push(placed(row, true, point));
       continue;
     }
     if (!inside(row.lon, row.lat, box)) continue;
-    people.push({ ...base, moving: false, mode: null, speedMps: null, path: null });
+    people.push(placed(row, false));
   }
 
   return { roadZoom: ROAD_ZOOM, motionRevealed: revealed, states, people };
