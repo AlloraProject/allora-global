@@ -6,6 +6,7 @@ import { GUILD_MODES } from "@allora-global/shared/domain";
 import { BrandLoader } from "@/components/brand/loader";
 import { axialToWorld, MODE_HEX, useRenderSupport } from "./support";
 import type { TerritoryArc } from "./TerritoryScene";
+import type { LiquidityMarker } from "./liquidity-markers";
 
 const TerritoryScene = dynamic(() => import("./TerritoryScene"), {
   ssr: false,
@@ -51,6 +52,7 @@ export function TerritoryHexMap({ zones, selectedZoneId, onSelectZone }: { zones
 export function Territory({
   zones,
   arcs,
+  markers,
   selectedZoneId,
   onSelectZone,
   interactive = true,
@@ -58,6 +60,7 @@ export function Territory({
 }: {
   zones: ZoneDto[];
   arcs?: TerritoryArc[];
+  markers?: LiquidityMarker[];
   selectedZoneId?: string | null;
   onSelectZone?: (id: string) => void;
   interactive?: boolean;
@@ -70,6 +73,7 @@ export function Territory({
     <TerritoryScene
       zones={zones}
       arcs={arcs}
+      markers={markers}
       selectedZoneId={selectedZoneId}
       onSelectZone={onSelectZone}
       reducedMotion={reducedMotion}

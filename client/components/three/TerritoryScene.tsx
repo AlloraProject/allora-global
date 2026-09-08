@@ -1,6 +1,6 @@
 "use client";
 
-import { OrbitControls, QuadraticBezierLine } from "@react-three/drei";
+import { OrbitControls, Html, QuadraticBezierLine } from "@react-three/drei";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { ZoneDto } from "@allora-global/shared/contracts";
 import { GUILD_MODES, type GuildMode } from "@allora-global/shared/domain";
 import { axialToWorld, MODE_HEX, useInView } from "./support";
+import { LiquidityMarkers, type LiquidityMarker } from "./liquidity-markers";
 import { SceneTooltip, useTooltipStore, type TooltipStore } from "./tooltip";
 
 export interface TerritoryArc {
@@ -20,6 +21,7 @@ interface Props {
   zones: ZoneDto[];
   arcs?: TerritoryArc[];
   selectedZoneId?: string | null;
+  markers?: LiquidityMarker[];
   onSelectZone?: (zoneId: string) => void;
   reducedMotion: boolean;
   interactive?: boolean;
@@ -27,17 +29,9 @@ interface Props {
 }
 
 const CELL = 1;
-const BUCKET_MOTES: Record<ZoneDto["activityBucket"], number> = { none: 0, few: 2, some: 4, many: 7 };
 
 function dominantMode(zone: ZoneDto): GuildMode {
   return GUILD_MODES.reduce((best, m) => (zone.liquidity.byMode[m] > zone.liquidity.byMode[best] ? m : best), GUILD_MODES[0]);
-}
-
-/** Deterministic pseudo-random offset per zone; motes are illustrative and never encode real positions. */
-function hash01(seed: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i += 1) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 10000) / 10000;
 }
 
 function Zone({ zone, maxLiquidity, selected, hovered, onHover, onSelect, reducedMotion, tips }: {
@@ -56,26 +50,16 @@ function Zone({ zone, maxLiquidity, selected, hovered, onHover, onSelect, reduce
   const mode = dominantMode(zone);
   const base = useMemo(() => new THREE.Color("#121a2b").lerp(new THREE.Color(MODE_HEX[mode]), 0.25 + intensity * 0.55), [mode, intensity]);
   const emissive = useMemo(() => new THREE.Color(MODE_HEX[mode]), [mode]);
-  const motes = BUCKET_MOTES[zone.activityBucket];
-  const moteRefs = useRef<THREE.Mesh[]>([]);
   const showTip = (e: ThreeEvent<PointerEvent>) =>
     tips?.show(
       e.nativeEvent.clientX,
       e.nativeEvent.clientY,
       <>
         <p className="font-medium text-fog-50">{zone.name}</p>
-        <p className="num text-signal-300">n_eff {zone.liquidity.total.toFixed(2)}</p>
-        <p className="text-fog-400">activity: {zone.activityBucket}</p>
+        <p className="text-fog-300">{zone.activityBucket === "none" ? "Quiet right now" : "People are gathering here"}</p>
+        <p className="num text-signal-300">liquidity {zone.liquidity.total.toFixed(2)}</p>
       </>,
     );
-
-  useFrame(({ clock }) => {
-    if (reducedMotion) return;
-    const t = clock.getElapsedTime();
-    moteRefs.current.forEach((mesh, i) => {
-      if (mesh) mesh.position.y = height + 0.25 + Math.sin(t * 1.4 + i * 1.7 + x) * 0.06;
-    });
-  });
 
   return (
     <group position={[x, 0, z]}>
@@ -101,27 +85,14 @@ function Zone({ zone, maxLiquidity, selected, hovered, onHover, onSelect, reduce
         <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={selected ? 0.55 : hovered ? 0.4 : 0.08 + intensity * 0.25} roughness={0.55} metalness={0.15} />
       </mesh>
       {(selected || hovered) && (
-        <mesh position={[0, height + 0.01, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 6]}>
-          <ringGeometry args={[CELL * 0.82, CELL * 0.93, 6]} />
+        <mesh position={[0, height + 0.02, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 6]}>
+          <ringGeometry args={[CELL * 0.72, CELL * 0.96, 6]} />
           <meshBasicMaterial color={selected ? "#ffbd61" : "#6ff0d3"} />
         </mesh>
       )}
-      {Array.from({ length: motes }, (_, i) => {
-        const angle = hash01(`${zone.code}:${i}`) * Math.PI * 2;
-        const radius = 0.25 + hash01(`${zone.code}:r${i}`) * 0.45;
-        return (
-          <mesh
-            key={i}
-            ref={(m) => {
-              if (m) moteRefs.current[i] = m;
-            }}
-            position={[Math.cos(angle) * radius, height + 0.25, Math.sin(angle) * radius]}
-          >
-            <sphereGeometry args={[0.055, 12, 12]} />
-            <meshBasicMaterial color={i % 3 === 0 ? "#ffd08a" : "#e9edf7"} />
-          </mesh>
-        );
-      })}
+      <Html position={[0, height + 0.55, 0]} center sprite distanceFactor={7} zIndexRange={[12, 0]}>
+        <img src="/brand-mark.svg" alt="" className={reducedMotion ? "liq-beacon" : selected ? "liq-beacon is-live" : "liq-beacon"} style={{ width: 18 + intensity * 16 }} />
+      </Html>
     </group>
   );
 }
@@ -174,7 +145,7 @@ function Arcs({ arcs, zones, reducedMotion }: { arcs: TerritoryArc[]; zones: Zon
   );
 }
 
-export default function TerritoryScene({ zones, arcs = [], selectedZoneId = null, onSelectZone, reducedMotion, interactive = true, className }: Props) {
+export default function TerritoryScene({ zones, arcs = [], markers = [], selectedZoneId = null, onSelectZone, reducedMotion, interactive = true, className }: Props) {
   const wrapper = useRef<HTMLDivElement>(null);
   const inView = useInView(wrapper);
   const tips = useTooltipStore(wrapper);
@@ -185,7 +156,7 @@ export default function TerritoryScene({ zones, arcs = [], selectedZoneId = null
       <Canvas
         dpr={[1, 1.75]}
         frameloop={inView && !reducedMotion ? "always" : "demand"}
-        camera={{ position: [6.5, 7.5, 8.5], fov: 38 }}
+        camera={{ position: [4.8, 6.4, 6.8], fov: 34 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onPointerMissed={() => {
           setHovered(null);
@@ -213,14 +184,22 @@ export default function TerritoryScene({ zones, arcs = [], selectedZoneId = null
             />
           ))}
           <Arcs arcs={arcs} zones={zones} reducedMotion={reducedMotion} />
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+          <LiquidityMarkers markers={markers} onSelect={interactive ? onSelectZone : undefined} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
+            <ringGeometry args={[3.2, 3.28, 64]} />
+            <meshBasicMaterial color="#1f6f62" transparent opacity={0.7} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]}>
             <circleGeometry args={[8, 48]} />
             <meshStandardMaterial color="#090d17" roughness={1} />
           </mesh>
         </group>
-        <OrbitControls enablePan={false} enableZoom={interactive} minDistance={7} maxDistance={18} maxPolarAngle={Math.PI / 2.3} autoRotate={!reducedMotion} autoRotateSpeed={0.35} />
+        <OrbitControls enablePan={false} enableZoom={interactive} minDistance={5} maxDistance={16} maxPolarAngle={Math.PI / 2.15} autoRotate={!reducedMotion} autoRotateSpeed={0.45} />
       </Canvas>
       <SceneTooltip store={tips} />
+      <p className="pointer-events-none absolute inset-x-3 bottom-3 rounded-[12px] bg-ink-950/75 px-3 py-2 text-[11px] leading-relaxed text-fog-200">
+        Drag to look around. The mark is a zone. A portrait is a person. You and Opening pulse. A group means more than 10 people on that point.
+      </p>
     </div>
   );
 }
