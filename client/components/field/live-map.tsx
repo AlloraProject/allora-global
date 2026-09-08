@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { GeolocateControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
-import { INDIVIDUAL_ZOOM, ROAD_ZOOM, positionAtTime, speedLabel, type LngLat, type MotionMode } from "@allora-global/shared/field";
+import { groupPoints, INDIVIDUAL_ZOOM, ROAD_ZOOM, positionAtTime, speedLabel, type LngLat, type MotionMode } from "@allora-global/shared/field";
 import { api } from "@/lib/api";
 import { useRenderSupport } from "@/components/three/support";
 import { Portrait } from "./avatar";
@@ -32,6 +32,8 @@ interface PresencePerson extends FieldPerson {
   mode: MotionMode | null;
   speedMps: number | null;
   path: LngLat[] | null;
+  destination: { lon: number; lat: number } | null;
+  opening: boolean;
 }
 
 interface Presence {
@@ -82,10 +84,20 @@ function boundsOf(geometry: { coordinates: unknown }): LngLatBounds | null {
   return count > 0 ? bounds : null;
 }
 
+function brandMark(): HTMLImageElement {
+  const logo = document.createElement("img");
+  logo.src = "/brand-mark.svg";
+  logo.alt = "";
+  logo.className = "field-pin-logo";
+  return logo;
+}
+
 function pinElement(person: PresencePerson): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "field-pin";
+  button.className = person.opening ? "field-pin is-opening" : "field-pin";
+  const logo = brandMark();
+  if (person.opening) logo.classList.add("is-live");
   const img = document.createElement("img");
   img.alt = "";
   img.src = person.portrait;
@@ -96,7 +108,38 @@ function pinElement(person: PresencePerson): HTMLButtonElement {
   stem.className = "field-pin-stem";
   const dot = document.createElement("span");
   dot.className = "field-pin-dot";
-  button.append(img, stem, dot);
+  button.append(logo, img, stem, dot);
+  return button;
+}
+
+function destinationElement(): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "field-dest";
+  const logo = brandMark();
+  logo.classList.add("is-live");
+  const label = document.createElement("span");
+  label.className = "field-dest-label";
+  label.textContent = "Destination";
+  button.append(logo, label);
+  return button;
+}
+
+function clusterElement(members: PresencePerson[]): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "field-cluster";
+  const faces = document.createElement("span");
+  faces.className = "field-cluster-faces";
+  for (const person of members.slice(0, 3)) {
+    const img = document.createElement("img");
+    img.src = person.portrait;
+    img.alt = "";
+    faces.append(img);
+  }
+  const count = document.createElement("strong");
+  count.textContent = String(members.length);
+  button.append(brandMark(), faces, count);
   return button;
 }
 
@@ -256,11 +299,31 @@ export function LiveMap() {
   useEffect(() => {
     const map = mapRef.current;
     const people = presence.data?.people ?? [];
-    peopleRef.current = people;
+    peopleRef.current = people.filter((person) => person.moving);
     revealedRef.current = Boolean(presence.data?.motionRevealed);
     if (!map) return;
     const seen = new Set<string>();
-    for (const person of people) {
+    const groups = groupPoints(people, map.getZoom());
+    for (const group of groups) {
+      if (group.clustered) {
+        const id = `cluster:${group.lon.toFixed(3)}:${group.lat.toFixed(3)}`;
+        seen.add(id);
+        let pin = pins.current.get(id);
+        if (!pin) {
+          const button = clusterElement(group.items);
+          button.addEventListener("click", (event) => {
+            event.stopPropagation();
+            map.flyTo({ center: [group.lon, group.lat], zoom: Math.min(map.getZoom() + 3.5, 14.5), essential: true });
+          });
+          const marker = new Marker({ element: button, anchor: "bottom" }).setLngLat([group.lon, group.lat]).addTo(map);
+          pin = { marker, button };
+          pins.current.set(id, pin);
+        } else pin.marker.setLngLat([group.lon, group.lat]);
+        pin.button.setAttribute("aria-label", `${group.items.length} people on this point. Zoom in to separate them.`);
+        continue;
+      }
+      const person = group.items[0];
+      if (!person) continue;
       seen.add(person.id);
       let pin = pins.current.get(person.id);
       if (!pin) {
@@ -277,8 +340,26 @@ export function LiveMap() {
         pin.marker.setLngLat([person.lon, person.lat]);
       }
       pin.button.classList.toggle("is-selected", person.id === selectedId);
+      pin.button.classList.toggle("is-opening", person.opening);
       const motion = person.moving && person.mode && person.speedMps ? speedLabel(person.mode, person.speedMps) : null;
-      pin.button.setAttribute("aria-label", motion ? `${person.name}, ${motion}` : `${person.name}, ${person.city}, ${person.state}`);
+      pin.button.setAttribute("aria-label", motion ? `${person.name}, ${motion}` : `${person.name}, ${person.city}, ${person.state}${person.opening ? ", opening" : ""}`);
+      if (person.destination) {
+        const destId = `dest:${person.id}`;
+        seen.add(destId);
+        let dest = pins.current.get(destId);
+        if (!dest) {
+          const button = destinationElement();
+          button.addEventListener("click", (event) => {
+            event.stopPropagation();
+            setSelectedId(person.id);
+            map.flyTo({ center: [person.destination!.lon, person.destination!.lat], zoom: Math.max(map.getZoom(), 12), essential: true });
+          });
+          const marker = new Marker({ element: button, anchor: "center" }).setLngLat([person.destination.lon, person.destination.lat]).addTo(map);
+          dest = { marker, button };
+          pins.current.set(destId, dest);
+        } else dest.marker.setLngLat([person.destination.lon, person.destination.lat]);
+        dest.button.setAttribute("aria-label", `${person.name} destination`);
+      }
     }
     for (const [id, pin] of pins.current) {
       if (seen.has(id)) continue;
@@ -348,8 +429,11 @@ export function LiveMap() {
       <div className="panel overflow-hidden p-2">
         <div className="field-map relative h-[min(72dvh,760px)] overflow-hidden rounded-[12px] bg-ink-950">
           <div ref={containerRef} className="h-full w-full" role="application" aria-label="Map of the United States" />
-          {!ready && !mapError && <p className="absolute left-4 top-4 rounded-lg bg-ink-950/80 px-3 py-2 text-xs text-fog-300">Loading the map…</p>}
-          {mapError && <p className="absolute left-4 top-4 max-w-sm rounded-lg bg-ink-950/90 px-3 py-2 text-xs text-warn">{mapError}</p>}
+          <p className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-[12px] bg-ink-950/80 px-3 py-2 text-[11px] leading-relaxed text-fog-200">
+            Portraits and the mark stay on the map when you zoom out. A pulse is an opening. A lone mark is a destination. More than 10 people on one point become a group. Zoom to the street to see movement.
+          </p>
+          {!ready && !mapError && <p className="absolute bottom-16 left-3 rounded-lg bg-ink-950/80 px-3 py-2 text-xs text-fog-300">Loading the map…</p>}
+          {mapError && <p className="absolute bottom-16 left-3 max-w-sm rounded-lg bg-ink-950/90 px-3 py-2 text-xs text-warn">{mapError}</p>}
           <p className="pointer-events-none absolute bottom-8 left-3 rounded-full bg-ink-950/75 px-2.5 py-1 text-[11px] text-fog-200">
             <span className="num">{zoom.toFixed(1)}</span> · {zoomBand(zoom)}
           </p>

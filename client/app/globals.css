@@ -261,6 +261,129 @@
     background: #ffbd61;
     box-shadow: 0 0 0 4px rgb(255 189 97 / 0.28);
   }
+  .field-pin-logo {
+    width: 18px;
+    height: 18px;
+    margin-bottom: 2px;
+    filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.45));
+  }
+  .field-pin.is-opening .field-pin-logo,
+  .field-pin-logo.is-live,
+  .field-dest .field-pin-logo {
+    animation: beacon 1.8s ease-in-out infinite;
+  }
+  .field-dest {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+  .field-dest-label {
+    margin-top: 2px;
+    border-radius: 999px;
+    background: rgb(5 7 13 / 0.82);
+    padding: 1px 6px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffbd61;
+  }
+  .field-cluster {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid #ffbd61;
+    border-radius: 999px;
+    background: rgb(9 13 23 / 0.92);
+    padding: 3px 8px 3px 3px;
+    color: #f5f7fc;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgb(0 0 0 / 0.4);
+  }
+  .field-cluster .field-pin-logo {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
+  .field-cluster-faces {
+    display: flex;
+  }
+  .field-cluster-faces img {
+    width: 22px;
+    height: 22px;
+    margin-left: -6px;
+    border-radius: 999px;
+    border: 1px solid #f5f7fc;
+    object-fit: cover;
+  }
+  .field-cluster-faces img:first-child {
+    margin-left: 0;
+  }
+  .field-cluster strong {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .liq-beacon {
+    display: block;
+    height: auto;
+    filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.45));
+  }
+  .liq-beacon.is-live,
+  .liq-you .liq-marker-logo,
+  .liq-opening .liq-marker-logo {
+    animation: beacon 1.8s ease-in-out infinite;
+  }
+  .liq-marker {
+    display: flex;
+    width: 46px;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: #f5f7fc;
+    cursor: pointer;
+  }
+  .liq-marker-logo {
+    width: 18px;
+    height: 18px;
+  }
+  .liq-marker-face {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 2px solid #f5f7fc;
+    object-fit: cover;
+  }
+  .liq-marker span,
+  .liq-marker strong {
+    border-radius: 999px;
+    background: rgb(5 7 13 / 0.82);
+    padding: 0 6px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .liq-you span {
+    color: #ffbd61;
+  }
+  .liq-opening span {
+    color: #a2f9e5;
+  }
+}
+
+@keyframes beacon {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.12);
+  }
 }
 
 @keyframes pin-in {
