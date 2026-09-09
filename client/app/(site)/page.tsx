@@ -2,7 +2,7 @@
 
 import { ArrowRight, Boxes, BrainCircuit, Handshake, Vault } from "lucide-react";
 import { motion } from "motion/react";
-import { Territory } from "@/components/three/Territory";
+import { Earth } from "@/components/three/Earth";
 import { ButtonLink } from "@/components/ui/button";
 import { LiveTag, SimulatedTag } from "@/components/ui/badges";
 import { Skeleton } from "@/components/ui/feedback";
@@ -84,19 +84,13 @@ export default function LandingPage() {
             <div>
               <dt className="eyebrow">Open guilds</dt>
               <dd className="num mt-1 text-lg text-fog-50">{territory.data?.totals.openGuilds ?? "…"}</dd>
-              <dd className="text-[11px] text-fog-400">{territory.data?.name ?? "demo territory"}</dd>
+              <dd className="text-[11px] text-fog-400">{territory.data?.name ?? "territory"}</dd>
             </div>
           </dl>
         </motion.div>
 
         <div className="panel relative aspect-[5/4] overflow-hidden p-0">
-          {territory.data ? <Territory zones={territory.data.zones} interactive={false} /> : <Skeleton className="h-full w-full rounded-none" />}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950/95 to-transparent p-4">
-            <p className="text-xs text-fog-300">
-              <span className="text-fog-100">{territory.data?.name ?? "Demo territory"}</span> (a demo territory, not a real place). Column height is effective local liquidity n<sub>eff</sub>{" "}
-              (paper Eq. 2.2); color is the dominant mode. Dots are bucketed activity, never real positions.
-            </p>
-          </div>
+          {territory.isLoading ? <Skeleton className="h-full w-full rounded-none" /> : <Earth />}
         </div>
       </section>
 
