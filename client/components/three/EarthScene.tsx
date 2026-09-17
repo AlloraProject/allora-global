@@ -1,11 +1,10 @@
 "use client";
 
-import { Html, OrbitControls, useTexture } from "@react-three/drei";
+import { Line, OrbitControls, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { earthPosition, groupPoints, zoomForEarthDistance } from "@allora-global/shared/field";
-import { LogoMark } from "@/components/brand/logo";
 
 export interface EarthPerson {
   id: string;
@@ -24,6 +23,7 @@ interface Props {
   reducedMotion: boolean;
   onSelect?: (person: EarthPerson) => void;
   selectedId?: string | null;
+  strike?: { id: string; lat: number; lon: number } | null;
 }
 
 function EarthSurface() {
@@ -55,89 +55,149 @@ function Atmosphere() {
   );
 }
 
-function Marker({
-  position,
-  children,
-}: {
-  position: [number, number, number];
-  children: ReactNode;
-}) {
-  const group = useRef<THREE.Group>(null);
-  const [shown, setShown] = useState(true);
+function Face({ url, position, onClick }: { url: string; position: [number, number, number]; onClick?: () => void }) {
+  const texture = useTexture(url);
+  const sprite = useRef<THREE.Sprite>(null);
+  texture.colorSpace = THREE.SRGBColorSpace;
   useFrame(({ camera }) => {
-    const node = group.current;
+    const node = sprite.current;
     if (!node) return;
+    const distance = camera.position.length();
+    const size = Math.min(0.05, Math.max(0.022, (distance - 0.9) * 0.028));
+    node.scale.set(size, size, 1);
     const world = new THREE.Vector3();
     node.getWorldPosition(world);
-    const visible = world.clone().normalize().dot(camera.position.clone().sub(world).normalize()) > 0.08;
-    if (visible !== shown) setShown(visible);
+    const normal = world.clone().normalize();
+    node.visible = normal.dot(camera.position.clone().sub(world).normalize()) > 0.12;
   });
   return (
-    <group ref={group} position={position}>
-      <Html center sprite zIndexRange={[20, 0]} style={{ opacity: shown ? 1 : 0, pointerEvents: shown ? "auto" : "none" }}>
-        {children}
-      </Html>
-    </group>
+    <sprite ref={sprite} position={position} scale={[0.04, 0.04, 1]} onClick={(event) => { event.stopPropagation(); onClick?.(); }}>
+      <spriteMaterial map={texture} transparent depthTest />
+    </sprite>
   );
 }
 
-function People({ people, onSelect, selectedId }: { people: EarthPerson[]; onSelect?: (person: EarthPerson) => void; selectedId?: string | null }) {
+function People({ people, onSelect }: { people: EarthPerson[]; onSelect?: (person: EarthPerson) => void }) {
   const { camera } = useThree();
+  const zoomRef = useRef(3);
   const [zoom, setZoom] = useState(3);
   useFrame(() => {
     const next = zoomForEarthDistance(camera.position.length());
-    setZoom((current) => (Math.abs(current - next) > 0.35 ? next : current));
+    if (Math.abs(next - zoomRef.current) <= 0.35) return;
+    zoomRef.current = next;
+    queueMicrotask(() => setZoom(next));
   });
   const groups = useMemo(() => groupPoints(people, zoom), [people, zoom]);
   return (
-    <>
+    <Suspense fallback={null}>
       {groups.map((group) => {
-        const [x, y, z] = earthPosition(group.lat, group.lon, 1.015);
+        const [x, y, z] = earthPosition(group.lat, group.lon, 1.03);
         if (group.clustered) {
-          return (
-            <Marker key={`cluster:${group.lon.toFixed(2)}:${group.lat.toFixed(2)}`} position={[x, y, z]}>
-              <button
-                type="button"
-                className="field-cluster"
-                aria-label={`${group.items.length} people in this region. Move closer to separate them.`}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={() => onSelect?.(group.items[0]!)}
-              >
-                <LogoMark className="field-pin-logo" />
-                <span className="field-cluster-faces">
-                  {group.items.slice(0, 3).map((person) => (
-                    <img key={person.id} src={person.portrait} alt="" />
-                  ))}
-                </span>
-                <strong>{group.items.length}</strong>
-              </button>
-            </Marker>
-          );
+          const lead = group.items[0]!;
+          return <Face key={`cluster:${group.lon.toFixed(2)}:${group.lat.toFixed(2)}`} url={lead.portrait} position={[x, y, z]} onClick={() => onSelect?.(lead)} />;
         }
         const person = group.items[0]!;
-        const live = person.opening || person.atDestination;
-        return (
-          <Marker key={person.id} position={[x, y, z]}>
-            <button
-              type="button"
-              className={`liq-marker ${person.opening ? "liq-opening" : "liq-person"} ${selectedId === person.id ? "is-selected" : ""}`}
-              aria-label={`${person.name}, ${person.city}, ${person.state}${person.opening ? ", opening" : person.atDestination ? ", destination" : ""}`}
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={() => onSelect?.(person)}
-            >
-              <LogoMark className={`liq-marker-logo ${live ? "is-live" : ""}`} />
-              <img src={person.portrait} alt="" className="liq-marker-face" />
-              <span>{person.opening ? "Opening" : person.atDestination ? "Destination" : person.city}</span>
-            </button>
-          </Marker>
-        );
+        return <Face key={person.id} url={person.portrait} position={[x, y, z]} onClick={() => onSelect?.(person)} />;
       })}
+    </Suspense>
+  );
+}
+
+function boltPoints(lat: number, lon: number, seed: number): [number, number, number][] {
+  const tip = new THREE.Vector3(...earthPosition(lat, lon, 1.02));
+  const sky = tip.clone().normalize().multiplyScalar(1.22);
+  const points: [number, number, number][] = [];
+  const steps = 6;
+  for (let step = 0; step <= steps; step += 1) {
+    const point = sky.clone().lerp(tip, step / steps);
+    if (step !== 0 && step !== steps) {
+      point.x += Math.sin(seed + step * 4.1) * 0.018;
+      point.y += Math.cos(seed * 1.7 + step * 2.4) * 0.018;
+      point.z += Math.sin(seed * 2.3 + step) * 0.014;
+    }
+    points.push([point.x, point.y, point.z]);
+  }
+  return points;
+}
+
+function flashOn(elapsed: number, seed: number, reduced: boolean): boolean {
+  if (reduced) return true;
+  const cycle = 0.92 + (seed % 7) * 0.19;
+  const pace = 0.82 + (seed % 5) * 0.08;
+  const x = (elapsed * pace + (seed % 97) * 0.013) % cycle;
+  return x < 0.18 || (x > 0.24 && x < 0.38) || (x > cycle * 0.62 && x < cycle * 0.62 + 0.14);
+}
+
+function BoltSegment({ a, b, radius, color }: { a: [number, number, number]; b: [number, number, number]; radius: number; color: string }) {
+  const mesh = useRef<THREE.Mesh>(null);
+  useLayoutEffect(() => {
+    const node = mesh.current;
+    if (!node) return;
+    const start = new THREE.Vector3(...a);
+    const end = new THREE.Vector3(...b);
+    const direction = end.clone().sub(start);
+    const length = Math.max(direction.length(), 0.0001);
+    node.position.copy(start).add(end).multiplyScalar(0.5);
+    node.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+    node.scale.set(1, length, 1);
+  }, [a, b]);
+  return (
+    <mesh ref={mesh} renderOrder={6}>
+      <cylinderGeometry args={[radius, radius, 1, 6, 1]} />
+      <meshBasicMaterial color={color} transparent opacity={0.92} toneMapped={false} depthWrite={false} />
+    </mesh>
+  );
+}
+
+function Lightning({ lat, lon, seed, reducedMotion }: { lat: number; lon: number; seed: number; reducedMotion: boolean }) {
+  const group = useRef<THREE.Group>(null);
+  const light = useRef<THREE.PointLight>(null);
+  const impact = useRef<THREE.Mesh>(null);
+  const bolts = useMemo(() => [0, 1, 2].map((index) => boltPoints(lat, lon, seed + index * 2.2)), [lat, lon, seed]);
+  const tip = earthPosition(lat, lon, 1.02);
+  const [x, y, z] = earthPosition(lat, lon, 1.16);
+  useFrame(({ clock }) => {
+    const on = flashOn(clock.elapsedTime, seed, reducedMotion);
+    if (group.current) group.current.scale.setScalar(on ? 1.15 : 1);
+    if (light.current) light.current.intensity = on ? (reducedMotion ? 2 : 9) : 0.8;
+    const mark = impact.current;
+    if (mark) mark.scale.setScalar(on ? 1.7 : 1);
+  });
+  return (
+    <>
+      <mesh ref={impact} position={tip} renderOrder={7}>
+        <sphereGeometry args={[0.014, 18, 14]} />
+        <meshBasicMaterial color="#fff6c2" toneMapped={false} />
+      </mesh>
+      <mesh position={tip} renderOrder={6}>
+        <sphereGeometry args={[0.034, 18, 14]} />
+        <meshBasicMaterial color="#b9dcff" transparent opacity={0.22} toneMapped={false} depthWrite={false} />
+      </mesh>
+      <group ref={group}>
+        {bolts.map((points, index) => (
+          <group key={index}>
+            <Line points={points} color={index === 1 ? "#fff4c2" : "#f7fbff"} lineWidth={index === 0 ? 3 : 1.5} transparent opacity={1} />
+            {points.slice(0, -1).map((point, step) => (
+              <BoltSegment key={step} a={point} b={points[step + 1]!} radius={index === 0 ? 0.008 : 0.0045} color={index === 1 ? "#fff1b0" : "#f5fbff"} />
+            ))}
+          </group>
+        ))}
+      </group>
+      <pointLight ref={light} position={[x, y, z]} color="#d6e9ff" distance={0.7} decay={2} intensity={0.8} />
     </>
   );
 }
 
+function CameraLight() {
+  const light = useRef<THREE.DirectionalLight>(null);
+  useFrame(({ camera }) => {
+    light.current?.position.copy(camera.position);
+  });
+  return <directionalLight ref={light} intensity={3.2} color="#fff8ee" />;
+}
+
 function Flight({ goal, onDone }: { goal: THREE.Vector3 | null; onDone: () => void }) {
-  const { camera } = useThree();
+  const get = useThree((state) => state.get);
   const tracked = useRef<THREE.Vector3 | null>(null);
   const sent = useRef(false);
   useFrame(() => {
@@ -145,31 +205,49 @@ function Flight({ goal, onDone }: { goal: THREE.Vector3 | null; onDone: () => vo
       tracked.current = goal;
       sent.current = false;
     }
+    const { camera, controls } = get();
     if (!goal || sent.current) return;
-    camera.position.lerp(goal, 0.08);
+    const current = camera.position.clone().normalize();
+    const desired = goal.clone().normalize();
+    const next = current.lerp(desired, 0.38);
+    if (next.lengthSq() < 1e-6) next.copy(desired);
+    camera.position.copy(next.normalize().multiplyScalar(goal.length()));
     camera.lookAt(0, 0, 0);
+    const orbit = controls as { target?: THREE.Vector3; update?: () => void } | null;
+    orbit?.target?.set(0, 0, 0);
+    orbit?.update?.();
     if (camera.position.distanceTo(goal) < 0.05) {
+      camera.position.copy(goal);
+      camera.lookAt(0, 0, 0);
+      orbit?.update?.();
       sent.current = true;
       onDone();
     }
-  });
+  }, -2);
   return null;
 }
 
-function Scene({ people, reducedMotion, onSelect, selectedId, focus, onDone }: Props & { focus: THREE.Vector3 | null; onDone: () => void }) {
+function Scene({ people, reducedMotion, onSelect, focus, onDone, strike }: Props & { focus: THREE.Vector3 | null; onDone: () => void }) {
+  const seed = useMemo(() => {
+    if (!strike) return 0;
+    let hash = 2166136261;
+    for (let index = 0; index < strike.id.length; index += 1) hash = Math.imul(hash ^ strike.id.charCodeAt(index), 16777619);
+    return hash >>> 0;
+  }, [strike]);
   return (
     <>
       <color attach="background" args={["#02040a"]} />
-      <ambientLight intensity={0.22} />
-      <directionalLight position={[5, 2, 3]} intensity={2.4} color="#fff6e8" />
-      <directionalLight position={[-4, -1, -2]} intensity={0.25} color="#8eb4ff" />
+      <ambientLight intensity={0.62} />
+      <CameraLight />
+      <directionalLight position={[-4, -1, -2]} intensity={0.35} color="#8eb4ff" />
       <Suspense fallback={null}>
         <EarthSurface />
       </Suspense>
       <Atmosphere />
-      <People people={people} onSelect={onSelect} selectedId={selectedId} />
+      <People people={people} onSelect={onSelect} />
+      {strike && <Lightning lat={strike.lat} lon={strike.lon} seed={seed} reducedMotion={reducedMotion} />}
+      <OrbitControls makeDefault enablePan={false} minDistance={1.55} maxDistance={3.6} autoRotate={!reducedMotion && !focus && !strike} autoRotateSpeed={0.35} enableDamping />
       <Flight goal={focus} onDone={onDone} />
-      <OrbitControls enablePan={false} minDistance={1.22} maxDistance={3.6} autoRotate={!reducedMotion && !focus} autoRotateSpeed={0.35} enableDamping />
     </>
   );
 }
@@ -178,10 +256,15 @@ export default function EarthScene({
   people,
   reducedMotion,
   onSelect,
-  selectedId,
+  strike = null,
   className,
 }: Props & { className?: string }) {
   const [focus, setFocus] = useState<THREE.Vector3 | null>(null);
+  useEffect(() => {
+    if (!strike) return;
+    const [x, y, z] = earthPosition(strike.lat, strike.lon, 2.25);
+    setFocus(new THREE.Vector3(x, y, z));
+  }, [strike]);
   function choose(person: EarthPerson) {
     const [x, y, z] = earthPosition(person.lat, person.lon, 1.55);
     setFocus(new THREE.Vector3(x, y, z));
@@ -189,8 +272,16 @@ export default function EarthScene({
   }
   return (
     <div className={className ?? "h-full w-full"}>
-      <Canvas camera={{ position: [0, 0.35, 2.7], fov: 35 }} dpr={[1, 1.75]} gl={{ antialias: true }}>
-        <Scene people={people} reducedMotion={reducedMotion} onSelect={choose} selectedId={selectedId} focus={focus} onDone={() => setFocus(null)} />
+      <Canvas
+        camera={{ position: [0, 0.35, 2.7], fov: 35 }}
+        dpr={[1, 1.75]}
+        gl={{ antialias: true }}
+        onCreated={({ camera, gl }) => {
+          camera.lookAt(0, 0, 0);
+          gl.toneMappingExposure = 1.25;
+        }}
+      >
+        <Scene people={people} reducedMotion={reducedMotion} onSelect={choose} focus={focus} onDone={() => setFocus(null)} strike={strike} />
       </Canvas>
     </div>
   );
