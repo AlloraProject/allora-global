@@ -29,11 +29,11 @@ export function LiveDesk({ story }: { story: DeskStory }) {
               {story.place} · {when}
             </p>
           </div>
-          {story.url && (
-            <a href={story.url} target="_blank" rel="noreferrer" className="pointer-events-auto shrink-0 text-[11px] text-signal-300 hover:underline">
-              Source
-            </a>
-          )}
+        {story.url && (
+          <a href={story.url} className="pointer-events-auto shrink-0 text-[11px] text-signal-300 hover:underline">
+            Feed
+          </a>
+        )}
         </div>
       </div>
     </div>

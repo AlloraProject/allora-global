@@ -43,7 +43,7 @@ function toPerson(person: PresencePerson): EarthPerson {
 }
 
 interface LiveFeed {
-  stories: Array<DeskStory & { lat: number; lon: number; dwellMs: number }>;
+  stories: Array<DeskStory & { personId: string; dwellMs: number }>;
   refreshInMs: number;
   error: string | null;
 }
@@ -70,8 +70,8 @@ export function Earth({ className = "h-full w-full", broadcast = false }: { clas
     const timer = window.setTimeout(() => setStoryIndex((current) => current + 1), story.dwellMs);
     return () => window.clearTimeout(timer);
   }, [story]);
-  const strike = useMemo(() => (story ? { id: story.id, lat: story.lat, lon: story.lon } : null), [story]);
   const people = useMemo(() => (presence.data?.people ?? []).map(toPerson), [presence.data]);
+  const highlightId = story && people.some((person) => person.id === story.personId) ? story.personId : null;
   const selected = people.find((person) => person.id === selectedId) ?? null;
 
   return (
@@ -79,7 +79,7 @@ export function Earth({ className = "h-full w-full", broadcast = false }: { clas
       {!ready || !webgl ? (
         <BrandLoader label="Loading Earth" />
       ) : (
-        <EarthScene people={people} reducedMotion={reducedMotion} selectedId={selectedId} strike={strike} onSelect={(person) => setSelectedId(person.id)} className="h-full w-full" />
+        <EarthScene people={people} reducedMotion={reducedMotion} selectedId={selectedId} highlightId={highlightId} onSelect={(person) => setSelectedId(person.id)} className="h-full w-full" />
       )}
       {!broadcast && (
         <p className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-[12px] bg-ink-950/75 px-3 py-2 text-[11px] leading-relaxed text-fog-200">
