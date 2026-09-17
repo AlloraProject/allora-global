@@ -374,6 +374,120 @@
   .liq-opening span {
     color: #a2f9e5;
   }
+  .tv-open {
+    animation: tv-fade 720ms ease both;
+  }
+  .tv-wipe {
+    height: 2px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, transparent, #f5f7fc 12%, #ffbd61 70%, transparent);
+    animation: tv-wipe 680ms cubic-bezier(0.16, 0.84, 0.32, 1) both;
+  }
+  .tv-lower {
+    animation: tv-rise 880ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+  }
+  .tv-pip {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #f87171;
+    box-shadow: 0 0 0 0 rgb(248 113 113 / 0.7);
+    animation: tv-pip 1.4s ease-out infinite;
+  }
+  .tv-flash {
+    position: absolute;
+    inset: 0;
+    background: rgb(255 248 236 / 0.72);
+    animation: tv-flash 640ms ease both;
+  }
+  .tv-sweep {
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 16%;
+    background: linear-gradient(180deg, transparent, rgb(255 244 214 / 0.55), transparent);
+    animation: tv-sweep 720ms cubic-bezier(0.16, 0.84, 0.32, 1) both;
+  }
+}
+
+@keyframes tv-fade {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes tv-wipe {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes tv-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+    clip-path: inset(0 100% 0 0);
+  }
+  45% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes tv-flash {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes tv-sweep {
+  0% {
+    opacity: 0;
+    transform: translateY(-40%);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(560%);
+  }
+}
+
+@keyframes tv-pip {
+  0% {
+    box-shadow: 0 0 0 0 rgb(248 113 113 / 0.65);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(248 113 113 / 0);
+  }
 }
 
 @keyframes beacon {

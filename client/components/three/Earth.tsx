@@ -2,10 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { BrandLoader } from "@/components/brand/loader";
 import { Portrait } from "@/components/field/avatar";
+import { LiveDesk, type DeskStory } from "@/components/site/live-desk";
 import { useRenderSupport } from "./support";
 import type { EarthPerson } from "./EarthScene";
 
@@ -41,7 +42,13 @@ function toPerson(person: PresencePerson): EarthPerson {
   };
 }
 
-export function Earth({ className = "h-full w-full" }: { className?: string }) {
+interface LiveFeed {
+  stories: Array<DeskStory & { lat: number; lon: number; dwellMs: number }>;
+  refreshInMs: number;
+  error: string | null;
+}
+
+export function Earth({ className = "h-full w-full", broadcast = false }: { className?: string; broadcast?: boolean }) {
   const { ready, webgl, reducedMotion } = useRenderSupport();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const presence = useQuery({
@@ -49,6 +56,21 @@ export function Earth({ className = "h-full w-full" }: { className?: string }) {
     queryFn: () => api<{ people: PresencePerson[] }>("/api/field/presence?west=-179&south=-80&east=179&north=80&zoom=2"),
     staleTime: 60_000,
   });
+  const news = useQuery({
+    queryKey: ["news", "live"],
+    enabled: broadcast,
+    queryFn: () => api<LiveFeed>("/api/news/live"),
+    refetchInterval: (query) => query.state.data?.refreshInMs ?? 60_000,
+  });
+  const stories = news.data?.stories ?? [];
+  const [storyIndex, setStoryIndex] = useState(0);
+  const story = stories.length > 0 ? stories[storyIndex % stories.length]! : null;
+  useEffect(() => {
+    if (!story) return;
+    const timer = window.setTimeout(() => setStoryIndex((current) => current + 1), story.dwellMs);
+    return () => window.clearTimeout(timer);
+  }, [story]);
+  const strike = useMemo(() => (story ? { id: story.id, lat: story.lat, lon: story.lon } : null), [story]);
   const people = useMemo(() => (presence.data?.people ?? []).map(toPerson), [presence.data]);
   const selected = people.find((person) => person.id === selectedId) ?? null;
 
@@ -57,12 +79,18 @@ export function Earth({ className = "h-full w-full" }: { className?: string }) {
       {!ready || !webgl ? (
         <BrandLoader label="Loading Earth" />
       ) : (
-        <EarthScene people={people} reducedMotion={reducedMotion} selectedId={selectedId} onSelect={(person) => setSelectedId(person.id)} className="h-full w-full" />
+        <EarthScene people={people} reducedMotion={reducedMotion} selectedId={selectedId} strike={strike} onSelect={(person) => setSelectedId(person.id)} className="h-full w-full" />
       )}
-      <p className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-[12px] bg-ink-950/75 px-3 py-2 text-[11px] leading-relaxed text-fog-200">
-        Drag to move around Earth. Portraits stand on real regions. A pulse is an opening. Destination means the end of a route. More than 10 people on one region become a group until you move closer.
-      </p>
-      {selected && (
+      {!broadcast && (
+        <p className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-[12px] bg-ink-950/75 px-3 py-2 text-[11px] leading-relaxed text-fog-200">
+          Drag to move around Earth. Portraits stand on real regions. A pulse is an opening. Destination means the end of a route. More than 10 people on one region become a group until you move closer.
+        </p>
+      )}
+      {broadcast && story && <LiveDesk story={story} />}
+      {broadcast && !story && news.data?.error && (
+        <p className="absolute bottom-3 left-3 text-[11px] text-fog-400">{news.data.error}</p>
+      )}
+      {selected && !broadcast && (
         <div className="absolute bottom-3 left-3 right-3 flex items-center gap-3 rounded-[12px] bg-ink-950/85 p-3 sm:right-auto sm:max-w-sm">
           <Portrait src={selected.portrait} name={selected.name} />
           <div className="min-w-0">
