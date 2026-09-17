@@ -1,10 +1,65 @@
+import { desc, eq, isNotNull } from "drizzle-orm";
 import { broadcastDwells, refreshAfterMs } from "@allora-global/shared/field";
+import type { DbExecutor } from "../platform/db/client";
+import { communityPosts, fieldPeople } from "../platform/db/schema";
 
-const USGS_FEED = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson";
-const EONET_FEED = "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=40";
+const US_STATES = new Set([
+  "Alabama",
+  "Alaska",
+  "Arizona",
+  "Arkansas",
+  "California",
+  "Colorado",
+  "Connecticut",
+  "Delaware",
+  "District of Columbia",
+  "Florida",
+  "Georgia",
+  "Hawaii",
+  "Idaho",
+  "Illinois",
+  "Indiana",
+  "Iowa",
+  "Kansas",
+  "Kentucky",
+  "Louisiana",
+  "Maine",
+  "Maryland",
+  "Massachusetts",
+  "Michigan",
+  "Minnesota",
+  "Mississippi",
+  "Missouri",
+  "Montana",
+  "Nebraska",
+  "Nevada",
+  "New Hampshire",
+  "New Jersey",
+  "New Mexico",
+  "New York",
+  "North Carolina",
+  "North Dakota",
+  "Ohio",
+  "Oklahoma",
+  "Oregon",
+  "Pennsylvania",
+  "Rhode Island",
+  "South Carolina",
+  "South Dakota",
+  "Tennessee",
+  "Texas",
+  "Utah",
+  "Vermont",
+  "Virginia",
+  "Washington",
+  "West Virginia",
+  "Wisconsin",
+  "Wyoming",
+]);
 
 export interface LiveStory {
   id: string;
+  personId: string;
   title: string;
   place: string;
   source: string;
@@ -22,99 +77,39 @@ export interface LiveDesk {
   error: string | null;
 }
 
-interface Incoming {
+export interface FeedEvent {
   id: string;
-  title: string;
-  place: string;
-  source: string;
-  url: string | null;
+  body: string;
+  state: string;
+  city: string;
   at: number;
+  personId: string;
+  name: string;
+  hosting: boolean;
   lat: number;
   lon: number;
 }
 
-function finitePoint(lat: unknown, lon: unknown): { lat: number; lon: number } | null {
-  if (typeof lat !== "number" || typeof lon !== "number") return null;
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-  if (lat === 0 && lon === 0) return null;
-  return { lat, lon };
+/** Keep feed posts that name a US state. Everything else stays off this desk. */
+export function stateFeed(events: readonly FeedEvent[]): FeedEvent[] {
+  return events.filter((event) => US_STATES.has(event.state) && event.body.trim().length > 0 && event.personId.length > 0);
 }
 
-async function readJson(url: string): Promise<unknown> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(8_000), headers: { accept: "application/json" } });
-  if (!response.ok) throw new Error(`${response.status}`);
-  return response.json();
-}
-
-async function earthquakes(): Promise<Incoming[]> {
-  const body = (await readJson(USGS_FEED)) as {
-    features?: Array<{ id?: string; properties?: { title?: string; place?: string; time?: number; url?: string }; geometry?: { coordinates?: number[] } }>;
-  };
-  const stories: Incoming[] = [];
-  for (const feature of body.features ?? []) {
-    const coords = feature.geometry?.coordinates;
-    const point = finitePoint(coords?.[1], coords?.[0]);
-    const at = feature.properties?.time;
-    const title = feature.properties?.title?.trim();
-    if (!point || typeof at !== "number" || !title) continue;
-    stories.push({
-      id: `usgs:${feature.id ?? title}`,
-      title,
-      place: feature.properties?.place?.trim() || title,
-      source: "USGS",
-      url: feature.properties?.url ?? null,
-      at,
-      lat: point.lat,
-      lon: point.lon,
-    });
+export function deskFromPosts(events: readonly FeedEvent[]): LiveDesk {
+  const kept = stateFeed(events);
+  const chrono = [...kept].sort((a, b) => a.at - b.at).slice(-16);
+  if (chrono.length === 0) {
+    return { stories: [], refreshInMs: 60_000, sources: [], error: "No state events are in the feed right now." };
   }
-  return stories;
-}
-
-async function earthEvents(): Promise<Incoming[]> {
-  const body = (await readJson(EONET_FEED)) as {
-    events?: Array<{
-      id?: string;
-      title?: string;
-      link?: string;
-      categories?: Array<{ title?: string }>;
-      geometry?: Array<{ date?: string; type?: string; coordinates?: number[] }>;
-    }>;
-  };
-  const stories: Incoming[] = [];
-  for (const event of body.events ?? []) {
-    const points = (event.geometry ?? []).filter((geometry) => geometry.type === "Point" && geometry.date);
-    const latest = points.sort((a, b) => Date.parse(b.date ?? "") - Date.parse(a.date ?? ""))[0];
-    const point = finitePoint(latest?.coordinates?.[1], latest?.coordinates?.[0]);
-    const at = latest?.date ? Date.parse(latest.date) : Number.NaN;
-    const title = event.title?.trim();
-    if (!point || !Number.isFinite(at) || !title) continue;
-    const category = event.categories?.[0]?.title;
-    stories.push({
-      id: `eonet:${event.id ?? title}`,
-      title: category ? `${category}: ${title}` : title,
-      place: category || title,
-      source: "NASA EONET",
-      url: event.link ?? null,
-      at,
-      lat: point.lat,
-      lon: point.lon,
-    });
-  }
-  return stories;
-}
-
-function publish(events: Incoming[]): LiveDesk {
-  const chrono = [...events].sort((a, b) => a.at - b.at).slice(-16);
   const dwells = broadcastDwells(chrono.map((event) => event.at));
   const stories = chrono
     .map((event, index) => ({
       id: event.id,
-      title: event.title,
-      place: event.place,
-      source: event.source,
-      url: event.url,
+      personId: event.personId,
+      title: event.body.trim(),
+      place: `${event.name} · ${event.city}, ${event.state}`,
+      source: event.hosting ? "Hosting" : "Activity",
+      url: "/community",
       at: new Date(event.at).toISOString(),
       lat: event.lat,
       lon: event.lon,
@@ -131,18 +126,45 @@ function publish(events: Incoming[]): LiveDesk {
 
 let cache: { storedAt: number; desk: LiveDesk } | null = null;
 
-/** Live USGS earthquakes and open NASA Earth events. Cached for the feed's own rhythm. */
-export async function liveDesk(now: number): Promise<LiveDesk> {
+/** Stories from this site's own feed: events people are hosting, and what they posted they are doing. */
+export async function liveDesk(db: DbExecutor, now: number): Promise<LiveDesk> {
   if (cache && now - cache.storedAt < cache.desk.refreshInMs) return cache.desk;
-  const results = await Promise.allSettled([earthquakes(), earthEvents()]);
-  const events = results.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
-  const failed = results.filter((result) => result.status === "rejected").length;
-  if (events.length === 0) {
-    if (cache) return { ...cache.desk, refreshInMs: 60_000, error: "Live events could not be refreshed." };
-    return { stories: [], refreshInMs: 60_000, sources: [], error: "Live events could not be loaded." };
-  }
-  const desk = publish(events);
-  if (failed > 0) desk.error = "One live source did not answer. Showing the source that did.";
-  cache = { storedAt: now, desk };
+  const rows = await db
+    .select({
+      id: communityPosts.id,
+      body: communityPosts.body,
+      stateName: communityPosts.stateName,
+      city: communityPosts.city,
+      createdAt: communityPosts.createdAt,
+      personId: fieldPeople.id,
+      name: fieldPeople.name,
+      badges: fieldPeople.badges,
+      lat: fieldPeople.lat,
+      lon: fieldPeople.lon,
+    })
+    .from(communityPosts)
+    .innerJoin(fieldPeople, eq(fieldPeople.id, communityPosts.fieldPersonId))
+    .where(isNotNull(communityPosts.stateName))
+    .orderBy(desc(communityPosts.createdAt))
+    .limit(40);
+  const events: FeedEvent[] = rows.flatMap((row) => {
+    if (!row.stateName || !row.city) return [];
+    return [
+      {
+        id: row.id,
+        body: row.body,
+        state: row.stateName,
+        city: row.city,
+        at: row.createdAt.getTime(),
+        personId: row.personId,
+        name: row.name,
+        hosting: row.badges.includes("Host"),
+        lat: row.lat,
+        lon: row.lon,
+      },
+    ];
+  });
+  const desk = deskFromPosts(events);
+  if (desk.stories.length > 0) cache = { storedAt: now, desk };
   return desk;
 }
