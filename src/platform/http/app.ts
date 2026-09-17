@@ -18,6 +18,7 @@ import { executionRoutes } from "./routes/execution";
 import { communityRoutes } from "./routes/community";
 import { fieldRoutes } from "./routes/field";
 import { messageRoutes } from "./routes/messages";
+import { newsRoutes } from "./routes/news";
 import { accessRoutes } from "./routes/access";
 
 export interface BuildAppOptions {
@@ -101,6 +102,7 @@ export async function buildApp(deps: AppDeps, options: BuildAppOptions = {}): Pr
   await app.register(async (scope) => communityRoutes(scope, context));
   await app.register(async (scope) => fieldRoutes(scope, context));
   await app.register(async (scope) => messageRoutes(scope, context));
+  await app.register(async (scope) => newsRoutes(scope, context));
   await app.register(async (scope) => accessRoutes(scope, context));
 
   return { app, auth };
