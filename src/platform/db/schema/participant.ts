@@ -43,6 +43,10 @@ export const profiles = pgTable(
     /** Chosen file in the portrait library. Empty until the member picks one. */
     avatarKey: text("avatar_key"),
     homeZoneId: text("home_zone_id").references(() => zones.id),
+    /** Device coordinates. A home zone is a formation area; this is where the member actually is. */
+    placeLat: doublePrecision("place_lat"),
+    placeLon: doublePrecision("place_lon"),
+    placeLabel: text("place_label"),
     travelRadiusKm: doublePrecision("travel_radius_km").notNull().default(3),
     maxRiskTier: text("max_risk_tier").$type<RiskTier>().notNull().default("low"),
     ageConfirmedAt: ts("age_confirmed_at"),
@@ -55,6 +59,10 @@ export const profiles = pgTable(
   (t) => [
     check("profiles_risk_tier_chk", sql`${t.maxRiskTier} in ('low','moderate','high')`),
     check("profiles_radius_chk", sql`${t.travelRadiusKm} > 0 and ${t.travelRadiusKm} <= 50`),
+    check(
+      "profiles_place_chk",
+      sql`(${t.placeLat} is null and ${t.placeLon} is null and ${t.placeLabel} is null) or (${t.placeLat} between -90 and 90 and ${t.placeLon} between -180 and 180 and char_length(${t.placeLabel}) between 2 and 80)`,
+    ),
   ],
 );
 
