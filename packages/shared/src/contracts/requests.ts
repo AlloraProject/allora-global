@@ -54,6 +54,14 @@ export const updateProfileSchema = z.object({
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
+/** Coordinates from the device, plus the place name the member confirms. */
+export const savePlaceSchema = z.object({
+  lat: z.number().gte(-90).lte(90),
+  lon: z.number().gte(-180).lte(180),
+  label: z.string().trim().min(2).max(80),
+});
+export type SavePlaceInput = z.infer<typeof savePlaceSchema>;
+
 export const updateRolesSchema = z.object({
   roles: z.array(slug).min(1, "Choose at least one role").max(8),
 });

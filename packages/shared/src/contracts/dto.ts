@@ -79,6 +79,7 @@ export interface ProfileDto {
   maxRiskTier: RiskTier;
   ageConfirmed: boolean;
   onboardedAt: string | null;
+  place: { lat: number; lon: number; label: string } | null;
 }
 
 export interface WalletLinkDto {

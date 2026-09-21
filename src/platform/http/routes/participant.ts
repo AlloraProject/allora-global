@@ -4,12 +4,14 @@ import {
   createIntentSchema,
   cursorQuerySchema,
   parseIntentSchema,
+  savePlaceSchema,
   updateProfileSchema,
   updateRolesSchema,
   walletChallengeSchema,
   walletVerifySchema,
 } from "@allora-global/shared/contracts";
-import { getMe, getReputation, blockByHandle, listBlocks, setRoles, unblock, upsertProfile } from "../../../participant/profiles";
+import { clearPlace, getMe, getReputation, blockByHandle, listBlocks, savePlace, setRoles, unblock, upsertProfile } from "../../../participant/profiles";
+import { suggestPlaceLabel } from "../../../participant/place";
 import { createIntent, listIntents, toIntentDto, withdrawIntent } from "../../../participant/intents";
 import { createChallenge, revokeWallet, verifyChallenge } from "../../../participant/wallets";
 import { listActivity } from "../../../application/activity";
@@ -34,6 +36,18 @@ export async function participantRoutes(instance: FastifyInstance, { deps, guard
 
   app.put("/api/me/profile", { onRequest: guard.requireUser, schema: { body: updateProfileSchema } }, async (request) =>
     db.transaction((tx) => upsertProfile(tx, userId(request), request.body, now())),
+  );
+
+  app.put("/api/me/place", { onRequest: guard.requireUser, schema: { body: savePlaceSchema } }, async (request) =>
+    savePlace(db, userId(request), request.body, now()),
+  );
+
+  app.delete("/api/me/place", { onRequest: guard.requireUser }, async (request) => clearPlace(db, userId(request), now()));
+
+  app.get(
+    "/api/me/place/suggest",
+    { onRequest: guard.requireUser, schema: { querystring: z.object({ lat: z.coerce.number().gte(-90).lte(90), lon: z.coerce.number().gte(-180).lte(180) }) } },
+    async (request) => ({ label: await suggestPlaceLabel(request.query.lat, request.query.lon) }),
   );
 
   app.put("/api/me/roles", { onRequest: guard.requireUser, schema: { body: updateRolesSchema } }, async (request) => ({

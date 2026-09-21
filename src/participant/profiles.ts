@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { MeDto, ProfileDto, ReputationDto, RoleDto } from "@allora-global/shared/contracts";
-import type { UpdateProfileInput } from "@allora-global/shared/contracts";
+import type { SavePlaceInput, UpdateProfileInput } from "@allora-global/shared/contracts";
 import { resolvePortrait } from "@allora-global/shared/field";
 import { betaPosterior } from "@allora-global/shared/synthesis";
 import type { DbExecutor } from "../platform/db/client";
@@ -21,6 +21,7 @@ export function toProfileDto(p: ProfileRow): ProfileDto {
     maxRiskTier: p.maxRiskTier,
     ageConfirmed: p.ageConfirmedAt !== null,
     onboardedAt: p.onboardedAt?.toISOString() ?? null,
+    place: p.placeLat !== null && p.placeLon !== null && p.placeLabel ? { lat: p.placeLat, lon: p.placeLon, label: p.placeLabel } : null,
   };
 }
 
@@ -83,6 +84,27 @@ export async function upsertProfile(db: DbExecutor, userId: string, input: Updat
     .returning();
   await recordActivity(db, { userId, type: "profile.updated", subjectType: "profile", subjectId: userId });
   return toProfileDto(row!);
+}
+
+export async function savePlace(db: DbExecutor, userId: string, input: SavePlaceInput, now: Date): Promise<ProfileDto> {
+  const [row] = await db
+    .update(profiles)
+    .set({ placeLat: input.lat, placeLon: input.lon, placeLabel: input.label, updatedAt: now })
+    .where(eq(profiles.userId, userId))
+    .returning();
+  if (!row) throw errors.unprocessable("PROFILE_REQUIRED", "Save your profile before setting a location");
+  await recordActivity(db, { userId, type: "profile.updated", subjectType: "profile", subjectId: userId, payload: { place: input.label } });
+  return toProfileDto(row);
+}
+
+export async function clearPlace(db: DbExecutor, userId: string, now: Date): Promise<ProfileDto> {
+  const [row] = await db
+    .update(profiles)
+    .set({ placeLat: null, placeLon: null, placeLabel: null, updatedAt: now })
+    .where(eq(profiles.userId, userId))
+    .returning();
+  if (!row) throw errors.unprocessable("PROFILE_REQUIRED", "Save your profile before setting a location");
+  return toProfileDto(row);
 }
 
 export async function setRoles(db: DbExecutor, userId: string, slugs: string[]): Promise<string[]> {
