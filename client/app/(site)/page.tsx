@@ -90,7 +90,7 @@ export default function LandingPage() {
         </motion.div>
 
         <div className="panel relative aspect-[5/4] overflow-hidden p-0">
-          {territory.isLoading ? <Skeleton className="h-full w-full rounded-none" /> : <Earth broadcast />}
+          {territory.isLoading ? <Skeleton className="h-full w-full rounded-none" /> : <Earth broadcast spin />}
         </div>
       </section>
 

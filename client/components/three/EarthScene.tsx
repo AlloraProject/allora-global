@@ -28,6 +28,8 @@ interface Props {
   onSelect?: (person: EarthPerson) => void;
   selectedId?: string | null;
   highlightId?: string | null;
+  /** Showcase globes turn on their own. The app globe waits for a drag. */
+  spin?: boolean;
 }
 
 function EarthSurface() {
@@ -244,7 +246,7 @@ function Flight({ goal, onDone }: { goal: THREE.Vector3 | null; onDone: () => vo
   return null;
 }
 
-function Scene({ people, reducedMotion, onSelect, focus, onDone, highlightId }: Props & { focus: THREE.Vector3 | null; onDone: () => void }) {
+function Scene({ people, reducedMotion, onSelect, focus, onDone, highlightId, spin = false }: Props & { focus: THREE.Vector3 | null; onDone: () => void }) {
   return (
     <>
       <color attach="background" args={["#02040a"]} />
@@ -256,7 +258,7 @@ function Scene({ people, reducedMotion, onSelect, focus, onDone, highlightId }: 
       </Suspense>
       <Atmosphere />
       <People people={people} onSelect={onSelect} highlightId={highlightId} reducedMotion={reducedMotion} />
-      <OrbitControls makeDefault enablePan={false} minDistance={1.55} maxDistance={3.6} autoRotate={!reducedMotion && !focus} autoRotateSpeed={0.12} enableDamping />
+      <OrbitControls makeDefault enablePan={false} minDistance={1.55} maxDistance={3.6} autoRotate={spin && !reducedMotion && !focus} autoRotateSpeed={0.12} enableDamping />
       <Flight goal={focus} onDone={onDone} />
     </>
   );
@@ -267,6 +269,7 @@ export default function EarthScene({
   reducedMotion,
   onSelect,
   highlightId = null,
+  spin = false,
   className,
 }: Props & { className?: string }) {
   const [focus, setFocus] = useState<THREE.Vector3 | null>(null);
@@ -286,7 +289,7 @@ export default function EarthScene({
           gl.toneMappingExposure = 1.25;
         }}
       >
-        <Scene people={people} reducedMotion={reducedMotion} onSelect={choose} focus={focus} onDone={() => setFocus(null)} highlightId={highlightId} />
+        <Scene people={people} reducedMotion={reducedMotion} onSelect={choose} focus={focus} onDone={() => setFocus(null)} highlightId={highlightId} spin={spin} />
       </Canvas>
     </div>
   );
