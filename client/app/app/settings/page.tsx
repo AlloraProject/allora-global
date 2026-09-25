@@ -11,6 +11,7 @@ import { Field, FormError, Input } from "@/components/ui/form";
 import { EmptyState, SkeletonList } from "@/components/ui/feedback";
 import { PageHeader, Panel, PanelHeader } from "@/components/ui/panel";
 import { useToast } from "@/components/ui/toast";
+import { PlaceForm } from "@/components/app/place-form";
 import { ProfileForm } from "@/components/app/profile-form";
 
 interface BlockRow {
@@ -46,6 +47,13 @@ export default function SettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Participant plane" title="Settings" description={`Signed in as ${me.data.user.email}.`} />
       <ProfileForm me={me.data} submitLabel="Save changes" />
+      <Panel>
+        <PanelHeader
+          title="Where you are"
+          description="Taken from this device. People on Earth uses it to stand you on the map. It is not a virtual home zone."
+        />
+        <PlaceForm place={me.data.profile?.place ?? null} />
+      </Panel>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel>
