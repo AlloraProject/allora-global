@@ -1,4 +1,5 @@
-import { and, between, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, between, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { resolvePortrait } from "@allora-global/shared/field";
 import {
   ROAD_ZOOM,
   motionIsRevealed,
@@ -7,8 +8,9 @@ import {
   type LngLat,
   type MotionMode,
 } from "@allora-global/shared/field";
+import { placeParts } from "../../participant/place";
 import type { DbExecutor } from "../../platform/db/client";
-import { fieldPeople } from "../../platform/db/schema";
+import { fieldPeople, profiles } from "../../platform/db/schema";
 
 export interface FieldSummary {
   id: string;
@@ -35,6 +37,10 @@ export interface PresencePerson extends FieldSummary {
   destination: { lon: number; lat: number } | null;
   /** This profile is offering a seat. */
   opening: boolean;
+  /** The signed-in member, standing at the device fix they saved. */
+  self: boolean;
+  /** A real account that can be messaged. Directory profiles are not. */
+  messageable: boolean;
 }
 
 export interface PresenceQuery {
@@ -82,6 +88,8 @@ function placed(row: PersonRow, moving: boolean, point?: LngLat): PresencePerson
     path: moving ? row.path : null,
     destination: destinationOf(row.path),
     opening: row.badges.includes("Host"),
+    self: false,
+    messageable: false,
   };
 }
 function inside(lon: number, lat: number, box: PresenceQuery): boolean {
@@ -95,7 +103,45 @@ export async function listFieldPeople(db: DbExecutor, state?: string): Promise<F
   return rows.map(summary);
 }
 
-export async function fieldPresence(db: DbExecutor, box: PresenceQuery, now: Date) {
+async function membersHere(db: DbExecutor, box: PresenceQuery, viewerId: string | null): Promise<PresencePerson[]> {
+  const rows = await db
+    .select()
+    .from(profiles)
+    .where(and(isNotNull(profiles.placeLat), isNotNull(profiles.placeLon), isNotNull(profiles.placeLabel)));
+  const people: PresencePerson[] = [];
+  for (const row of rows) {
+    if (row.placeLat === null || row.placeLon === null || !row.placeLabel) continue;
+    if (!inside(row.placeLon, row.placeLat, box)) continue;
+    const place = placeParts(row.placeLabel);
+    const self = row.userId === viewerId;
+    people.push({
+      id: `member:${row.userId}`,
+      handle: row.handle,
+      name: row.displayName,
+      portrait: resolvePortrait(row.handle, row.avatarKey),
+      bio: row.bio,
+      skill: self ? "You" : "Member",
+      level: 0,
+      score: 0,
+      badges: self ? ["You"] : [],
+      state: place.state,
+      city: place.city,
+      lon: row.placeLon,
+      lat: row.placeLat,
+      moving: false,
+      mode: null,
+      speedMps: null,
+      path: null,
+      destination: null,
+      opening: false,
+      self,
+      messageable: !self && !row.isDemo,
+    });
+  }
+  return people;
+}
+
+export async function fieldPresence(db: DbExecutor, box: PresenceQuery, now: Date, viewerId: string | null = null) {
   const span = Math.max(box.east - box.west, box.north - box.south);
   const revealed = motionIsRevealed(box.zoom, span);
   const counts = await db
@@ -132,6 +178,8 @@ export async function fieldPresence(db: DbExecutor, box: PresenceQuery, now: Dat
     if (!inside(row.lon, row.lat, box)) continue;
     people.push(placed(row, false));
   }
+
+  people.push(...(await membersHere(db, box, viewerId)));
 
   return { roadZoom: ROAD_ZOOM, motionRevealed: revealed, states, people };
 }

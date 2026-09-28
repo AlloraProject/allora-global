@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { fieldPresence, listFieldPeople } from "../../../application/field/presence";
+import { currentUser } from "../requestContext";
 import { typed, type RouteContext } from "./context";
 import type { FastifyInstance } from "fastify";
 
@@ -21,7 +22,7 @@ const presenceQuery = z
   })
   .refine((box) => box.south < box.north && box.west <= box.east, { message: "Bounds do not cover an area" });
 
-export async function fieldRoutes(instance: FastifyInstance, { deps }: RouteContext) {
+export async function fieldRoutes(instance: FastifyInstance, { deps, auth }: RouteContext) {
   const app = typed(instance);
 
   app.get("/api/field/people", { schema: { querystring: peopleQuery } }, async (request) => {
@@ -30,6 +31,7 @@ export async function fieldRoutes(instance: FastifyInstance, { deps }: RouteCont
   });
 
   app.get("/api/field/presence", { schema: { querystring: presenceQuery } }, async (request) => {
-    return fieldPresence(deps.db, request.query, deps.clock.now());
+    const viewer = await currentUser(auth, request);
+    return fieldPresence(deps.db, request.query, deps.clock.now(), viewer?.id ?? null);
   });
 }
