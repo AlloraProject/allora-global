@@ -142,6 +142,19 @@ export async function openDirect(db: DbExecutor, userId: string, handle: string,
   };
 }
 
+export async function inviteToEvent(
+  db: DbExecutor,
+  userId: string,
+  input: { handle: string; title: string; when: string; note: string },
+  now: Date,
+): Promise<ConversationItem> {
+  const conversation = await openDirect(db, userId, input.handle, now);
+  const lines = [`Event: ${input.title}`, `When: ${input.when}`];
+  if (input.note) lines.push(input.note);
+  await sendMessage(db, userId, conversation.id, lines.join("\n"), now);
+  return { ...conversation, last: { body: lines.join("\n"), createdAt: now.toISOString(), mine: true } };
+}
+
 export async function listMessages(
   db: DbExecutor,
   userId: string,

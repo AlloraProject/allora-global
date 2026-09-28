@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { listConversations, listMessages, markRead, openDirect, sendMessage } from "../../../application/social/chat";
+import { eventInviteSchema } from "@allora-global/shared/contracts";
+import { inviteToEvent, listConversations, listMessages, markRead, openDirect, sendMessage } from "../../../application/social/chat";
 import { typed, type RouteContext } from "./context";
 import type { FastifyInstance } from "fastify";
 
@@ -32,6 +33,12 @@ export async function messageRoutes(instance: FastifyInstance, { deps, guard }: 
 
   app.post("/api/messages/conversations", { onRequest: guard.requireUser, schema: { body: handleBody } }, async (request, reply) => {
     const item = await openDirect(deps.db, request.sessionUser!.id, request.body.handle, now());
+    reply.status(201);
+    return item;
+  });
+
+  app.post("/api/messages/events", { onRequest: guard.requireUser, schema: { body: eventInviteSchema } }, async (request, reply) => {
+    const item = await inviteToEvent(deps.db, request.sessionUser!.id, request.body, now());
     reply.status(201);
     return item;
   });

@@ -62,6 +62,18 @@ export const savePlaceSchema = z.object({
 });
 export type SavePlaceInput = z.infer<typeof savePlaceSchema>;
 
+export const eventInviteSchema = z.object({
+  handle: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_]{3,24}$/, "Enter a handle"),
+  title: z.string().trim().min(3).max(80),
+  when: z.string().trim().min(2).max(80),
+  note: z.string().trim().max(500).default(""),
+});
+export type EventInviteInput = z.infer<typeof eventInviteSchema>;
+
 export const updateRolesSchema = z.object({
   roles: z.array(slug).min(1, "Choose at least one role").max(8),
 });
