@@ -25,6 +25,13 @@ interface PresencePerson {
   lat: number;
   opening: boolean;
   destination: { lon: number; lat: number } | null;
+  bio: string;
+  skill: string;
+  badges: string[];
+  handle: string;
+  self: boolean;
+  messageable: boolean;
+  moving: boolean;
 }
 
 function toPerson(person: PresencePerson): EarthPerson {
@@ -39,6 +46,13 @@ function toPerson(person: PresencePerson): EarthPerson {
     lat: person.destination?.lat ?? person.lat,
     opening: person.opening,
     atDestination,
+    bio: person.bio,
+    skill: person.skill,
+    badges: person.badges,
+    handle: person.handle,
+    self: person.self,
+    messageable: person.messageable,
+    moving: person.moving,
   };
 }
 
@@ -48,7 +62,17 @@ interface LiveFeed {
   error: string | null;
 }
 
-export function Earth({ className = "h-full w-full", broadcast = false, spin = false }: { className?: string; broadcast?: boolean; spin?: boolean }) {
+export function Earth({
+  className = "h-full w-full",
+  broadcast = false,
+  spin = false,
+  interactive = false,
+}: {
+  className?: string;
+  broadcast?: boolean;
+  spin?: boolean;
+  interactive?: boolean;
+}) {
   const { ready, webgl, reducedMotion } = useRenderSupport();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const presence = useQuery({
@@ -73,13 +97,25 @@ export function Earth({ className = "h-full w-full", broadcast = false, spin = f
   const people = useMemo(() => (presence.data?.people ?? []).map(toPerson), [presence.data]);
   const highlightId = story && people.some((person) => person.id === story.personId) ? story.personId : null;
   const selected = people.find((person) => person.id === selectedId) ?? null;
+  const self = people.find((person) => person.self) ?? null;
+  const link = interactive && selected && self && selected.id !== self.id ? { from: { lat: self.lat, lon: self.lon }, to: { lat: selected.lat, lon: selected.lon } } : null;
 
   return (
     <div className={`relative ${className}`}>
       {!ready || !webgl ? (
         <BrandLoader label="Loading Earth" />
       ) : (
-        <EarthScene people={people} reducedMotion={reducedMotion} selectedId={selectedId} highlightId={broadcast ? highlightId : null} spin={spin} onSelect={(person) => setSelectedId(person.id)} className="h-full w-full" />
+        <EarthScene
+          people={people}
+          reducedMotion={reducedMotion}
+          selectedId={selectedId}
+          highlightId={broadcast ? highlightId : null}
+          spin={spin}
+          interactive={interactive}
+          link={link}
+          onSelect={(group) => setSelectedId(group[0]?.id ?? null)}
+          className="h-full w-full"
+        />
       )}
       {!broadcast && (
         <p className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-[12px] bg-ink-950/75 px-3 py-2 text-[11px] leading-relaxed text-fog-200">

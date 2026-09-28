@@ -1,6 +1,6 @@
 "use client";
 
-import { OrbitControls, useTexture } from "@react-three/drei";
+import { Line, OrbitControls, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -19,17 +19,26 @@ export interface EarthPerson {
   lat: number;
   opening: boolean;
   atDestination: boolean;
-  self?: boolean;
+  bio: string;
+  skill: string;
+  badges: string[];
+  handle: string;
+  self: boolean;
+  messageable: boolean;
+  moving: boolean;
 }
 
 interface Props {
   people: EarthPerson[];
   reducedMotion: boolean;
-  onSelect?: (person: EarthPerson) => void;
+  onSelect?: (group: EarthPerson[]) => void;
   selectedId?: string | null;
   highlightId?: string | null;
   /** Showcase globes turn on their own. The app globe waits for a drag. */
   spin?: boolean;
+  /** Selecting someone does not move the camera. */
+  interactive?: boolean;
+  link?: { from: { lat: number; lon: number }; to: { lat: number; lon: number } } | null;
 }
 
 function EarthSurface() {
@@ -161,7 +170,7 @@ function Face({
   );
 }
 
-function People({ people, onSelect, highlightId, reducedMotion }: { people: EarthPerson[]; onSelect?: (person: EarthPerson) => void; highlightId?: string | null; reducedMotion: boolean }) {
+function People({ people, onSelect, highlightId, reducedMotion }: { people: EarthPerson[]; onSelect?: (group: EarthPerson[]) => void; highlightId?: string | null; reducedMotion: boolean }) {
   const { camera } = useThree();
   const zoomRef = useRef(3);
   const [zoom, setZoom] = useState(3);
@@ -184,7 +193,7 @@ function People({ people, onSelect, highlightId, reducedMotion }: { people: Eart
               key={`cluster:${group.lon.toFixed(2)}:${group.lat.toFixed(2)}`}
               url={lead.portrait}
               position={[x, y, z]}
-              onClick={() => onSelect?.(lead)}
+              onClick={() => onSelect?.(group.items)}
               reducedMotion={reducedMotion}
             />
           );
@@ -199,7 +208,7 @@ function People({ people, onSelect, highlightId, reducedMotion }: { people: Eart
             reducedMotion={reducedMotion}
             self={person.self}
             opening={person.opening}
-            onClick={() => onSelect?.(person)}
+            onClick={() => onSelect?.(featured ? [person] : group.items)}
           />
         );
       })}
@@ -246,7 +255,7 @@ function Flight({ goal, onDone }: { goal: THREE.Vector3 | null; onDone: () => vo
   return null;
 }
 
-function Scene({ people, reducedMotion, onSelect, focus, onDone, highlightId, spin = false }: Props & { focus: THREE.Vector3 | null; onDone: () => void }) {
+function Scene({ people, reducedMotion, onSelect, focus, onDone, highlightId, spin = false, link = null }: Props & { focus: THREE.Vector3 | null; onDone: () => void }) {
   return (
     <>
       <color attach="background" args={["#02040a"]} />
@@ -258,6 +267,15 @@ function Scene({ people, reducedMotion, onSelect, focus, onDone, highlightId, sp
       </Suspense>
       <Atmosphere />
       <People people={people} onSelect={onSelect} highlightId={highlightId} reducedMotion={reducedMotion} />
+      {link && (
+        <Line
+          points={[earthPosition(link.from.lat, link.from.lon, 1.02), earthPosition(link.to.lat, link.to.lon, 1.02)]}
+          color="#ffbd61"
+          lineWidth={1.5}
+          transparent
+          opacity={0.85}
+        />
+      )}
       <OrbitControls makeDefault enablePan={false} minDistance={1.55} maxDistance={3.6} autoRotate={spin && !reducedMotion && !focus} autoRotateSpeed={0.12} enableDamping />
       <Flight goal={focus} onDone={onDone} />
     </>
@@ -270,13 +288,18 @@ export default function EarthScene({
   onSelect,
   highlightId = null,
   spin = false,
+  interactive = false,
+  link = null,
   className,
 }: Props & { className?: string }) {
   const [focus, setFocus] = useState<THREE.Vector3 | null>(null);
-  function choose(person: EarthPerson) {
-    const [x, y, z] = earthPosition(person.lat, person.lon, 1.55);
-    setFocus(new THREE.Vector3(x, y, z));
-    onSelect?.(person);
+  function choose(group: EarthPerson[]) {
+    const person = group[0];
+    if (person && !interactive) {
+      const [x, y, z] = earthPosition(person.lat, person.lon, 1.55);
+      setFocus(new THREE.Vector3(x, y, z));
+    }
+    onSelect?.(group);
   }
   return (
     <div className={className ?? "h-full w-full"}>
@@ -289,7 +312,7 @@ export default function EarthScene({
           gl.toneMappingExposure = 1.25;
         }}
       >
-        <Scene people={people} reducedMotion={reducedMotion} onSelect={choose} focus={focus} onDone={() => setFocus(null)} highlightId={highlightId} spin={spin} />
+        <Scene people={people} reducedMotion={reducedMotion} onSelect={choose} focus={focus} onDone={() => setFocus(null)} highlightId={highlightId} spin={spin} link={link} />
       </Canvas>
     </div>
   );
