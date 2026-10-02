@@ -72,14 +72,14 @@ export default function OverviewPage() {
         </Panel>
 
         <Panel className="flex flex-col">
-          <PanelHeader title="People on Earth" description="Real regions. Select a portrait. A pulse is an opening. Destination is where a route ends. Move closer to separate a group." />
+          <PanelHeader title="People on Earth" description="Drag to look around. More than 10 people in one place stay a group until you move closer. Select someone to see their status, message them, or send an event." />
           <div className="relative aspect-[4/3] overflow-hidden rounded-[12px] border border-ink-750">
-            <Earth />
+            <Earth interactive />
           </div>
           <ol className="mt-3 grid gap-1 text-xs text-fog-300">
-            <li>1. Drag Earth until you see the region you care about.</li>
-            <li>2. Select a person. The card tells you if they are hosting or at a destination.</li>
-            <li>3. More than 10 people on one region stay one group until you move closer.</li>
+            <li>1. Save your device location in settings so you appear here.</li>
+            <li>2. Drag until the region is in front of you. The globe does not turn on its own.</li>
+            <li>3. Select a person or a group. Message them, or send an event, when they have an account.</li>
           </ol>
         </Panel>
       </div>
