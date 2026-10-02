@@ -29,10 +29,13 @@ interface Message {
   portrait: string;
 }
 
-export function Chat({ embedded = false }: { embedded?: boolean }) {
+export function Chat({ embedded = false, initialId = null }: { embedded?: boolean; initialId?: string | null }) {
   const me = useMe();
   const queryClient = useQueryClient();
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<string | null>(initialId);
+  useEffect(() => {
+    if (initialId) setActive(initialId);
+  }, [initialId]);
   const [handle, setHandle] = useState("");
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
