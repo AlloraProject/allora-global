@@ -81,24 +81,34 @@ function facing(camera: THREE.Camera, spot: THREE.Vector3): boolean {
 
 /** Bright head, then longer greyer arcs. They share a start, so the tail is what sticks out. */
 const SPINNER_ARCS = [
-  { length: 2.15, color: "#5c636c", opacity: 0.55 },
-  { length: 1.45, color: "#8b919a", opacity: 0.75 },
-  { length: 0.85, color: "#c5c8ce", opacity: 0.9 },
-  { length: 0.38, color: "#fffaf6", opacity: 1 },
+  { length: 2.15, color: "#6a7078" },
+  { length: 1.45, color: "#9aa0a8" },
+  { length: 0.85, color: "#d5d8de" },
+  { length: 0.38, color: "#fffaf6" },
 ];
+
+function arcGeometry(inner: number, outer: number, length: number): THREE.ShapeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(outer, 0);
+  shape.absarc(0, 0, outer, 0, length, false);
+  shape.lineTo(Math.cos(length) * inner, Math.sin(length) * inner);
+  shape.absarc(0, 0, inner, length, 0, true);
+  shape.closePath();
+  return new THREE.ShapeGeometry(shape, 20);
+}
 
 function Spinner({ reducedMotion }: { reducedMotion: boolean }) {
   const spin = useRef<THREE.Group>(null);
+  const arcs = useMemo(() => SPINNER_ARCS.map((arc) => ({ ...arc, geometry: arcGeometry(0.58, 0.66, arc.length) })), []);
   useFrame(({ clock }) => {
     if (!spin.current || reducedMotion) return;
     spin.current.rotation.z = -clock.elapsedTime * 1.7;
   });
   return (
-    <group ref={spin} renderOrder={4}>
-      {SPINNER_ARCS.map((arc) => (
-        <mesh key={arc.length}>
-          <torusGeometry args={[0.665, 0.018, 8, 28, arc.length]} />
-          <meshBasicMaterial color={arc.color} transparent opacity={arc.opacity} toneMapped={false} />
+    <group ref={spin}>
+      {arcs.map((arc) => (
+        <mesh key={arc.length} geometry={arc.geometry} renderOrder={4}>
+          <meshBasicMaterial color={arc.color} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
       ))}
     </group>
@@ -112,20 +122,15 @@ function Face({
   onClick,
   highlighted = false,
   reducedMotion = false,
-  self = false,
-  opening = false,
 }: {
   url: string;
   position: [number, number, number];
   onClick?: () => void;
   highlighted?: boolean;
   reducedMotion?: boolean;
-  self?: boolean;
-  opening?: boolean;
 }) {
   const texture = useTexture(url);
   const rig = useRef<THREE.Group>(null);
-  const accent = self ? "#ffbd61" : opening ? "#7dffe0" : "#ffffff";
   texture.colorSpace = THREE.SRGBColorSpace;
   useFrame(({ camera }) => {
     const node = rig.current;
@@ -139,12 +144,8 @@ function Face({
   return (
     <group ref={rig} position={position}>
       <mesh renderOrder={1}>
-        <ringGeometry args={[0.5, 0.62, 48]} />
-        <meshBasicMaterial color="#070b12" toneMapped={false} />
-      </mesh>
-      <mesh renderOrder={2}>
-        <ringGeometry args={[0.46, 0.52, 48]} />
-        <meshBasicMaterial color={accent} toneMapped={false} />
+        <ringGeometry args={[0.46, 0.54, 48]} />
+        <meshBasicMaterial color="#f7f8fa" toneMapped={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh
         renderOrder={3}
@@ -239,10 +240,8 @@ function People({ people, onSelect, highlightId, reducedMotion }: { people: Eart
             key={person.id}
             url={person.portrait}
             position={[x, y, z]}
-            highlighted={Boolean(featured)}
+            highlighted={featured?.id === highlightId}
             reducedMotion={reducedMotion}
-            self={person.self}
-            opening={person.opening}
             onClick={() => onSelect?.(featured ? [person] : group.items)}
           />
         );
