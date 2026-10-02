@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { BrandLoader } from "@/components/brand/loader";
-import { Portrait } from "@/components/field/avatar";
+import { PersonSheet } from "@/components/field/person-sheet";
 import { LiveDesk, type DeskStory } from "@/components/site/live-desk";
 import { useRenderSupport } from "./support";
 import type { EarthPerson } from "./EarthScene";
@@ -74,7 +74,8 @@ export function Earth({
   interactive?: boolean;
 }) {
   const { ready, webgl, reducedMotion } = useRenderSupport();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [group, setGroup] = useState<EarthPerson[] | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const presence = useQuery({
     queryKey: ["field", "earth"],
     queryFn: () => api<{ people: PresencePerson[] }>("/api/field/presence?west=-179&south=-80&east=179&north=80&zoom=2"),
@@ -96,9 +97,9 @@ export function Earth({
   }, [story]);
   const people = useMemo(() => (presence.data?.people ?? []).map(toPerson), [presence.data]);
   const highlightId = story && people.some((person) => person.id === story.personId) ? story.personId : null;
-  const selected = people.find((person) => person.id === selectedId) ?? null;
+  const picked = group?.find((person) => person.id === pickedId) ?? null;
   const self = people.find((person) => person.self) ?? null;
-  const link = interactive && selected && self && selected.id !== self.id ? { from: { lat: self.lat, lon: self.lon }, to: { lat: selected.lat, lon: selected.lon } } : null;
+  const link = interactive && picked && self && picked.id !== self.id ? { from: { lat: self.lat, lon: self.lon }, to: { lat: picked.lat, lon: picked.lon } } : null;
 
   return (
     <div className={`relative ${className}`}>
@@ -108,16 +109,18 @@ export function Earth({
         <EarthScene
           people={people}
           reducedMotion={reducedMotion}
-          selectedId={selectedId}
           highlightId={broadcast ? highlightId : null}
           spin={spin}
           interactive={interactive}
           link={link}
-          onSelect={(group) => setSelectedId(group[0]?.id ?? null)}
+          onSelect={(next) => {
+            setGroup(next);
+            setPickedId(next.length === 1 ? next[0]!.id : null);
+          }}
           className="h-full w-full"
         />
       )}
-      {!broadcast && (
+      {!broadcast && !interactive && (
         <p className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-[12px] bg-ink-950/75 px-3 py-2 text-[11px] leading-relaxed text-fog-200">
           Drag to move around Earth. Portraits stand on real regions. A pulse is an opening. Destination means the end of a route. More than 10 people on one region become a group until you move closer.
         </p>
@@ -126,19 +129,16 @@ export function Earth({
       {broadcast && !story && news.data?.error && (
         <p className="absolute bottom-3 left-3 text-[11px] text-fog-400">{news.data.error}</p>
       )}
-      {selected && !broadcast && (
-        <div className="absolute bottom-3 left-3 right-3 flex items-center gap-3 rounded-[12px] bg-ink-950/85 p-3 sm:right-auto sm:max-w-sm">
-          <Portrait src={selected.portrait} name={selected.name} />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-fog-50">{selected.name}</p>
-            <p className="truncate text-xs text-fog-400">
-              {selected.city}, {selected.state}
-            </p>
-            <p className="mt-1 text-xs text-fog-200">
-              {selected.opening ? "Opening. They are hosting a seat in this region." : selected.atDestination ? "This is the region their route ends in." : "This is the region they are in."}
-            </p>
-          </div>
-        </div>
+      {interactive && group && (
+        <PersonSheet
+          people={group}
+          person={picked}
+          onPick={(person) => setPickedId(person?.id ?? null)}
+          onClose={() => {
+            setGroup(null);
+            setPickedId(null);
+          }}
+        />
       )}
       <p className="pointer-events-none absolute right-3 top-3 text-[10px] text-fog-500">Earth image: NASA Blue Marble</p>
     </div>

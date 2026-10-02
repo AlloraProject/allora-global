@@ -170,6 +170,55 @@ function Face({
   );
 }
 
+function ClusterMark({ count, position, onClick }: { count: number; position: [number, number, number]; onClick?: () => void }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.fillStyle = "#121826";
+    context.beginPath();
+    context.arc(64, 64, 58, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#f4f7fb";
+    context.lineWidth = 6;
+    context.stroke();
+    context.fillStyle = "#f5f7fc";
+    context.font = "700 52px sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(String(count), 64, 68);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  }, [count]);
+  const rig = useRef<THREE.Group>(null);
+  useFrame(({ camera }) => {
+    const node = rig.current;
+    if (!node) return;
+    const spot = new THREE.Vector3(...position);
+    node.visible = facing(camera, spot);
+    node.position.copy(spot);
+    node.lookAt(camera.position);
+    node.scale.setScalar(faceSize(camera.position.length()) * 1.15);
+  });
+  if (!texture) return null;
+  return (
+    <group ref={rig}>
+      <mesh
+        onClick={(event) => {
+          event.stopPropagation();
+          onClick?.();
+        }}
+      >
+        <circleGeometry args={[0.5, 32]} />
+        <meshBasicMaterial map={texture} transparent />
+      </mesh>
+    </group>
+  );
+}
+
 function People({ people, onSelect, highlightId, reducedMotion }: { people: EarthPerson[]; onSelect?: (group: EarthPerson[]) => void; highlightId?: string | null; reducedMotion: boolean }) {
   const { camera } = useThree();
   const zoomRef = useRef(3);
@@ -187,16 +236,7 @@ function People({ people, onSelect, highlightId, reducedMotion }: { people: Eart
         const [x, y, z] = earthPosition(group.lat, group.lon, 1.03);
         const featured = highlightId ? group.items.find((item) => item.id === highlightId) : undefined;
         if (group.clustered && !featured) {
-          const lead = group.items[0]!;
-          return (
-            <Face
-              key={`cluster:${group.lon.toFixed(2)}:${group.lat.toFixed(2)}`}
-              url={lead.portrait}
-              position={[x, y, z]}
-              onClick={() => onSelect?.(group.items)}
-              reducedMotion={reducedMotion}
-            />
-          );
+          return <ClusterMark key={`cluster:${group.lon.toFixed(2)}:${group.lat.toFixed(2)}`} count={group.items.length} position={[x, y, z]} onClick={() => onSelect?.(group.items)} />;
         }
         const person = featured ?? group.items[0]!;
         return (
