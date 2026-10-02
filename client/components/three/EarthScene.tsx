@@ -71,43 +71,41 @@ function Atmosphere() {
 }
 
 function faceSize(distance: number): number {
-  return Math.min(0.05, Math.max(0.022, (distance - 0.9) * 0.028));
+  return Math.min(0.066, Math.max(0.03, (distance - 0.9) * 0.036));
 }
-
-const RIM_VERTEX = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const RIM_FRAGMENT = `
-  varying vec2 vUv;
-  uniform float uTime;
-  uniform float uLive;
-  uniform vec3 uColor;
-  void main() {
-    vec2 p = vUv * 2.0 - 1.0;
-    float radius = length(p);
-    float angle = atan(p.y, p.x);
-    float wobble = uLive * (0.11 * sin(angle * 3.0 + uTime * 3.1) + 0.07 * sin(angle * 7.0 - uTime * 5.4));
-    float inner = 0.74 - wobble;
-    float band = smoothstep(inner - 0.03, inner + 0.01, radius) * (1.0 - smoothstep(0.98, 1.02, radius));
-    float bolt = uLive * smoothstep(0.35, 1.0, 0.5 + 0.5 * sin(angle * 5.0 + uTime * 7.5));
-    vec3 color = mix(uColor, vec3(1.0, 0.96, 0.78), bolt);
-    float alpha = band * (0.78 + bolt * 0.22);
-    if (alpha < 0.03) discard;
-    gl_FragColor = vec4(color, alpha);
-  }
-`;
 
 function facing(camera: THREE.Camera, spot: THREE.Vector3): boolean {
   const normal = spot.clone().normalize();
   return normal.dot(camera.position.clone().sub(spot).normalize()) > 0.12;
 }
 
-/** Circular portrait. The border stays even until a live story makes its thickness move. */
+/** Bright head, then longer greyer arcs. They share a start, so the tail is what sticks out. */
+const SPINNER_ARCS = [
+  { length: 2.15, color: "#5c636c", opacity: 0.55 },
+  { length: 1.45, color: "#8b919a", opacity: 0.75 },
+  { length: 0.85, color: "#c5c8ce", opacity: 0.9 },
+  { length: 0.38, color: "#fffaf6", opacity: 1 },
+];
+
+function Spinner({ reducedMotion }: { reducedMotion: boolean }) {
+  const spin = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!spin.current || reducedMotion) return;
+    spin.current.rotation.z = -clock.elapsedTime * 1.7;
+  });
+  return (
+    <group ref={spin} renderOrder={4}>
+      {SPINNER_ARCS.map((arc) => (
+        <mesh key={arc.length}>
+          <torusGeometry args={[0.665, 0.018, 8, 28, arc.length]} />
+          <meshBasicMaterial color={arc.color} transparent opacity={arc.opacity} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Circular portrait with a dark outer ring and a light inner ring, so it reads on land and ocean. */
 function Face({
   url,
   position,
@@ -127,45 +125,38 @@ function Face({
 }) {
   const texture = useTexture(url);
   const rig = useRef<THREE.Group>(null);
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uLive: { value: highlighted ? 1 : 0 },
-      uColor: { value: new THREE.Color(self ? "#ffbd61" : opening ? "#8dffe4" : "#f4f7fb") },
-    }),
-    [highlighted, self, opening],
-  );
+  const accent = self ? "#ffbd61" : opening ? "#7dffe0" : "#ffffff";
   texture.colorSpace = THREE.SRGBColorSpace;
-  useFrame(({ camera, clock }) => {
+  useFrame(({ camera }) => {
     const node = rig.current;
     if (!node) return;
     const spot = new THREE.Vector3(...position);
     node.visible = facing(camera, spot);
     node.position.copy(spot);
     node.lookAt(camera.position);
-    const live = highlighted && !reducedMotion;
-    const bolt = live && Math.sin(clock.elapsedTime * 7.5) > 0.72 ? 0.22 : 0;
-    const breathe = live ? 1 + Math.sin(clock.elapsedTime * 3.2) * 0.1 + bolt : 1;
-    node.scale.setScalar(faceSize(camera.position.length()) * breathe);
-    uniforms.uTime.value = clock.elapsedTime;
-    uniforms.uLive.value = highlighted ? 1 : 0;
+    node.scale.setScalar(faceSize(camera.position.length()));
   });
   return (
     <group ref={rig} position={position}>
-      <mesh>
-        <planeGeometry args={[1.15, 1.15]} />
-        <shaderMaterial transparent depthWrite={false} uniforms={uniforms} vertexShader={RIM_VERTEX} fragmentShader={RIM_FRAGMENT} />
+      <mesh renderOrder={1}>
+        <ringGeometry args={[0.5, 0.62, 48]} />
+        <meshBasicMaterial color="#070b12" toneMapped={false} />
+      </mesh>
+      <mesh renderOrder={2}>
+        <ringGeometry args={[0.46, 0.52, 48]} />
+        <meshBasicMaterial color={accent} toneMapped={false} />
       </mesh>
       <mesh
-        renderOrder={2}
+        renderOrder={3}
         onClick={(event) => {
           event.stopPropagation();
           onClick?.();
         }}
       >
-        <circleGeometry args={[0.46, 40]} />
-        <meshBasicMaterial map={texture} />
+        <circleGeometry args={[0.45, 40]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
+      {highlighted && <Spinner reducedMotion={reducedMotion} />}
     </group>
   );
 }
@@ -177,12 +168,16 @@ function ClusterMark({ count, position, onClick }: { count: number; position: [n
     canvas.height = 128;
     const context = canvas.getContext("2d");
     if (!context) return null;
-    context.fillStyle = "#121826";
+    context.fillStyle = "#070b12";
     context.beginPath();
-    context.arc(64, 64, 58, 0, Math.PI * 2);
+    context.arc(64, 64, 60, 0, Math.PI * 2);
     context.fill();
-    context.strokeStyle = "#f4f7fb";
-    context.lineWidth = 6;
+    context.beginPath();
+    context.arc(64, 64, 50, 0, Math.PI * 2);
+    context.fillStyle = "#121826";
+    context.fill();
+    context.lineWidth = 8;
+    context.strokeStyle = "#ffffff";
     context.stroke();
     context.fillStyle = "#f5f7fc";
     context.font = "700 52px sans-serif";
