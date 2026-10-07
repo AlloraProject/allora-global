@@ -87,39 +87,38 @@ const SPINNER_VERTEX = `
   }
 `;
 
-/** One blue arc. Alpha falls off continuously from the head to the tail. */
+/** One blue arc, fixed in local space. The mesh itself turns so the stroke travels. */
 const SPINNER_FRAGMENT = `
   varying vec2 vUv;
-  uniform float uTime;
   void main() {
     vec2 p = vUv * 2.0 - 1.0;
     float radius = length(p);
-    float band = smoothstep(0.555, 0.575, radius) * (1.0 - smoothstep(0.645, 0.665, radius));
+    float band = smoothstep(0.52, 0.56, radius) * (1.0 - smoothstep(0.74, 0.78, radius));
     float angle = atan(p.y, p.x);
-    float along = mod(angle - uTime * 1.6 + 3.14159265, 6.2831853);
-    float span = 2.35;
-    float t = along / span;
+    float along = mod(angle + 3.14159265, 6.2831853);
+    float span = 2.4;
+    float t = clamp(along / span, 0.0, 1.0);
     float alpha = band * (1.0 - smoothstep(0.0, 1.0, t)) * step(along, span);
-    vec3 blue = mix(vec3(0.45, 0.78, 1.0), vec3(0.15, 0.38, 0.72), t);
-    if (alpha < 0.015) discard;
+    vec3 blue = mix(vec3(0.55, 0.86, 1.0), vec3(0.12, 0.32, 0.62), t);
+    if (alpha < 0.02) discard;
     gl_FragColor = vec4(blue, alpha);
   }
 `;
 
 function Spinner({ reducedMotion }: { reducedMotion: boolean }) {
-  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
+  const mesh = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
-    if (!reducedMotion) uniforms.uTime.value = clock.elapsedTime;
+    if (!mesh.current || reducedMotion) return;
+    mesh.current.rotation.z = -clock.elapsedTime * 1.8;
   });
   return (
-    <mesh renderOrder={4}>
+    <mesh ref={mesh} renderOrder={4}>
       <planeGeometry args={[2, 2]} />
       <shaderMaterial
         glslVersion={THREE.GLSL1}
         transparent
         depthWrite={false}
         toneMapped={false}
-        uniforms={uniforms}
         vertexShader={SPINNER_VERTEX}
         fragmentShader={SPINNER_FRAGMENT}
       />
