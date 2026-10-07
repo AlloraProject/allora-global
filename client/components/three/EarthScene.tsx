@@ -79,39 +79,51 @@ function facing(camera: THREE.Camera, spot: THREE.Vector3): boolean {
   return normal.dot(camera.position.clone().sub(spot).normalize()) > 0.12;
 }
 
-/** Bright head, then longer greyer arcs. They share a start, so the tail is what sticks out. */
-const SPINNER_ARCS = [
-  { length: 2.15, color: "#6a7078" },
-  { length: 1.45, color: "#9aa0a8" },
-  { length: 0.85, color: "#d5d8de" },
-  { length: 0.38, color: "#fffaf6" },
-];
+const SPINNER_VERTEX = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
 
-function arcGeometry(inner: number, outer: number, length: number): THREE.ShapeGeometry {
-  const shape = new THREE.Shape();
-  shape.moveTo(outer, 0);
-  shape.absarc(0, 0, outer, 0, length, false);
-  shape.lineTo(Math.cos(length) * inner, Math.sin(length) * inner);
-  shape.absarc(0, 0, inner, length, 0, true);
-  shape.closePath();
-  return new THREE.ShapeGeometry(shape, 20);
-}
+/** One blue arc. Alpha falls off continuously from the head to the tail. */
+const SPINNER_FRAGMENT = `
+  varying vec2 vUv;
+  uniform float uTime;
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float radius = length(p);
+    float band = smoothstep(0.555, 0.575, radius) * (1.0 - smoothstep(0.645, 0.665, radius));
+    float angle = atan(p.y, p.x);
+    float along = mod(angle - uTime * 1.6 + 3.14159265, 6.2831853);
+    float span = 2.35;
+    float t = along / span;
+    float alpha = band * (1.0 - smoothstep(0.0, 1.0, t)) * step(along, span);
+    vec3 blue = mix(vec3(0.45, 0.78, 1.0), vec3(0.15, 0.38, 0.72), t);
+    if (alpha < 0.015) discard;
+    gl_FragColor = vec4(blue, alpha);
+  }
+`;
 
 function Spinner({ reducedMotion }: { reducedMotion: boolean }) {
-  const spin = useRef<THREE.Group>(null);
-  const arcs = useMemo(() => SPINNER_ARCS.map((arc) => ({ ...arc, geometry: arcGeometry(0.58, 0.66, arc.length) })), []);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
   useFrame(({ clock }) => {
-    if (!spin.current || reducedMotion) return;
-    spin.current.rotation.z = -clock.elapsedTime * 1.7;
+    if (!reducedMotion) uniforms.uTime.value = clock.elapsedTime;
   });
   return (
-    <group ref={spin}>
-      {arcs.map((arc) => (
-        <mesh key={arc.length} geometry={arc.geometry} renderOrder={4}>
-          <meshBasicMaterial color={arc.color} toneMapped={false} side={THREE.DoubleSide} />
-        </mesh>
-      ))}
-    </group>
+    <mesh renderOrder={4}>
+      <planeGeometry args={[2, 2]} />
+      <shaderMaterial
+        glslVersion={THREE.GLSL1}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+        uniforms={uniforms}
+        vertexShader={SPINNER_VERTEX}
+        fragmentShader={SPINNER_FRAGMENT}
+      />
+    </mesh>
   );
 }
 
