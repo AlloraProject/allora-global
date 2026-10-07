@@ -58,6 +58,7 @@ export function portraitFileForSeed(seed: string): PortraitFile {
 }
 
 export function resolvePortrait(seed: string, chosen: string | null | undefined): string {
+  if (chosen && /^media:[0-9a-f-]{36}$/.test(chosen)) return `/api/media/${chosen.slice(6)}`;
   if (chosen && isPortraitFile(chosen)) return portraitUrl(chosen);
   return portraitUrl(portraitFileForSeed(seed));
 }
