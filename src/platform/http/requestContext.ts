@@ -5,7 +5,7 @@ import type { Auth } from "./auth";
 import type { AppDeps } from "../context";
 import { errors } from "../errors";
 import { participantRoles, profiles } from "../db/schema";
-import { isOnboarded } from "../../participant/profiles";
+import { isMatchingReady } from "../../participant/profiles";
 import { activeWallet } from "../../participant/wallets";
 
 export interface SessionUser {
@@ -38,7 +38,7 @@ export function guards(auth: Auth, deps: AppDeps) {
     const userId = request.sessionUser!.id;
     const [profile] = await deps.db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
     const roles = await deps.db.select({ slug: participantRoles.roleSlug }).from(participantRoles).where(eq(participantRoles.userId, userId));
-    if (!isOnboarded(profile, roles.length)) throw errors.onboardingRequired();
+    if (!isMatchingReady(profile, roles.length)) throw errors.onboardingRequired();
   };
   const requireWallet = async (request: FastifyRequest, reply: FastifyReply) => {
     await requireUser(request, reply);
