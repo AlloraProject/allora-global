@@ -18,6 +18,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AssetCode, GuildMode, IntentStatus, RiskTier, WalletProvider } from "@allora-global/shared/domain";
+import type { NotificationSettings, PrivacySettings } from "@allora-global/shared/social";
 import { user } from "./auth";
 import { roles, territories, zones } from "./application";
 
@@ -53,10 +54,27 @@ export const profiles = pgTable(
     onboardedAt: ts("onboarded_at"),
     isDemo: boolean("is_demo").notNull().default(false),
     demoTraits: jsonb("demo_traits").$type<DemoTraits>(),
+    headline: text("headline").notNull().default(""),
+    pronouns: text("pronouns").notNull().default(""),
+    interests: text("interests").array().notNull().default(sql`'{}'::text[]`),
+    languages: text("languages").array().notNull().default(sql`'{}'::text[]`),
+    links: jsonb("links").$type<Record<string, string>>().notNull().default({}),
+    bannerKey: text("banner_key"),
+    phone: text("phone"),
+    phoneVerifiedAt: ts("phone_verified_at"),
+    privacy: jsonb("privacy").$type<Partial<PrivacySettings>>().notNull().default({}),
+    notify: jsonb("notify").$type<Partial<NotificationSettings>>().notNull().default({}),
+    /** Seeded community members shown so a new deployment is not empty. Nobody signs in as them. */
+    isShowcase: boolean("is_showcase").notNull().default(false),
+    xp: integer("xp").notNull().default(0),
+    foresight: integer("foresight").notNull().default(0),
+    lastActiveAt: ts("last_active_at"),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
   (t) => [
+    index("profiles_xp_idx").on(t.xp),
+    index("profiles_foresight_idx").on(t.foresight),
     check("profiles_risk_tier_chk", sql`${t.maxRiskTier} in ('low','moderate','high')`),
     check("profiles_radius_chk", sql`${t.travelRadiusKm} > 0 and ${t.travelRadiusKm} <= 50`),
     check(

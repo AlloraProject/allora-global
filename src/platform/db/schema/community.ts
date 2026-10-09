@@ -4,7 +4,7 @@
  * because the Allora chain does not issue these tokens.
  */
 import { sql } from "drizzle-orm";
-import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { LngLat, MotionMode } from "@allora-global/shared/field";
 import { user } from "./auth";
 
@@ -29,9 +29,11 @@ export const fieldPeople = pgTable(
     motion: text("motion").$type<MotionMode>(),
     speedMps: doublePrecision("speed_mps"),
     path: jsonb("path").$type<LngLat[]>(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [
+    uniqueIndex("field_people_user_uq").on(t.userId),
     index("field_people_bbox_idx").on(t.lat, t.lon),
     index("field_people_state_idx").on(t.stateName),
     check("field_people_motion_chk", sql`${t.motion} is null or ${t.motion} in ('walk', 'cycle', 'drive')`),
