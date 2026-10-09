@@ -16,6 +16,7 @@ import type {
   WalletProvider,
 } from "../domain/vocabulary";
 import type { VaultEntryKind, VaultState } from "../domain/vault";
+import type { NotificationSettings, PrivacySettings } from "../social/privacy";
 
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };
@@ -80,6 +81,20 @@ export interface ProfileDto {
   ageConfirmed: boolean;
   onboardedAt: string | null;
   place: { lat: number; lon: number; label: string } | null;
+  headline: string;
+  pronouns: string;
+  interests: string[];
+  languages: string[];
+  links: Record<string, string>;
+  avatarKey: string | null;
+  bannerKey: string | null;
+  banner: string | null;
+  phone: string | null;
+  phoneVerified: boolean;
+  privacy: PrivacySettings;
+  notify: NotificationSettings;
+  xp: number;
+  foresight: number;
 }
 
 export interface WalletLinkDto {
@@ -96,6 +111,8 @@ export interface MeDto {
   roles: string[];
   wallet: WalletLinkDto | null;
   onboarded: boolean;
+  /** Home zone and roles are set, so AI matching can place this member. */
+  matchingReady: boolean;
 }
 
 export interface ReputationDto {
