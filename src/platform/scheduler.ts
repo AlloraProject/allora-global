@@ -9,6 +9,8 @@ import { processDeadlines, processPendingEvaluations, processVaultTimers } from 
 import { finalizeDueOutcomes } from "../execution/outcomes";
 import { processPendingOperations } from "../execution/operations";
 import { expireIntents } from "../participant/intents";
+import { completeDueMeetups, refreshStaleForecasts, resolveDueMeetups } from "../application/social/meetups";
+import { showcaseActivity } from "../application/social/showcase";
 
 type Task = { name: string; run: (deps: AppDeps) => Promise<number> };
 
@@ -20,7 +22,11 @@ export function schedulerTasks(deps: AppDeps): Task[] {
     { name: "vault-timers", run: processVaultTimers },
     { name: "operations", run: processPendingOperations },
     { name: "intents", run: (d) => expireIntents(d.db, d.clock.now()) },
+    { name: "meetup-resolution", run: resolveDueMeetups },
+    { name: "meetup-completion", run: completeDueMeetups },
+    { name: "meetup-forecasts", run: refreshStaleForecasts },
   ];
+  if (deps.config.DEMO_PARTICIPANT_SIMULATION) tasks.push({ name: "showcase-activity", run: showcaseActivity });
   if (deps.inference.kind === "allora") tasks.push({ name: "pending-evaluations", run: processPendingEvaluations });
   return tasks;
 }

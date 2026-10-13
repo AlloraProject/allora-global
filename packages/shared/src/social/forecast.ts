@@ -67,12 +67,20 @@ export interface MeetupForecast {
   workers: WorkerForecast[];
 }
 
+/**
+ * Projects RSVPs at the deadline. Arrivals slow down as a plan ages, so the remaining window is
+ * discounted, and the observed rate is blended with a prior of "the minimum fills over three days".
+ */
 function momentum(s: MeetupSignals): number {
   const need = s.minGoing - s.going;
   if (s.hoursLeft <= 0) return need <= 0 ? 0.99 : 0.01;
   if (need <= 0) return 0.96;
-  const rate = (s.going + 0.5 * s.maybe) / Math.max(2, s.hoursOpen);
-  const expected = rate * s.hoursLeft * 0.6 + 0.45 * s.maybe;
+  const priorHours = 12;
+  const priorRate = s.minGoing / 72;
+  const joined = Math.max(0, s.going - 1) + 0.5 * s.maybe;
+  const rate = (joined + priorRate * priorHours) / (Math.max(0, s.hoursOpen) + priorHours);
+  const window = s.hoursLeft / (1 + s.hoursLeft / 24);
+  const expected = rate * window + 0.35 * s.maybe;
   return clampProbability(sigmoid((1.6 * (expected - need)) / Math.sqrt(need + 1)), 0.03, 0.97);
 }
 
