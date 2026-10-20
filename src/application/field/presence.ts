@@ -8,7 +8,8 @@ import {
   type LngLat,
   type MotionMode,
 } from "@allora-global/shared/field";
-import { placeParts } from "../../participant/place";
+import { coarsen, levelForXp } from "@allora-global/shared/social";
+import { privacyOf, shownPlace } from "../social/persons";
 import type { DbExecutor } from "../../platform/db/client";
 import { fieldPeople, profiles } from "../../platform/db/schema";
 
@@ -107,27 +108,31 @@ async function membersHere(db: DbExecutor, box: PresenceQuery, viewerId: string 
   const rows = await db
     .select()
     .from(profiles)
-    .where(and(isNotNull(profiles.placeLat), isNotNull(profiles.placeLon), isNotNull(profiles.placeLabel)));
+    .where(and(isNotNull(profiles.placeLat), isNotNull(profiles.placeLon), isNotNull(profiles.placeLabel), eq(profiles.isShowcase, false)));
   const people: PresencePerson[] = [];
   for (const row of rows) {
     if (row.placeLat === null || row.placeLon === null || !row.placeLabel) continue;
-    if (!inside(row.placeLon, row.placeLat, box)) continue;
-    const place = placeParts(row.placeLabel);
     const self = row.userId === viewerId;
+    const privacy = privacyOf(row);
+    if (!self && !privacy.showOnEarth) continue;
+    const point = self ? { lat: row.placeLat, lon: row.placeLon } : coarsen(row.placeLat, row.placeLon, privacy.location);
+    if (!point || !inside(point.lon, point.lat, box)) continue;
+    const place = shownPlace(row, self);
+    const messageable = !self && !row.isDemo && privacy.messages !== "nobody";
     people.push({
       id: `member:${row.userId}`,
       handle: row.handle,
       name: row.displayName,
       portrait: resolvePortrait(row.handle, row.avatarKey),
       bio: row.bio,
-      skill: self ? "You" : "Member",
-      level: 0,
-      score: 0,
+      skill: row.headline || (self ? "You" : "Member"),
+      level: levelForXp(row.xp),
+      score: row.xp,
       badges: self ? ["You"] : [],
-      state: place.state,
-      city: place.city,
-      lon: row.placeLon,
-      lat: row.placeLat,
+      state: place.state ?? "",
+      city: place.city ?? place.state ?? "",
+      lon: point.lon,
+      lat: point.lat,
       moving: false,
       mode: null,
       speedMps: null,
@@ -135,7 +140,7 @@ async function membersHere(db: DbExecutor, box: PresenceQuery, viewerId: string 
       destination: null,
       opening: false,
       self,
-      messageable: !self && !row.isDemo,
+      messageable,
     });
   }
   return people;

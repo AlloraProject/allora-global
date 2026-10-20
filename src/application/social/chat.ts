@@ -1,7 +1,8 @@
 import { and, desc, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { resolvePortrait } from "@allora-global/shared/field";
 import type { DbExecutor } from "../../platform/db/client";
-import { blocks, conversationMembers, conversations, messages, profiles, user } from "../../platform/db/schema";
+import { blocks, conversationMembers, conversations, follows, messages, profiles, user } from "../../platform/db/schema";
+import { privacyOf } from "./persons";
 import { errors } from "../../platform/errors";
 import { uuidv7 } from "../../platform/ids";
 
@@ -116,7 +117,19 @@ export async function openDirect(db: DbExecutor, userId: string, handle: string,
   if (!other) throw errors.notFound("Member");
   if (other.userId === userId) throw errors.validation("You cannot message yourself");
   if (other.isDemo) throw errors.unprocessable("NOT_MESSAGEABLE", "That profile cannot receive messages");
+  if (other.isShowcase) throw errors.unprocessable("NOT_MESSAGEABLE", "Showcase members do not receive messages");
   if (await isBlocked(db, userId, other.userId)) throw errors.forbidden("You cannot message this person");
+  const audience = privacyOf(other).messages;
+  if (audience === "nobody") throw errors.forbidden("This member is not taking messages");
+  if (audience === "following") {
+    const [followsBack] = await db
+      .select({ id: follows.followerId })
+      .from(follows)
+      .where(and(eq(follows.followerId, other.userId), eq(follows.followeeId, userId)))
+      .limit(1);
+    const [existing] = await db.select({ id: conversations.id }).from(conversations).where(eq(conversations.pairKey, pairKey(userId, other.userId))).limit(1);
+    if (!followsBack && !existing) throw errors.forbidden("This member only takes messages from people they follow");
+  }
 
   const key = pairKey(userId, other.userId);
   const id = uuidv7(now.getTime());

@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { MeDto, ProfileDto, ReputationDto, RoleDto } from "@allora-global/shared/contracts";
 import type { SavePlaceInput, UpdateProfileInput } from "@allora-global/shared/contracts";
 import { resolvePortrait } from "@allora-global/shared/field";
+import { DEFAULT_NOTIFICATIONS, DEFAULT_PRIVACY, imageSrc } from "@allora-global/shared/social";
 import { betaPosterior } from "@allora-global/shared/synthesis";
 import type { DbExecutor } from "../platform/db/client";
 import { blocks, fieldPeople, participantRoles, profiles, roles, user, walletLinks, zones } from "../platform/db/schema";
@@ -22,11 +23,31 @@ export function toProfileDto(p: ProfileRow): ProfileDto {
     ageConfirmed: p.ageConfirmedAt !== null,
     onboardedAt: p.onboardedAt?.toISOString() ?? null,
     place: p.placeLat !== null && p.placeLon !== null && p.placeLabel ? { lat: p.placeLat, lon: p.placeLon, label: p.placeLabel } : null,
+    headline: p.headline,
+    pronouns: p.pronouns,
+    interests: p.interests,
+    languages: p.languages,
+    links: p.links,
+    avatarKey: p.avatarKey,
+    bannerKey: p.bannerKey,
+    banner: imageSrc(p.bannerKey),
+    phone: p.phone,
+    phoneVerified: p.phoneVerifiedAt !== null,
+    privacy: { ...DEFAULT_PRIVACY, ...p.privacy },
+    notify: { ...DEFAULT_NOTIFICATIONS, ...p.notify },
+    xp: p.xp,
+    foresight: p.foresight,
   };
 }
 
-export function isOnboarded(p: ProfileRow | undefined, roleCount: number): boolean {
-  return Boolean(p && p.onboardedAt && p.ageConfirmedAt && p.homeZoneId && roleCount > 0);
+/** Signed up and finished the short profile: enough to use the platform. */
+export function isOnboarded(p: ProfileRow | undefined): boolean {
+  return Boolean(p && p.onboardedAt && p.ageConfirmedAt);
+}
+
+/** AI matching also needs a home zone and at least one role. */
+export function isMatchingReady(p: ProfileRow | undefined, roleCount: number): boolean {
+  return Boolean(isOnboarded(p) && p?.homeZoneId && roleCount > 0);
 }
 
 export async function getMe(db: DbExecutor, userId: string): Promise<MeDto> {
@@ -46,7 +67,8 @@ export async function getMe(db: DbExecutor, userId: string): Promise<MeDto> {
     wallet: wallet
       ? { id: wallet.id, address: wallet.address, provider: wallet.provider, chainId: wallet.chainId, verifiedAt: wallet.verifiedAt.toISOString() }
       : null,
-    onboarded: isOnboarded(profile, roleRows.length),
+    onboarded: isOnboarded(profile),
+    matchingReady: isMatchingReady(profile, roleRows.length),
   };
 }
 

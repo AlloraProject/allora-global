@@ -4,6 +4,12 @@ import {
   createIntentSchema,
   cursorQuerySchema,
   parseIntentSchema,
+  notifySchema,
+  phoneCodeSchema,
+  phoneSchema,
+  privacySchema,
+  saveIdentitySchema,
+  saveMatchingSchema,
   savePlaceSchema,
   updateProfileSchema,
   updateRolesSchema,
@@ -12,6 +18,10 @@ import {
 } from "@allora-global/shared/contracts";
 import { clearPlace, getMe, getReputation, blockByHandle, listBlocks, savePlace, setRoles, unblock, upsertProfile } from "../../../participant/profiles";
 import { suggestPlaceLabel } from "../../../participant/place";
+import { removePhone, saveIdentity, saveMatching, saveNotifications, savePrivacy, startPhoneVerification, verifyPhone } from "../../../participant/identity";
+import { profiles } from "../../db/schema";
+import { awardXp, checkBadges } from "../../../application/social/progress";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { createIntent, listIntents, toIntentDto, withdrawIntent } from "../../../participant/intents";
 import { createChallenge, revokeWallet, verifyChallenge } from "../../../participant/wallets";
 import { listActivity } from "../../../application/activity";
@@ -32,7 +42,27 @@ export async function participantRoutes(instance: FastifyInstance, { deps, guard
   const db = deps.db;
   const now = () => deps.clock.now();
 
-  app.get("/api/me", { onRequest: guard.requireUser }, async (request) => getMe(db, userId(request)));
+  app.get("/api/me", { onRequest: guard.requireUser }, async (request) => {
+    const id = userId(request);
+    const at = now();
+    await db
+      .update(profiles)
+      .set({ lastActiveAt: at })
+      .where(and(eq(profiles.userId, id), or(isNull(profiles.lastActiveAt), lt(profiles.lastActiveAt, new Date(at.getTime() - 5 * 60_000)))));
+    return getMe(db, id);
+  });
+
+  app.put("/api/me/identity", { onRequest: guard.requireUser, schema: { body: saveIdentitySchema } }, async (request) =>
+    db.transaction((tx) => saveIdentity(tx, userId(request), request.body, now())),
+  );
+  app.put("/api/me/matching", { onRequest: guard.requireUser, schema: { body: saveMatchingSchema } }, async (request) => saveMatching(db, userId(request), request.body, now()));
+  app.put("/api/me/privacy", { onRequest: guard.requireUser, schema: { body: privacySchema } }, async (request) => savePrivacy(db, userId(request), request.body, now()));
+  app.put("/api/me/notifications", { onRequest: guard.requireUser, schema: { body: notifySchema } }, async (request) => saveNotifications(db, userId(request), request.body, now()));
+  app.post("/api/me/phone", { onRequest: guard.requireUser, schema: { body: phoneSchema } }, async (request) =>
+    startPhoneVerification(db, userId(request), request.body.phone, now(), deps.config.NODE_ENV !== "production"),
+  );
+  app.post("/api/me/phone/verify", { onRequest: guard.requireUser, schema: { body: phoneCodeSchema } }, async (request) => verifyPhone(db, userId(request), request.body.code, now()));
+  app.delete("/api/me/phone", { onRequest: guard.requireUser }, async (request) => removePhone(db, userId(request), now()));
 
   app.put("/api/me/profile", { onRequest: guard.requireUser, schema: { body: updateProfileSchema } }, async (request) =>
     db.transaction((tx) => upsertProfile(tx, userId(request), request.body, now())),
@@ -123,9 +153,13 @@ export async function participantRoutes(instance: FastifyInstance, { deps, guard
   );
 
   app.post("/api/wallet/verify", { onRequest: guard.requireUser, schema: { body: walletVerifySchema } }, async (request) =>
-    db.transaction((tx) =>
-      verifyChallenge(tx, { userId: userId(request), challengeId: request.body.challengeId, pubKey: request.body.pubKey, signature: request.body.signature, now: now() }),
-    ),
+    db.transaction(async (tx) => {
+      const at = now();
+      const linked = await verifyChallenge(tx, { userId: userId(request), challengeId: request.body.challengeId, pubKey: request.body.pubKey, signature: request.body.signature, now: at });
+      await awardXp(tx, userId(request), "walletLinked", userId(request), at);
+      await checkBadges(tx, userId(request), ["wallet"], at);
+      return linked;
+    }),
   );
 
   app.delete("/api/wallet/:id", { onRequest: guard.requireUser, schema: { params: idParam } }, async (request, reply) => {
