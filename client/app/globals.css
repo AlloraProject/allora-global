@@ -50,10 +50,14 @@
   --color-mode-build: #b897ff;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-display: var(--font-display-face), var(--font-inter), ui-sans-serif, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
 
-  --radius-panel: 14px;
+  --radius-panel: 18px;
+
+  --color-sky-300: #9cc8ff;
+  --color-sky-400: #6aa8ff;
+  --color-sky-500: #3d86ff;
 
   --animate-rise: rise 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-fade: fade 360ms ease-out both;
@@ -201,6 +205,70 @@
   }
   .social-card {
     animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    border: 1px solid color-mix(in oklab, var(--color-ink-600) 70%, transparent);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink-800) 92%, transparent), color-mix(in oklab, var(--color-ink-850) 96%, transparent));
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -28px rgb(0 0 0 / 0.7);
+    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 220ms ease, box-shadow 220ms ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--color-ink-500) 80%, transparent);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 26px 50px -26px rgb(0 0 0 / 0.8);
+  }
+  .cover {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-ink-800);
+  }
+  .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .card-hover:hover .cover img {
+    transform: scale(1.04);
+  }
+  .cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(5 7 13 / 0) 35%, rgb(5 7 13 / 0.78) 100%);
+    pointer-events: none;
+  }
+  .glass {
+    background: color-mix(in oklab, var(--color-ink-900) 62%, transparent);
+    backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgb(255 255 255 / 0.08);
+  }
+  .text-gradient {
+    background: linear-gradient(100deg, #ffe1b3 0%, #ffbd61 35%, #6ff0d3 75%, #a092ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .ring-gradient {
+    background: conic-gradient(from 200deg, #6ff0d3, #6aa8ff, #a092ff, #ffbd61, #6ff0d3);
+  }
+  .hero-glow {
+    background:
+      radial-gradient(600px 300px at 20% 10%, rgb(111 240 211 / 0.18), transparent 60%),
+      radial-gradient(520px 320px at 85% 20%, rgb(160 146 255 / 0.18), transparent 60%),
+      radial-gradient(700px 360px at 50% 110%, rgb(255 189 97 / 0.12), transparent 60%);
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .marquee {
+    animation: marquee 40s linear infinite;
   }
   .field-map .maplibregl-ctrl-group {
     background: #121a2b;
@@ -487,6 +555,25 @@
   }
   100% {
     box-shadow: 0 0 0 8px rgb(248 113 113 / 0);
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
   }
 }
 
