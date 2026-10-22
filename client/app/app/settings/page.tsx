@@ -1,115 +1,73 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldBan } from "lucide-react";
-import { useState } from "react";
-import { api, errorMessage } from "@/lib/api";
-import { fixed } from "@/lib/format";
-import { useMe, useReputation } from "@/lib/queries";
-import { Button } from "@/components/ui/button";
-import { Field, FormError, Input } from "@/components/ui/form";
-import { EmptyState, SkeletonList } from "@/components/ui/feedback";
-import { PageHeader, Panel, PanelHeader } from "@/components/ui/panel";
-import { useToast } from "@/components/ui/toast";
-import { PlaceForm } from "@/components/app/place-form";
-import { ProfileForm } from "@/components/app/profile-form";
+import clsx from "clsx";
+import { Bell, Lock, MapPin, Sparkles, User, UserCog } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { useMe } from "@/lib/queries";
+import { SkeletonList } from "@/components/ui/feedback";
+import { AccountSettings } from "@/components/app/settings/account";
+import { MatchingSettings } from "@/components/app/settings/matching";
+import { LocationSettings, NotificationSettingsPanel, PrivacySettingsPanel } from "@/components/app/settings/preferences";
+import { ProfileSettings } from "@/components/app/settings/profile";
 
-interface BlockRow {
-  userId: string;
-  handle: string;
-  displayName: string;
-  createdAt: string;
+const TABS = [
+  { value: "profile", label: "Profile", icon: User },
+  { value: "account", label: "Account and phone", icon: UserCog },
+  { value: "location", label: "Location", icon: MapPin },
+  { value: "privacy", label: "Privacy and safety", icon: Lock },
+  { value: "notifications", label: "Notifications", icon: Bell },
+  { value: "matching", label: "AI matching", icon: Sparkles },
+] as const;
+type Tab = (typeof TABS)[number]["value"];
+
+function Settings() {
+  const me = useMe();
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab = (TABS.some((t) => t.value === params.get("tab")) ? params.get("tab") : "profile") as Tab;
+  if (!me.data?.profile) return <SkeletonList rows={4} />;
+  return (
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-6">
+        <h1 className="font-display text-3xl font-bold text-fog-50 md:text-4xl">Settings</h1>
+        <p className="mt-1 text-fog-400">Your profile, account, privacy and how matching finds you.</p>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+        <nav aria-label="Settings" className="scrollbar-none flex gap-1 overflow-x-auto lg:flex-col">
+          {TABS.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => router.replace(`${pathname}?tab=${item.value}`)}
+              aria-current={tab === item.value ? "page" : undefined}
+              className={clsx(
+                "flex shrink-0 items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-sm transition-colors",
+                tab === item.value ? "bg-ink-750 font-semibold text-fog-50" : "text-fog-300 hover:bg-ink-850 hover:text-fog-50",
+              )}
+            >
+              <item.icon className="size-4" /> {item.label}
+            </button>
+          ))}
+        </nav>
+        <div key={tab} className="min-w-0 animate-rise">
+          {tab === "profile" && <ProfileSettings me={me.data} />}
+          {tab === "account" && <AccountSettings me={me.data} />}
+          {tab === "location" && <LocationSettings me={me.data} />}
+          {tab === "privacy" && <PrivacySettingsPanel me={me.data} />}
+          {tab === "notifications" && <NotificationSettingsPanel me={me.data} />}
+          {tab === "matching" && <MatchingSettings me={me.data} />}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function SettingsPage() {
-  const me = useMe();
-  const reputation = useReputation();
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const blocks = useQuery({ queryKey: ["blocks"], queryFn: () => api<BlockRow[]>("/api/me/blocks") });
-  const [handle, setHandle] = useState("");
-
-  const block = useMutation({
-    mutationFn: () => api("/api/me/blocks", { method: "POST", body: { handle: handle.trim().replace(/^@/, "") } }),
-    onSuccess: async () => {
-      setHandle("");
-      await queryClient.invalidateQueries({ queryKey: ["blocks"] });
-      toast.push({ tone: "success", title: "Blocked", description: "You will never be grouped with this person." });
-    },
-  });
-  const unblock = useMutation({
-    mutationFn: (userId: string) => api(`/api/me/blocks/${userId}`, { method: "DELETE" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["blocks"] }),
-  });
-
-  if (!me.data) return <SkeletonList rows={3} />;
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Participant plane" title="Settings" description={`Signed in as ${me.data.user.email}.`} />
-      <ProfileForm me={me.data} submitLabel="Save changes" />
-      <Panel>
-        <PanelHeader
-          title="Where you are"
-          description="Taken from this device. People on Earth uses it to stand you on the map. It is not a virtual home zone."
-        />
-        <PlaceForm place={me.data.profile?.place ?? null} />
-      </Panel>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Panel>
-          <PanelHeader title="Blocked participants" description="Blocks apply in both directions and are a hard constraint for the formation engine." />
-          <div className="flex items-end gap-2">
-            <Field label="Handle" className="flex-1" error={block.error ? errorMessage(block.error) : null}>
-              {(a) => <Input {...a} value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@handle" />}
-            </Field>
-            <Button variant="danger" onClick={() => block.mutate()} loading={block.isPending} disabled={handle.trim().length < 3} icon={<ShieldBan className="size-4" />}>
-              Block
-            </Button>
-          </div>
-          <ul className="mt-4 flex flex-col divide-y divide-ink-800">
-            {blocks.data?.length === 0 && <EmptyState title="Nobody blocked" />}
-            {blocks.data?.map((b) => (
-              <li key={b.userId} className="flex items-center justify-between py-2 text-sm">
-                <span className="text-fog-200">
-                  @{b.handle} <span className="text-fog-500">· {b.displayName}</span>
-                </span>
-                <Button size="sm" variant="ghost" onClick={() => unblock.mutate(b.userId)}>
-                  Unblock
-                </Button>
-              </li>
-            ))}
-          </ul>
-          <FormError message={unblock.error ? errorMessage(unblock.error) : null} />
-        </Panel>
-
-        <Panel>
-          <PanelHeader title="Role reputation" description="Beta-posterior estimate per role, (s + 1) / (s + f + 2), with its uncertainty. Never one global score." />
-          {reputation.data?.length === 0 && <EmptyState title="No roles yet" />}
-          <table className="w-full text-xs">
-            <thead className="text-fog-500">
-              <tr>
-                <th className="py-1 text-left font-normal">Role</th>
-                <th className="text-right font-normal">Attended</th>
-                <th className="text-right font-normal">No-show</th>
-                <th className="text-right font-normal">Estimate ± sd</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reputation.data?.map((r) => (
-                <tr key={r.roleSlug} className="border-t border-ink-800">
-                  <td className="py-1.5 text-fog-200">{r.roleName}</td>
-                  <td className="num text-right">{r.successes}</td>
-                  <td className="num text-right">{r.failures}</td>
-                  <td className="num text-right text-signal-300">
-                    {fixed(r.mean, 2)} ± {fixed(r.sd, 2)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-3 text-[11px] text-fog-500">New roles start at 0.50 ± 0.29 and move only with recorded attendance in completed guilds.</p>
-        </Panel>
-      </div>
-    </div>
+    <Suspense fallback={<SkeletonList rows={4} />}>
+      <Settings />
+    </Suspense>
   );
 }
