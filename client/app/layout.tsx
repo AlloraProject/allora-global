@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Bricolage_Grotesque, Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk", display: "swap" });
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display-face", display: "swap" });
 const body = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Allora Global: predictive coordination on Allora", template: "%s · Allora Global" },
+  title: { default: "Allora Global: plans that actually happen", template: "%s · Allora Global" },
   description:
-    "Form viable groups for work, learning, play and social life. Candidate guilds are evaluated by context-aware inference synthesis, and commitments settle through auditable Guild Vaults.",
+    "Find your people, start groups and host meetups. Every plan shows its live chance of happening, forecast on the Allora Network. Call it, show up, and level up.",
   applicationName: "Allora Global",
 };
 

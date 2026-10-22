@@ -44,3 +44,19 @@ export function relative(iso: string, now = Date.now()): string {
 }
 
 export const titleCase = (s: string) => s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+
+export const day = (iso: string) => dayFormat.format(new Date(iso));
+
+/** "in 3h", "in 2d", "12m ago": short distance to a moment. */
+export function until(iso: string, now = Date.now()): string {
+  const diff = new Date(iso).getTime() - now;
+  const abs = Math.abs(diff);
+  const text = abs < 3_600_000 ? `${Math.max(1, Math.round(abs / 60_000))}m` : abs < 86_400_000 ? `${Math.round(abs / 3_600_000)}h` : `${Math.round(abs / 86_400_000)}d`;
+  return diff >= 0 ? `in ${text}` : `${text} ago`;
+}
+
+export const compact = (n: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n);
+
+export const signed = (n: number) => `${n > 0 ? "+" : ""}${n}`;
