@@ -8,9 +8,9 @@ import { Ban, CalendarClock, Check, ChevronDown, Clock, Globe2, HelpCircle, Lock
 import { useState } from "react";
 import type { MeetupDetailDto, RsvpStatus } from "@allora-global/shared/contracts";
 import { api, errorMessage } from "@/lib/api";
-import { clock, day, relative, signed, until } from "@/lib/format";
+import { eventTime, relative, signed, until } from "@/lib/format";
 import { socialKeys, useMeetup } from "@/lib/social";
-import { useMe } from "@/lib/queries";
+import { keys, useMe } from "@/lib/queries";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ErrorState, SkeletonList } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
@@ -35,7 +35,14 @@ export default function MeetupPage() {
     onSuccess: (detail, status) => {
       set(detail);
       void queryClient.invalidateQueries({ queryKey: ["meetups"] });
-      if (status === "going") toast.push({ tone: "success", title: "You're going", description: detail.address ? "The address is now visible to you." : "You'll be told the moment it's confirmed." });
+      void queryClient.invalidateQueries({ queryKey: keys.me });
+      void queryClient.invalidateQueries({ queryKey: socialKeys.progress });
+      if (status === "going") {
+        const short = detail.minGoing - detail.going;
+        const confirmed = short > 0 ? `It needs ${short} more to happen; you'll hear the moment it does.` : "It has enough people, so it's on.";
+        const unlocked = detail.address ? "The address is now visible to you." : detail.onlineUrl ? "The join link is now visible to you." : "";
+        toast.push({ tone: "success", title: "You're going", description: `${confirmed} ${unlocked}`.trim() });
+      }
     },
     onError: (error) => toast.push({ tone: "error", title: "Could not update your RSVP", description: errorMessage(error) }),
   });
@@ -51,6 +58,9 @@ export default function MeetupPage() {
   const need = Math.max(0, m.minGoing - m.going);
   const open = m.status === "open";
   const settled = m.happened;
+  const start = eventTime(m.startsAt, m);
+  const end = eventTime(m.endsAt, m);
+  const span = `${start.day} · ${start.clock}–${end.clock}${start.zone ? ` ${start.zone}` : ""}`;
   const share = async () => {
     const url = `${window.location.origin}/app/meetups/${m.id}`;
     try {
@@ -82,7 +92,7 @@ export default function MeetupPage() {
           <h1 className="max-w-3xl font-display text-3xl font-bold leading-tight text-white md:text-5xl">{m.title}</h1>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-fog-100">
             <span className="flex items-center gap-2">
-              <CalendarClock className="size-4 text-ember-300" /> {day(m.startsAt)} · {clock(m.startsAt)}–{clock(m.endsAt)}
+              <CalendarClock className="size-4 text-ember-300" /> {span}
             </span>
             <span className="flex items-center gap-2">
               {m.online ? <Globe2 className="size-4 text-ember-300" /> : <MapPin className="size-4 text-ember-300" />} {m.placeLabel}
@@ -167,7 +177,7 @@ export default function MeetupPage() {
             )}
             <div className="mt-5 grid gap-3 rounded-[14px] border border-ink-700 bg-ink-900/60 p-4 text-sm">
               <p className="flex items-center gap-2 text-fog-200">
-                <Clock className="size-4 text-fog-400" /> {day(m.startsAt)}, {clock(m.startsAt)} to {clock(m.endsAt)} · starts {until(m.startsAt)}
+                <Clock className="size-4 text-fog-400" /> {span} · starts {until(m.startsAt)}
               </p>
               {m.address ? (
                 <p className="flex items-center gap-2 text-fog-50">
@@ -276,7 +286,7 @@ export default function MeetupPage() {
               </Button>
             )}
             <p className="mt-1 flex items-center gap-1.5 text-xs text-fog-500">
-              <Users className="size-3.5" /> {m.calls} calls · {m.maybe} maybe
+              <Users className="size-3.5" /> {m.calls} {m.calls === 1 ? "person has" : "people have"} called it · {m.maybe} maybe
             </p>
           </section>
         </aside>

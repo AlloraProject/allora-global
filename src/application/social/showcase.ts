@@ -4,7 +4,7 @@
  * members are labelled everywhere, never receive messages, and nobody can sign in as them.
  */
 import { and, count, eq, gt, isNotNull, sql } from "drizzle-orm";
-import { BANNERS, callPoints, forecastMeetup, type WorkerForecast } from "@allora-global/shared/social";
+import { BANNERS, callPoints, forecastMeetup, zoneForState, zoneOffsetMinutes, type WorkerForecast } from "@allora-global/shared/social";
 import type { GuildMode } from "@allora-global/shared/domain";
 import { createRng, normalDraw, type Rng } from "@allora-global/shared/synthesis";
 import { FIELD_PROFILES, type FieldProfile } from "../field/directory";
@@ -88,27 +88,6 @@ interface MeetupTemplate {
   at?: number;
 }
 
-const UTC_OFFSET: Record<string, number> = {
-  California: -8,
-  Washington: -8,
-  Oregon: -8,
-  Nevada: -8,
-  Arizona: -7,
-  Colorado: -7,
-  Utah: -7,
-  "New Mexico": -7,
-  Texas: -6,
-  Illinois: -6,
-  Minnesota: -6,
-  Louisiana: -6,
-  Wisconsin: -6,
-  Missouri: -6,
-  Oklahoma: -6,
-  Tennessee: -6,
-  Alaska: -9,
-  Hawaii: -10,
-};
-
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 /**
@@ -116,7 +95,7 @@ const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
  * A title that names a weekday is scheduled on that weekday.
  */
 function localStart(now: Date, state: string | null, dayOffset: number, hour: number, title: string): Date {
-  const offset = state ? (UTC_OFFSET[state] ?? -5) : -5;
+  const offset = zoneOffsetMinutes(zoneForState(state) ?? "America/New_York", now) / 60;
   const local = new Date(now.getTime() + offset * HOUR);
   const named = WEEKDAYS.findIndex((day) => title.toLowerCase().includes(day));
   const days = named >= 0 ? (named - local.getUTCDay() + 7) % 7 : dayOffset;
@@ -464,16 +443,11 @@ const BOARD: Array<{ by: string; kind: "offer" | "request"; title: string; body:
   { by: "sofia", kind: "offer", title: "Design critique, five people max", body: "Bring work in progress; leave with three changes.", mode: "build", interests: ["design"], whenText: "Monthly", price: "Free" },
 ];
 
-const CHAT_LINES = [
-  "I'm in. Running ten minutes late though.",
-  "Is there parking nearby?",
-  "Bringing a friend if there's room.",
-  "First time coming, anything I should know?",
-  "Can't wait for this one.",
-  "I'll bring snacks.",
-  "Does anyone want to share a ride?",
-  "Thanks for organizing!",
-];
+const CHAT_LINES = ["First time coming, anything I should know?", "Can't wait for this one.", "Thanks for organizing!", "Bringing a friend if there's room."];
+const IN_PERSON_LINES = ["I'm in. Running ten minutes late though.", "Is there parking nearby?", "I'll bring snacks.", "Does anyone want to share a ride?"];
+const ONLINE_LINES = ["Joining from my phone, might be on mute.", "Camera on or off?", "I'll join a few minutes in.", "Is the link the same as last time?"];
+
+const chatLinesFor = (online: boolean) => [...CHAT_LINES, ...(online ? ONLINE_LINES : IN_PERSON_LINES)];
 
 function pick<T>(rng: Rng, list: readonly T[]): T {
   return list[Math.floor(rng() * list.length)]!;
@@ -522,6 +496,10 @@ async function seedMembers(db: DbExecutor) {
     .onConflictDoNothing();
   for (const person of FIELD_PROFILES) {
     await db.update(fieldPeople).set({ userId: showcaseId(person.handle) }).where(and(eq(fieldPeople.id, person.id), sql`${fieldPeople.userId} is null`));
+    await db
+      .update(profiles)
+      .set({ displayName: person.name, bio: person.bio, headline: person.skill, avatarKey: person.portrait })
+      .where(and(eq(profiles.userId, showcaseId(person.handle)), eq(profiles.isShowcase, true)));
   }
 }
 
@@ -801,7 +779,7 @@ export async function ensureUpcoming(db: DbExecutor, now: Date): Promise<number>
       .insert(discussions)
       .values({ id: chatId, meetupId: id, groupId, authorId: host, title: template.title, body: template.description, lastActivityAt: now, createdAt })
       .onConflictDoNothing();
-    const chatLines = shuffle(rng, CHAT_LINES).slice(0, Math.floor(rng() * 3));
+    const chatLines = shuffle(rng, chatLinesFor(Boolean(template.online))).slice(0, Math.floor(rng() * 3));
     if (chatLines.length > 0) {
       await db
         .insert(discussionReplies)
@@ -855,7 +833,7 @@ export async function showcaseActivity(deps: AppDeps): Promise<number> {
   if (Math.random() < 0.04) await ensureUpcoming(deps.db, now);
   if (Math.random() > 0.3) return 0;
   const open = await deps.db
-    .select({ id: meetups.id, hostId: meetups.hostId, groupId: meetups.groupId, chance: meetups.chance })
+    .select({ id: meetups.id, hostId: meetups.hostId, groupId: meetups.groupId, chance: meetups.chance, onlineUrl: meetups.onlineUrl })
     .from(meetups)
     .where(and(eq(meetups.isShowcase, true), eq(meetups.status, "open"), gt(meetups.rsvpDeadline, new Date(now.getTime() + 3 * 60_000))))
     .limit(60);
@@ -882,7 +860,8 @@ export async function showcaseActivity(deps: AppDeps): Promise<number> {
     }
     if (Math.random() < 0.12) {
       const [chat] = await deps.db.select({ id: discussions.id }).from(discussions).where(eq(discussions.meetupId, target.id)).limit(1);
-      if (chat) await reply(deps.db, who, chat.id, CHAT_LINES[Math.floor(Math.random() * CHAT_LINES.length)]!, now);
+      const lines = chatLinesFor(target.onlineUrl !== null);
+      if (chat) await reply(deps.db, who, chat.id, lines[Math.floor(Math.random() * lines.length)]!, now);
     }
   } catch {
     return 0;
