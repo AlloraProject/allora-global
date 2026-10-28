@@ -8,6 +8,7 @@ import type { MeetupDetailDto } from "@allora-global/shared/contracts";
 import { callPoints } from "@allora-global/shared/social";
 import { api, errorMessage } from "@/lib/api";
 import { socialKeys } from "@/lib/social";
+import { keys } from "@/lib/queries";
 import { signed } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -19,9 +20,9 @@ import { useToast } from "@/components/ui/toast";
 export function CallWidget({ meetup }: { meetup: MeetupDetailDto }) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const initial = meetup.myCall ?? null;
-  const [side, setSide] = useState<"yes" | "no">(initial === null ? (meetup.chance >= 0.5 ? "yes" : "no") : initial >= 0.5 ? "yes" : "no");
-  const [confidence, setConfidence] = useState(initial === null ? 70 : Math.round(Math.max(initial, 1 - initial) * 100));
+  const initial = meetup.myCall ?? meetup.chance;
+  const [side, setSide] = useState<"yes" | "no">(initial >= 0.5 ? "yes" : "no");
+  const [confidence, setConfidence] = useState(Math.min(99, Math.max(51, Math.round(Math.max(initial, 1 - initial) * 100))));
   useEffect(() => {
     if (meetup.myCall !== null) {
       setSide(meetup.myCall >= 0.5 ? "yes" : "no");
@@ -30,14 +31,23 @@ export function CallWidget({ meetup }: { meetup: MeetupDetailDto }) {
   }, [meetup.myCall]);
   const probability = side === "yes" ? confidence / 100 : 1 - confidence / 100;
   const network = meetup.chance;
-  const win = callPoints(probability, network, side === "yes");
-  const lose = callPoints(probability, network, side !== "yes");
+  const ifHappens = callPoints(probability, network, true);
+  const ifNot = callPoints(probability, network, false);
+  const networkPct = Math.round(network * 100);
+  const yourPct = Math.round(probability * 100);
+  const stance =
+    yourPct === networkPct
+      ? `You agree with the network's ${networkPct}%, so this scores close to zero either way. Move the slider to back your own view.`
+      : yourPct > networkPct
+        ? `You're more confident it happens than the network (${networkPct}%). You gain Foresight if it happens.`
+        : `You're more doubtful than the network (${networkPct}%). You gain Foresight if it falls through.`;
   const call = useMutation({
     mutationFn: () => api<MeetupDetailDto>(`/api/meetups/${meetup.id}/call`, { method: "POST", body: { probability: Math.round(probability * 100) / 100 } }),
     onSuccess: (detail) => {
       queryClient.setQueryData(socialKeys.meetup(meetup.id), detail);
       void queryClient.invalidateQueries({ queryKey: socialKeys.myCalls });
       void queryClient.invalidateQueries({ queryKey: socialKeys.progress });
+      void queryClient.invalidateQueries({ queryKey: keys.me });
       toast.push({ tone: "success", title: "Call locked in", description: `You said ${Math.round(probability * 100)}% it happens. It settles at the RSVP deadline.` });
     },
     onError: (error) => toast.push({ tone: "error", title: "Could not save your call", description: errorMessage(error) }),
@@ -77,18 +87,23 @@ export function CallWidget({ meetup }: { meetup: MeetupDetailDto }) {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 text-center text-xs">
-        <div className="rounded-[12px] border border-signal-500/30 bg-signal-500/10 px-3 py-2">
-          <p className="text-fog-300">If you're right</p>
-          <p className="num text-lg font-bold text-signal-300">{signed(win)}</p>
-        </div>
-        <div className="rounded-[12px] border border-bad/30 bg-bad/10 px-3 py-2">
-          <p className="text-fog-300">If you're wrong</p>
-          <p className="num text-lg font-bold text-bad">{signed(lose)}</p>
-        </div>
+        {[
+          { label: "If it happens", points: ifHappens },
+          { label: "If it doesn't", points: ifNot },
+        ].map((outcome) => (
+          <div
+            key={outcome.label}
+            className={clsx(
+              "rounded-[12px] border px-3 py-2",
+              outcome.points > 0 ? "border-signal-500/30 bg-signal-500/10" : outcome.points < 0 ? "border-bad/30 bg-bad/10" : "border-ink-600 bg-ink-850",
+            )}
+          >
+            <p className="text-fog-300">{outcome.label}</p>
+            <p className={clsx("num text-lg font-bold", outcome.points > 0 ? "text-signal-300" : outcome.points < 0 ? "text-bad" : "text-fog-200")}>{signed(outcome.points)}</p>
+          </div>
+        ))}
       </div>
-      <p className="text-xs leading-relaxed text-fog-400">
-        Foresight compares your call with the network&apos;s {Math.round(network * 100)}%. Agreeing with it scores zero; knowing better scores more.
-      </p>
+      <p className="text-xs leading-relaxed text-fog-400">{stance}</p>
       <Button onClick={() => call.mutate()} loading={call.isPending} size="lg" variant="pulse">
         {meetup.myCall === null ? "Lock in my call" : "Update my call"}
       </Button>
