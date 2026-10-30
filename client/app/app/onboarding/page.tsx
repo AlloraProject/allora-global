@@ -42,6 +42,7 @@ export default function OnboardingPage() {
           },
     );
   }, [me.data]);
+  useEffect(() => window.scrollTo({ top: 0 }), [step]);
 
   const save = useMutation({
     mutationFn: () => api("/api/me/identity", { method: "PUT", body: { ...form, ageConfirmed: true } }),

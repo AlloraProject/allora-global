@@ -6,7 +6,7 @@ import { CalendarClock, Globe2, Lock, MapPin, Sparkles, Users } from "lucide-rea
 import type { GroupCardDto, MeetupCardDto, OfferDto, PersonCardDto } from "@allora-global/shared/contracts";
 import { MODE_LABELS } from "@allora-global/shared/domain";
 import { modeColorVar } from "@/components/ui/badges";
-import { day, clock, until } from "@/lib/format";
+import { eventTime, until } from "@/lib/format";
 import { Avatar, AvatarStack } from "./avatar";
 import { FollowButton } from "./follow-button";
 import { InterestChip } from "./interests";
@@ -32,6 +32,7 @@ export function ShowcaseTag() {
 export function MeetupCard({ meetup, compact = false }: { meetup: MeetupCardDto; compact?: boolean }) {
   const need = Math.max(0, meetup.minGoing - meetup.going);
   const open = meetup.status === "open";
+  const time = eventTime(meetup.startsAt, meetup);
   return (
     <Link href={`/app/meetups/${meetup.id}`} className="card card-hover group flex flex-col">
       <div className={clsx("cover", compact ? "aspect-[16/8]" : "aspect-[16/9]")}>
@@ -43,7 +44,8 @@ export function MeetupCard({ meetup, compact = false }: { meetup: MeetupCardDto;
         <ChancePill value={meetup.chance} status={meetup.status} className="absolute right-3 top-3 z-10" />
         <div className="absolute inset-x-3 bottom-3 z-10">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ember-200">
-            {day(meetup.startsAt)} · {clock(meetup.startsAt)}
+            {time.day} · {time.clock}
+            {time.zone && ` ${time.zone}`}
           </p>
           <h3 className="mt-0.5 line-clamp-2 font-display text-lg font-semibold leading-tight text-white">{meetup.title}</h3>
         </div>

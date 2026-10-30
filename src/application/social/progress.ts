@@ -141,12 +141,21 @@ export async function progressFor(db: DbExecutor, userId: string, now: Date): Pr
     .from(xpEvents)
     .where(and(eq(xpEvents.userId, userId), gte(xpEvents.createdAt, new Date(now.getTime() - 7 * 86_400_000))));
   let foresightRank: number | null = null;
-  const [called] = await db.select({ value: count() }).from(calls).where(eq(calls.userId, userId));
-  if (Number(called?.value ?? 0) > 0) {
+  const [settled] = await db
+    .select({ value: count() })
+    .from(calls)
+    .where(and(eq(calls.userId, userId), isNotNull(calls.resolvedAt)));
+  if (Number(settled?.value ?? 0) > 0) {
     const [ahead] = await db
       .select({ value: count() })
       .from(profiles)
-      .where(and(gt(profiles.foresight, foresight), eq(profiles.isDemo, false)));
+      .where(
+        and(
+          gt(profiles.foresight, foresight),
+          eq(profiles.isDemo, false),
+          sql`exists (select 1 from ${calls} where ${calls.userId} = ${profiles.userId} and ${calls.resolvedAt} is not null)`,
+        ),
+      );
     foresightRank = Number(ahead?.value ?? 0) + 1;
   }
   return { ...levelProgress(xp), foresight, weeklyXp: Number(weekly?.value ?? 0), foresightRank };

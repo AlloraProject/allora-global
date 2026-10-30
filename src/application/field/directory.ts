@@ -3,7 +3,7 @@
  * OpenStreetMap, via the public OSRM service, stored here so the running product does not
  * call that service. Only a few people have a route. Everyone else stays put.
  */
-import { CYCLE_MPS, DRIVE_MPS, PORTRAIT_FILES, WALK_MPS, type LngLat, type MotionMode } from "@allora-global/shared/field";
+import { CYCLE_MPS, DRIVE_MPS, WALK_MPS, type LngLat, type MotionMode, type PortraitFile } from "@allora-global/shared/field";
 import roadsJson from "./roads.json" with { type: "json" };
 
 export interface FieldProfile {
@@ -126,24 +126,23 @@ function publish(person: SeedPerson): FieldProfile {
 }
 
 const SOMA_NAMES = [
-  ["Ava Cole", "avacole"],
-  ["Ben Ortiz", "benortiz"],
-  ["Chiara Bell", "chiarabell"],
-  ["Drew Patel", "drewpatel"],
-  ["Eden Brooks", "edenbrooks"],
-  ["Farid Nasser", "faridnasser"],
-  ["Gia Romero", "giaromero"],
-  ["Hugo Klein", "hugoklein"],
-  ["Iris Dalton", "irisdalton"],
-  ["Jules Park", "julespark"],
-  ["Kai Nguyen", "kainguyen"],
-  ["Lena Ortiz", "lenaortiz"],
-] as const;
+  ["Ava Cole", "avacole", "w04.jpg"],
+  ["Ben Ortiz", "benortiz", "m04.jpg"],
+  ["Chiara Bell", "chiarabell", "w08.jpg"],
+  ["Drew Patel", "drewpatel", "m08.jpg"],
+  ["Eden Brooks", "edenbrooks", "w16.jpg"],
+  ["Farid Nasser", "faridnasser", "m16.jpg"],
+  ["Gia Romero", "giaromero", "w21.jpg"],
+  ["Hugo Klein", "hugoklein", "m21.jpg"],
+  ["Iris Dalton", "irisdalton", "w26.jpg"],
+  ["Jules Park", "julespark", "w31.jpg"],
+  ["Kai Nguyen", "kainguyen", "m26.jpg"],
+  ["Lena Ortiz", "lenaortiz", "w36.jpg"],
+] as const satisfies ReadonlyArray<readonly [string, string, PortraitFile]>;
 
 /** Twelve neighbors on one Mission block, so a zoomed-out map has a point with more than ten people. */
 function somaCrowd(): FieldProfile[] {
-  return SOMA_NAMES.map(([name, handle], index) => {
-    const portrait = PORTRAIT_FILES[index % PORTRAIT_FILES.length]!;
+  return SOMA_NAMES.map(([name, handle, portrait], index) => {
     return {
       id: `field-${handle}`,
       handle,

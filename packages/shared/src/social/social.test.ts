@@ -5,6 +5,7 @@ import { callPoints, forecastMeetup, type MeetupSignals } from "./forecast";
 import { coverFor, INTEREST_CATEGORIES, INTERESTS } from "./interests";
 import { coarsen } from "./privacy";
 import { BADGES, levelForXp, levelProgress, xpForLevel } from "./progress";
+import { zoneForState, zoneOffsetMinutes } from "./time";
 
 const signals: MeetupSignals = { going: 2, maybe: 1, minGoing: 4, capacity: 8, hoursOpen: 6, hoursLeft: 30, hostHosted: 3, hostHappened: 2, baseRate: 0.6, calls: [] };
 
@@ -60,6 +61,18 @@ describe("meetup forecast", () => {
     const track = forecast.workers.find((w) => w.key === "track")!;
     assert.ok(momentum.weight > track.weight);
     assert.ok(Math.abs(forecast.workers.reduce((sum, w) => sum + w.weight, 0) - 1) < 1e-9);
+  });
+});
+
+describe("time zones", () => {
+  it("maps states to zones and follows daylight saving", () => {
+    assert.equal(zoneForState("Hawaii"), "Pacific/Honolulu");
+    assert.equal(zoneForState("Narnia"), null);
+    assert.equal(zoneForState(null), null);
+    assert.equal(zoneOffsetMinutes("America/New_York", new Date("2026-11-10T12:00:00Z")), -300);
+    assert.equal(zoneOffsetMinutes("America/New_York", new Date("2026-07-10T12:00:00Z")), -240);
+    assert.equal(zoneOffsetMinutes("America/Phoenix", new Date("2026-07-10T12:00:00Z")), -420);
+    assert.equal(zoneOffsetMinutes("Pacific/Honolulu", new Date("2026-01-10T12:00:00Z")), -600);
   });
 });
 

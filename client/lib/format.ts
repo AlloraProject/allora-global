@@ -1,4 +1,5 @@
 import { ASSETS, formatUnits, MODE_LABELS, type AssetCode, type GuildMode } from "@allora-global/shared/domain";
+import { zoneForState, zoneOffsetMinutes } from "@allora-global/shared/social";
 
 export const pct = (v: number | null | undefined, digits = 0) => (v === null || v === undefined || Number.isNaN(v) ? "–" : `${(v * 100).toFixed(digits)}%`);
 
@@ -55,6 +56,21 @@ export function until(iso: string, now = Date.now()): string {
   const abs = Math.abs(diff);
   const text = abs < 3_600_000 ? `${Math.max(1, Math.round(abs / 60_000))}m` : abs < 86_400_000 ? `${Math.round(abs / 3_600_000)}h` : `${Math.round(abs / 86_400_000)}d`;
   return diff >= 0 ? `in ${text}` : `${text} ago`;
+}
+
+/**
+ * Day and clock for a plan in the place it happens. In-person plans in a known state use that
+ * state's zone and name it ("PST") when it differs from the viewer's; online plans use the viewer's.
+ */
+export function eventTime(iso: string, place: { state: string | null; online: boolean }): { day: string; clock: string; zone: string } {
+  const date = new Date(iso);
+  const zone = place.online ? null : zoneForState(place.state);
+  const timeZone = zone ?? undefined;
+  const dayText = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", timeZone }).format(date);
+  const clockText = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", timeZone }).format(date);
+  const sameAsViewer = !zone || zoneOffsetMinutes(zone, date) === -date.getTimezoneOffset();
+  const zoneText = sameAsViewer ? "" : (new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" }).formatToParts(date).find((part) => part.type === "timeZoneName")?.value ?? "");
+  return { day: dayText, clock: clockText, zone: zoneText };
 }
 
 export const compact = (n: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n);
