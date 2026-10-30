@@ -124,12 +124,16 @@ async function toCards(db: DbExecutor, viewerId: string | null, rows: MeetupRow[
         .where(and(eq(calls.userId, viewerId), inArray(calls.meetupId, ids)))
     : [];
   const myCall = new Map(myCalls.map((row) => [row.meetupId, row.probability]));
-  const going = await db
-    .select({ meetupId: meetupRsvps.meetupId, userId: meetupRsvps.userId })
+  const ranked = db
+    .select({
+      meetupId: meetupRsvps.meetupId,
+      userId: meetupRsvps.userId,
+      rank: sql<number>`row_number() over (partition by ${meetupRsvps.meetupId} order by ${meetupRsvps.createdAt})`.as("rank"),
+    })
     .from(meetupRsvps)
     .where(and(inArray(meetupRsvps.meetupId, ids), eq(meetupRsvps.status, "going")))
-    .orderBy(meetupRsvps.createdAt)
-    .limit(ids.length * 8);
+    .as("ranked");
+  const going = await db.select({ meetupId: ranked.meetupId, userId: ranked.userId }).from(ranked).where(lte(ranked.rank, 6));
   const people = await minis(db, [...rows.map((row) => row.hostId), ...going.map((row) => row.userId)]);
   return rows.map((row) => ({
     id: row.id,
