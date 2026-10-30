@@ -59,7 +59,7 @@ export default function PredictPage() {
 
       {signedIn && (
         <div className="mb-10 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <StatTile label="Your Foresight" value={signed(progress.data?.foresight ?? 0)} hint={progress.data?.foresightRank ? `Rank #${progress.data.foresightRank}` : "Make a call to get ranked"} accent="signal" />
+          <StatTile label="Your Foresight" value={signed(progress.data?.foresight ?? 0)} hint={progress.data?.foresightRank ? `Rank #${progress.data.foresightRank}` : "Ranked once a call settles"} accent="signal" />
           <StatTile label="Calls made" value={mine.data?.items.length ?? 0} hint={`${open.length} still open`} accent="pulse" />
           <StatTile label="Beat the network" value={resolved.length ? `${beat}/${resolved.length}` : "–"} hint="settled calls" accent="sky" />
           <StatTile label="Waiting for you" value={uncalled.length} hint="plans you haven't called" accent="ember" />
