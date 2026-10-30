@@ -11,10 +11,10 @@ import { Spinner } from "@/components/ui/button";
 
 type Kind = "banner" | "cover" | "avatar";
 
-function presets(kind: Kind): Array<{ key: string; src: string }> {
-  if (kind === "banner") return BANNERS.map((banner) => ({ key: banner.key, src: banner.src }));
-  if (kind === "cover") return Object.entries(COVERS).map(([key, src]) => ({ key, src }));
-  return PORTRAIT_FILES.map((file) => ({ key: file, src: portraitUrl(file) }));
+function presets(kind: Kind): Array<{ key: string; src: string; label: string }> {
+  if (kind === "banner") return BANNERS.map((banner) => ({ key: banner.key, src: banner.src, label: `${banner.label} banner` }));
+  if (kind === "cover") return Object.entries(COVERS).map(([key, src]) => ({ key, src, label: `${key} cover` }));
+  return PORTRAIT_FILES.map((file, index) => ({ key: file, src: portraitUrl(file), label: `Photo ${index + 1}` }));
 }
 
 /** Pick a preset image or upload your own. Stores the key (`media:<id>` for uploads). */
@@ -59,6 +59,7 @@ export function ImagePicker({ kind, value, onChange, label }: { kind: Kind; valu
             type="button"
             onClick={() => onChange(item.key)}
             aria-pressed={value === item.key}
+            aria-label={item.label}
             className={clsx(
               "relative overflow-hidden border-2 transition-all",
               round ? "aspect-square rounded-full" : "aspect-[16/9] rounded-[12px]",
