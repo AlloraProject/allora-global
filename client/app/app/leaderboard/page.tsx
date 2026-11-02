@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { Crown } from "lucide-react";
 import { useState } from "react";
 import type { LeaderboardKind } from "@allora-global/shared/contracts";
-import { ILLUSTRATIONS } from "@allora-global/shared/social";
+import { ILLUSTRATIONS, US_STATES } from "@allora-global/shared/social";
 import { signed } from "@/lib/format";
 import { useLeaderboard } from "@/lib/social";
 import { SkeletonList } from "@/components/ui/feedback";
@@ -19,8 +19,6 @@ const BOARDS: Array<{ value: LeaderboardKind; label: string; unit: string; blurb
   { value: "hosts", label: "Hosts", unit: "happened", blurb: "Hosts whose meetups reached their minimum most often." },
   { value: "regulars", label: "Regulars", unit: "attended", blurb: "People who showed up to the most meetups that happened." },
 ];
-
-const STATES = ["", "California", "New York", "Texas", "Washington", "Illinois", "Colorado", "Florida", "Minnesota", "Louisiana", "Michigan", "North Carolina"];
 
 export default function LeaderboardPage() {
   const [kind, setKind] = useState<LeaderboardKind>("foresight");
@@ -48,9 +46,10 @@ export default function LeaderboardPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Segmented label="Board" value={kind} onChange={setKind} items={BOARDS.map((b) => ({ value: b.value, label: b.label }))} />
         <select value={state} onChange={(e) => setState(e.target.value)} className="field w-auto rounded-full" aria-label="State">
-          {STATES.map((value) => (
+          <option value="">All states</option>
+          {US_STATES.map((value) => (
             <option key={value} value={value}>
-              {value || "All states"}
+              {value}
             </option>
           ))}
         </select>

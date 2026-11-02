@@ -53,6 +53,8 @@ const STATE_ZONES: Record<string, string> = {
   Wyoming: "America/Denver",
 };
 
+export const US_STATES: readonly string[] = Object.keys(STATE_ZONES).sort();
+
 export const zoneForState = (state: string | null | undefined): string | null => (state ? (STATE_ZONES[state] ?? null) : null);
 
 /** Minutes east of UTC for a zone at a moment, so "America/New_York" in November is -300. */

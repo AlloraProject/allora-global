@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gt, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import type { CreateGroupInput, GroupCardDto, GroupDetailDto, GroupMemberDto, GroupRole } from "@allora-global/shared/contracts";
 import { BANNERS, coverFor, COVERS, imageSrc, isInterest } from "@allora-global/shared/social";
 import type { DbExecutor } from "../../platform/db/client";
@@ -76,12 +76,16 @@ async function toCards(db: DbExecutor, viewerId: string | null, rows: GroupRow[]
     .where(and(inArray(meetups.groupId, ids), eq(meetups.status, "open"), gt(meetups.startsAt, now)))
     .groupBy(meetups.groupId);
   const upcomingBy = new Map(upcoming.map((row) => [row.id, Number(row.value)]));
-  const faces = await db
-    .select({ groupId: groupMembers.groupId, userId: groupMembers.userId })
+  const ranked = db
+    .select({
+      groupId: groupMembers.groupId,
+      userId: groupMembers.userId,
+      rank: sql<number>`row_number() over (partition by ${groupMembers.groupId} order by ${groupMembers.joinedAt})`.as("rank"),
+    })
     .from(groupMembers)
     .where(and(inArray(groupMembers.groupId, ids), eq(groupMembers.status, "active")))
-    .orderBy(groupMembers.joinedAt)
-    .limit(ids.length * 6);
+    .as("ranked");
+  const faces = await db.select({ groupId: ranked.groupId, userId: ranked.userId }).from(ranked).where(lte(ranked.rank, 5));
   const people = await minis(db, faces.map((row) => row.userId));
   return rows.map((row) => ({
     id: row.id,
