@@ -15,7 +15,12 @@ import { awardXp, checkBadges, notify } from "./progress";
 type OfferRow = typeof offers.$inferSelect;
 
 async function toDtos(db: DbExecutor, viewerId: string | null, rows: OfferRow[]): Promise<OfferDto[]> {
+  if (rows.length === 0) return [];
   const people = await minis(db, rows.flatMap((row) => [row.fromUserId, ...(row.toUserId ? [row.toUserId] : [])]));
+  const authors = [...new Set(rows.map((row) => row.fromUserId))];
+  const showcase = new Set(
+    (await db.select({ id: profiles.userId }).from(profiles).where(and(inArray(profiles.userId, authors), eq(profiles.isShowcase, true)))).map((row) => row.id),
+  );
   return rows.map((row) => ({
     id: row.id,
     kind: row.kind,
@@ -36,6 +41,7 @@ async function toDtos(db: DbExecutor, viewerId: string | null, rows: OfferRow[])
     createdAt: row.createdAt.toISOString(),
     respondedAt: row.respondedAt?.toISOString() ?? null,
     mine: row.fromUserId === viewerId,
+    isShowcase: showcase.has(row.fromUserId),
   }));
 }
 

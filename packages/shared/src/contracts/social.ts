@@ -215,6 +215,7 @@ export interface OfferDto {
   createdAt: string;
   respondedAt: string | null;
   mine: boolean;
+  isShowcase: boolean;
 }
 
 export interface NotificationDto {
