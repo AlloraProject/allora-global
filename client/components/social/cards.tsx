@@ -183,8 +183,11 @@ export function OfferCard({ offer, action }: { offer: OfferDto; action?: React.R
             <span className="block truncate text-xs text-fog-400">{offer.placeLabel || "Anywhere"}</span>
           </span>
         </Link>
-        <span className={clsx("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider", offer.kind === "offer" ? "bg-signal-400/15 text-signal-200" : "bg-ember-400/15 text-ember-200")}>
-          {offer.kind === "offer" ? "Offering" : "Looking for"}
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <span className={clsx("rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider", offer.kind === "offer" ? "bg-signal-400/15 text-signal-200" : "bg-ember-400/15 text-ember-200")}>
+            {offer.kind === "offer" ? "Offering" : "Looking for"}
+          </span>
+          {offer.isShowcase && <ShowcaseTag />}
         </span>
       </div>
       <div>
