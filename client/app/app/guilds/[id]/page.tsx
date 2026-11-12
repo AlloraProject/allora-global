@@ -4,7 +4,9 @@ import { use } from "react";
 import { CalendarClock, MapPin } from "lucide-react";
 import { useConfig, useGuild, useMe, useTemplates } from "@/lib/queries";
 import { when } from "@/lib/format";
-import { ModeBadge, SimulatedTag, StatusBadge } from "@/components/ui/badges";
+import { COVERS, coverFor } from "@allora-global/shared/social";
+import { SimulatedTag, StatusBadge } from "@/components/ui/badges";
+import { ModeTag } from "@/components/social/cards";
 import { Countdown } from "@/components/ui/data";
 import { ErrorState, Notice, SkeletonList } from "@/components/ui/feedback";
 import { GuildActions } from "@/components/app/guild/guild-actions";
@@ -23,49 +25,52 @@ export default function GuildPage({ params }: { params: Promise<{ id: string }> 
   const templates = useTemplates();
 
   if (guild.isLoading) return <SkeletonList rows={4} />;
-  if (guild.error || !guild.data) return <ErrorState error={guild.error} title="Guild unavailable" onRetry={() => guild.refetch()} />;
+  if (guild.error || !guild.data) return <ErrorState error={guild.error} title="This group isn't available" onRetry={() => guild.refetch()} />;
   const g = guild.data;
   const template = templates.data?.find((t) => t.slug === g.templateSlug);
   const showDeadline = g.status === "open";
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-4 animate-rise">
-        <div className="flex flex-wrap items-center gap-2">
-          <ModeBadge mode={g.mode} />
-          <StatusBadge status={g.status} />
-          {g.isSimulated && <SimulatedTag />}
-          <span className="text-xs text-fog-400">
-            {g.templateTitle} · {g.origin === "proposal" ? "proposed" : "generated from an intent"}
-            {g.isProposer ? " by you" : ""}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold text-fog-50 md:text-3xl">{g.title}</h1>
-            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fog-300">
-              <span className="flex items-center gap-1.5">
-                <CalendarClock className="size-4 text-fog-500" /> {when(g.scheduledStart)} – {when(g.scheduledEnd)}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <MapPin className="size-4 text-fog-500" /> {g.zoneName}
-              </span>
-            </p>
+    <div className="flex flex-col gap-6">
+      <header className="relative overflow-hidden rounded-[28px] border border-ink-700 animate-rise">
+        <img src={COVERS[coverFor([], g.mode)]} alt="" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/75 to-ink-950/20" />
+        <div className="relative flex min-h-[300px] flex-col justify-end gap-4 p-6 md:p-10">
+          <div className="flex flex-wrap items-center gap-2">
+            <ModeTag mode={g.mode} />
+            <StatusBadge status={g.status} />
+            {g.isSimulated && <SimulatedTag />}
+            <span className="text-xs text-fog-200">
+              {g.templateTitle} · {g.origin === "proposal" ? (g.isProposer ? "composed by you" : "composed by a member") : "matched from people's asks"}
+            </span>
           </div>
-          {showDeadline && (
-            <div className="text-right">
-              <p className="eyebrow">Commitment deadline</p>
-              <Countdown to={g.commitmentDeadline} className="text-xl" />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="font-display text-3xl font-bold leading-tight text-white md:text-5xl">{g.title}</h1>
+              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-fog-100">
+                <span className="flex items-center gap-1.5">
+                  <CalendarClock className="size-4 text-ember-300" /> {when(g.scheduledStart)} – {when(g.scheduledEnd)}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="size-4 text-ember-300" /> {g.zoneName}
+                </span>
+              </p>
             </div>
-          )}
+            {showDeadline && (
+              <div className="glass rounded-[16px] px-4 py-3 text-right">
+                <p className="eyebrow">Answer within</p>
+                <Countdown to={g.commitmentDeadline} className="font-display text-2xl font-bold text-white" />
+              </div>
+            )}
+          </div>
         </div>
-        {me.data && config.data && <GuildActions guild={g} me={me.data} config={config.data} />}
-        {g.status === "held" && (
-          <Notice tone="warn" title="Held by the decision policy">
-            This candidate was not shown to the other participants. The reasons are listed under Decision policy below.
-          </Notice>
-        )}
       </header>
+      {me.data && config.data && <GuildActions guild={g} me={me.data} config={config.data} />}
+      {g.status === "held" && (
+        <Notice tone="warn" title="On hold">
+          This group hasn&apos;t been shown to the others yet. See “Why this group” below.
+        </Notice>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
         <div className="flex min-w-0 flex-col gap-5">
