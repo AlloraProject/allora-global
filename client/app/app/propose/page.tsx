@@ -5,14 +5,17 @@ import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 import { proposeGuildSchema, type FormationRunDto, type TemplateDto } from "@allora-global/shared/contracts";
 import { api, errorMessage, newIdempotencyKey } from "@/lib/api";
-import { amount, pct } from "@/lib/format";
+import { COVERS, coverFor, SCENES } from "@allora-global/shared/social";
+import { amount } from "@/lib/format";
 import { useMe, useTemplates, useTerritory } from "@/lib/queries";
-import { Badge, ModeBadge } from "@/components/ui/badges";
+import { Badge } from "@/components/ui/badges";
+import { ModeTag } from "@/components/social/cards";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { SkeletonList } from "@/components/ui/feedback";
 import { PageHeader, Panel, PanelHeader } from "@/components/ui/panel";
 import { FormationResult } from "@/components/app/formation-result";
+import { MatchingSetup } from "@/components/app/matching-setup";
 
 function toLocalInput(date: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -39,11 +42,11 @@ const DEADLINES = [
 
 function terms(t: TemplateDto) {
   const parts = [
-    t.assetTerms.costShare && `cost share ${amount(t.assetTerms.costShare.amount, t.assetTerms.costShare.asset, 2)} → ${t.assetTerms.costShare.payee}`,
-    t.assetTerms.bond && `bond ${amount(t.assetTerms.bond.amount, t.assetTerms.bond.asset, 2)}`,
-    t.assetTerms.sponsorPool && `sponsor pool ${amount(t.assetTerms.sponsorPool.amount, t.assetTerms.sponsorPool.asset, 2)}`,
+    t.assetTerms.costShare && `${amount(t.assetTerms.costShare.amount, t.assetTerms.costShare.asset, 2)} each to ${t.assetTerms.costShare.payee}`,
+    t.assetTerms.bond && `${amount(t.assetTerms.bond.amount, t.assetTerms.bond.asset, 2)} no-show deposit`,
+    t.assetTerms.sponsorPool && `${amount(t.assetTerms.sponsorPool.amount, t.assetTerms.sponsorPool.asset, 2)} sponsor pool`,
   ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "free";
+  return parts.length ? parts.join(" · ") : "Free";
 }
 
 export default function ProposePage() {
@@ -101,12 +104,14 @@ export default function ProposePage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Application plane"
-        title="Propose a guild"
-        description="Pick a reviewed template, a time and a place. The formation engine fills the other roles from people whose intents fit, then the formation topic and the decision policy evaluate it like any other candidate."
+        image={SCENES.build}
+        eyebrow="AI matching"
+        title={<>Compose a <span className="text-gradient">group</span></>}
+        description="Pick a kind of plan, a time and a place. The network finds people whose asks fit the other spots, forecasts whether the group will come together, and invites them."
       />
+      {me.data && !me.data.matchingReady && <MatchingSetup />}
       {templates.isLoading && <SkeletonList rows={2} />}
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="Guild template">
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="Kind of plan">
         {templates.data?.map((t) => (
           <button
             key={t.slug}
@@ -118,28 +123,33 @@ export default function ProposePage() {
               setForm((f) => ({ ...f, venueId: "", proposerRole: t.roles.find((r) => me.data?.roles.includes(r.slug))?.slug ?? "" }));
               setRun(null);
             }}
-            className={clsx("panel flex flex-col gap-2 p-4 text-left transition-colors", slug === t.slug ? "border-ember-400 shadow-[0_0_0_1px_var(--color-ember-400)]" : "hover:border-ink-500")}
+            className={clsx("card card-hover flex flex-col text-left", slug === t.slug && "ring-2 ring-ember-400")}
           >
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ModeBadge mode={t.mode} />
-              <Badge tone={t.riskTier === "low" ? "ok" : "warn"}>{t.riskTier} risk</Badge>
-              {t.isMaterial && <Badge tone="pulse">paid · vault</Badge>}
+            <div className="cover aspect-[16/7]">
+              <img src={COVERS[coverFor([], t.mode)]} alt="" loading="lazy" />
+              <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
+                <ModeTag mode={t.mode} />
+                {t.isMaterial && <span className="rounded-full bg-pulse-500/80 px-2 py-0.5 text-[11px] font-semibold text-white">Paid</span>}
+              </div>
+              <p className="absolute inset-x-3 bottom-3 z-10 font-display text-lg font-semibold leading-tight text-white">{t.title}</p>
             </div>
-            <p className="font-semibold text-fog-50">{t.title}</p>
-            <p className="text-xs text-fog-400">{t.summary}</p>
-            <p className="text-[11px] text-fog-300">
-              {t.roles.map((r) => `${r.name} ${r.min}${r.max > r.min ? `–${r.max}` : ""}${r.mandatory ? "" : "?"}`).join(" · ")} · {t.durationMinutes} min
-            </p>
-            <p className="text-[11px] text-fog-500">
-              {terms(t)} · exposes at p ≥ {pct(t.policy.minProbability)} · v{t.version}
-            </p>
+            <div className="flex flex-1 flex-col gap-2 p-4">
+              <p className="text-sm text-fog-300">{t.summary}</p>
+              <p className="text-xs text-fog-400">
+                {t.roles.map((r) => `${r.min}${r.max > r.min ? `–${r.max}` : ""} ${r.name.toLowerCase()}${r.mandatory ? "" : " (optional)"}`).join(" · ")} · {t.durationMinutes} min
+              </p>
+              <p className="mt-auto flex items-center gap-2 text-xs text-fog-500">
+                <Badge tone={t.riskTier === "low" ? "ok" : "warn"}>{t.riskTier === "low" ? "Easygoing" : "Needs care"}</Badge>
+                {terms(t)}
+              </p>
+            </div>
           </button>
         ))}
       </div>
 
       {template && !run && (
         <Panel>
-          <PanelHeader title={`Details for ${template.title}`} description={`Evidence rule: ${template.evidenceRule}`} />
+          <PanelHeader title={`Set up ${template.title}`} description={`How it's confirmed afterwards: ${template.evidenceRule}`} />
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Start time" error={errors.startAt}>
               {(a) => <Input {...a} type="datetime-local" value={form.startAt} onChange={(e) => setForm({ ...form, startAt: e.target.value })} />}
@@ -200,7 +210,7 @@ export default function ProposePage() {
             <FormError message={propose.error ? errorMessage(propose.error) : null} />
             <div>
               <Button size="lg" onClick={() => propose.mutate()} loading={propose.isPending} disabled={!myRoles.length}>
-                Generate and evaluate
+                Find people for this
               </Button>
             </div>
           </div>
@@ -209,7 +219,7 @@ export default function ProposePage() {
 
       {run && (
         <Panel>
-          <PanelHeader title="Proposal evaluated" actions={<Button variant="ghost" size="sm" onClick={() => setRun(null)}>Propose another</Button>} />
+          <PanelHeader title="Here's your group" actions={<Button variant="ghost" size="sm" onClick={() => setRun(null)}>Compose another</Button>} />
           <FormationResult run={run} />
         </Panel>
       )}

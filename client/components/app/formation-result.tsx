@@ -29,22 +29,28 @@ export function FormationResult({ run }: { run: FormationRunDto }) {
   const reasons = Object.entries(run.rejections).sort((a, b) => b[1] - a[1]);
   return (
     <div className="flex flex-col gap-4 animate-rise">
-      <p className="text-sm text-fog-300">
-        The formation engine considered <span className="num text-fog-50">{run.considered}</span> template × venue × time combinations; <span className="num text-fog-50">{run.feasible}</span>{" "}
-        satisfied every hard constraint, and <span className="num text-fog-50">{run.generated.length}</span> diverse candidates were evaluated on the formation topic.
+      <p className="text-fog-300">
+        We tried <span className="font-semibold text-fog-50">{run.considered}</span> mixes of time, place and people. <span className="font-semibold text-fog-50">{run.feasible}</span> worked for everyone
+        {run.generated.length > 0 ? (
+          <>
+            , and here {run.generated.length === 1 ? "is the best one" : <>are the best <span className="font-semibold text-fog-50">{run.generated.length}</span></>}, each with its chance of coming together.
+          </>
+        ) : (
+          "."
+        )}
       </p>
       {run.generated.length > 0 ? (
-        <div className="grid gap-3 xl:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {run.generated.map((g) => (
             <GuildCard key={g.id} guild={g} />
           ))}
         </div>
       ) : (
-        <EmptyState title="No feasible guild right now" description="Try a wider window, a larger radius, or another mode. Every rejected combination is listed below." />
+        <EmptyState title="Nothing fits right now" description="Try a wider time window, a bigger radius, or another kind of plan. The reasons are below." />
       )}
       {reasons.length > 0 && (
         <details className="panel-muted p-4">
-          <summary className="cursor-pointer text-sm text-fog-200">Why other combinations were rejected</summary>
+          <summary className="cursor-pointer text-sm text-fog-200">Why nothing else fit</summary>
           <ul className="mt-3 grid gap-1.5 text-xs text-fog-300 sm:grid-cols-2">
             {reasons.map(([key, count]) => (
               <li key={key} className="flex justify-between gap-3 rounded-lg bg-ink-850 px-3 py-1.5">
