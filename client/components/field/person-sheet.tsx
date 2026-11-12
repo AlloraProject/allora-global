@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { MessageCircle, X } from "lucide-react";
+import { MessageCircle, UserRound, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { Portrait } from "@/components/field/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -83,7 +83,12 @@ export function PersonSheet({
             {person.skill}
             {person.badges.length > 0 ? ` · ${person.badges.join(", ")}` : ""}
           </p>
-          {person.self && <ButtonLink href="/app/settings" size="sm" variant="secondary">Update your location</ButtonLink>}
+          {person.handle && (
+            <ButtonLink href={`/app/u/${person.handle}`} size="sm" variant={person.messageable ? "ghost" : "secondary"} icon={<UserRound className="size-4" />}>
+              {person.self ? "Your profile" : "View profile"}
+            </ButtonLink>
+          )}
+          {person.self && <ButtonLink href="/app/settings?tab=location" size="sm" variant="secondary">Update your location</ButtonLink>}
           {person.messageable && (
             <>
               <Button size="sm" variant="secondary" icon={<MessageCircle className="size-4" />} loading={chat.isPending} onClick={() => chat.mutate(person.handle)}>
@@ -106,7 +111,9 @@ export function PersonSheet({
             </>
           )}
           {!person.self && !person.messageable && (
-            <p className="text-[11px] text-fog-500">This is a published field profile. There is no account here to message yet.</p>
+            <p className="text-[11px] text-fog-500">
+              {person.id.startsWith("field-") ? "Showcase member: their profile, groups and plans are open to browse, but they don't take messages." : "They aren't taking messages right now."}
+            </p>
           )}
           <FormError message={chat.error ? errorMessage(chat.error) : event.error ? errorMessage(event.error) : null} />
           {people.length > 1 && (

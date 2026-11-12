@@ -17,15 +17,19 @@ type When = "upcoming" | "week" | "past";
 type Sort = "soon" | "likely" | "close" | "new";
 type Mine = "all" | "going" | "hosting" | "calls";
 
+function pick<T extends string, F>(value: string | null, allowed: readonly T[], fallback: F): T | F {
+  return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
 function Meetups() {
   const me = useMe();
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
-  const [when, setWhen] = useState<When>("upcoming");
-  const [sort, setSort] = useState<Sort>("soon");
-  const [mode, setMode] = useState<GuildMode | null>((params.get("mode") as GuildMode | null) ?? null);
-  const [mine, setMine] = useState<Mine>("all");
+  const [when, setWhen] = useState<When>(pick<When, When>(params.get("when"), ["upcoming", "week", "past"], "upcoming"));
+  const [sort, setSort] = useState<Sort>(pick<Sort, Sort>(params.get("sort"), ["soon", "likely", "close", "new"], "soon"));
+  const [mode, setMode] = useState<GuildMode | null>(pick(params.get("mode"), GUILD_MODES, null));
+  const [mine, setMine] = useState<Mine>(pick<Mine, Mine>(params.get("mine"), ["all", "going", "hosting", "calls"], "all"));
   const [page, setPage] = useState(1);
   const query: MeetupParams = { q: q || undefined, when, sort: when === "past" ? undefined : sort, mode: mode ?? undefined, mine: mine === "all" ? undefined : mine, page, limit: 18 };
   const meetups = useMeetups(query, { refetchInterval: 20_000 });

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { INTERESTS, SCENES } from "@allora-global/shared/social";
 import { useMe } from "@/lib/queries";
 import { usePeople, useSuggestedPeople } from "@/lib/social";
@@ -13,9 +14,18 @@ import { EmptyArt, PageHero, SearchInput, SectionTitle, Segmented } from "@/comp
 type Sort = "active" | "level" | "foresight" | "new";
 
 export default function PeoplePage() {
+  return (
+    <Suspense fallback={<SkeletonList rows={3} />}>
+      <People />
+    </Suspense>
+  );
+}
+
+function People() {
   const me = useMe();
-  const [q, setQ] = useState("");
-  const [interest, setInterest] = useState<string | null>(null);
+  const params = useSearchParams();
+  const [q, setQ] = useState(params.get("q") ?? "");
+  const [interest, setInterest] = useState<string | null>(params.get("interest"));
   const [sort, setSort] = useState<Sort>("active");
   const [page, setPage] = useState(1);
   const people = usePeople({ q: q || undefined, interest: interest ?? undefined, sort, page });
