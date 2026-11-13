@@ -7,10 +7,13 @@ import { Suspense, useState } from "react";
 import type { FormationRunDto } from "@allora-global/shared/contracts";
 import { api, errorMessage, newIdempotencyKey } from "@/lib/api";
 import { keys, useIntents, useMe } from "@/lib/queries";
-import { amount, when } from "@/lib/format";
+import { COVERS, coverFor, SCENES } from "@allora-global/shared/social";
+import { amount, titleCase, when } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge, ModeBadge } from "@/components/ui/badges";
-import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/feedback";
+import { ErrorState, SkeletonList } from "@/components/ui/feedback";
+import { EmptyArt } from "@/components/social/layout";
+import { MatchingSetup } from "@/components/app/matching-setup";
 import { PageHeader, Panel, PanelHeader } from "@/components/ui/panel";
 import { useToast } from "@/components/ui/toast";
 import { IntentComposer } from "@/components/app/intent-composer";
@@ -32,13 +35,13 @@ function IntentsView() {
       setLastRun({ intentId, run });
       await queryClient.invalidateQueries({ queryKey: keys.intents });
     },
-    onError: (e) => toast.push({ tone: "error", title: "Could not search for guilds", description: errorMessage(e) }),
+    onError: (e) => toast.push({ tone: "error", title: "Could not look for matches", description: errorMessage(e) }),
   });
   const withdraw = useMutation({
     mutationFn: (intentId: string) => api(`/api/intents/${intentId}/withdraw`, { method: "POST" }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: keys.intents });
-      toast.push({ tone: "success", title: "Intent withdrawn", description: "Pending invitations generated from it were withdrawn too." });
+      toast.push({ tone: "success", title: "Ask withdrawn", description: "Any invites that came from it were withdrawn too." });
     },
     onError: (e) => toast.push({ tone: "error", title: "Could not withdraw", description: errorMessage(e) }),
   });
@@ -46,20 +49,23 @@ function IntentsView() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Participant plane"
-        title="Intents"
-        description="An intent is a private, expiring signal of what you can offer and when. Only structured features reach the formation engine."
+        image={SCENES.outdoors}
+        eyebrow="AI matching"
+        title={<>Ask for a <span className="text-gradient">match</span></>}
+        description="Tell the network what you're up for and when. It looks for a small group that fits, forecasts whether it'll come together, and invites you. Your ask stays private and expires on its own."
         actions={
-          !composing && (
-            <Button onClick={() => setComposing(true)} icon={<Plus className="size-4" />}>
-              New intent
+          !composing &&
+          me.data?.matchingReady && (
+            <Button size="lg" onClick={() => setComposing(true)} icon={<Plus className="size-5" />}>
+              New ask
             </Button>
           )
         }
       />
-      {composing && me.data && (
+      {me.data && !me.data.matchingReady && <MatchingSetup />}
+      {composing && me.data?.matchingReady && (
         <Panel>
-          <PanelHeader title="New intent" description="Draft it from a sentence, or fill the form directly." />
+          <PanelHeader title="What are you up for?" description="Write it in a sentence and we'll fill in the form, or set it up yourself." />
           <IntentComposer
             me={me.data}
             onDone={() => {
@@ -72,47 +78,51 @@ function IntentsView() {
 
       {lastRun && (
         <Panel>
-          <PanelHeader title="Formation run" actions={<Button variant="ghost" size="sm" onClick={() => setLastRun(null)}>Dismiss</Button>} />
+          <PanelHeader title="Here's what we found" actions={<Button variant="ghost" size="sm" onClick={() => setLastRun(null)}>Dismiss</Button>} />
           <FormationResult run={lastRun.run} />
         </Panel>
       )}
 
       <section aria-labelledby="my-intents">
-        <h2 id="my-intents" className="mb-3 text-lg font-semibold text-fog-50">
-          Your intents
+        <h2 id="my-intents" className="mb-4 font-display text-2xl font-semibold text-fog-50">
+          Your asks
         </h2>
         {intents.isLoading && <SkeletonList rows={3} />}
         {intents.error && <ErrorState error={intents.error} onRetry={() => intents.refetch()} />}
         {intents.data && intents.data.length === 0 && (
-          <EmptyState icon={<Compass className="size-6" />} title="No intents yet" description="Post one to let the formation engine look for viable guilds around you." />
+          <EmptyArt
+            art="globe"
+            title="No asks yet"
+            description="Post one and the network starts looking for a small group around you."
+            action={me.data?.matchingReady ? <Button onClick={() => setComposing(true)} icon={<Compass className="size-4" />}>New ask</Button> : undefined}
+          />
         )}
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-4 lg:grid-cols-2">
           {intents.data?.map((intent) => (
-            <li key={intent.id} className="panel flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-              <div className="min-w-0">
-                <div className="mb-1 flex flex-wrap items-center gap-2">
+            <li key={intent.id} className="card flex gap-4 p-4">
+              <img src={COVERS[coverFor([], intent.mode)]} alt="" className="size-20 shrink-0 rounded-[16px] object-cover" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <ModeBadge mode={intent.mode} />
-                  <Badge tone={intent.status === "active" ? "ok" : "neutral"}>{intent.status}</Badge>
-                  <span className="text-xs text-fog-400">offering {intent.rolesOffered.join(", ")}</span>
+                  <Badge tone={intent.status === "active" ? "ok" : "neutral"}>{intent.status === "active" ? "Looking" : titleCase(intent.status)}</Badge>
                 </div>
-                <p className="text-sm text-fog-200">
-                  {when(intent.windowStart)} → {when(intent.windowEnd)} · {intent.zoneName} · {intent.radiusKm} km
-                  {intent.budget ? ` · budget ${amount(intent.budget.amount, intent.budget.asset, 2)}` : ""}
+                <p className="font-semibold text-fog-50">Up for: {intent.rolesOffered.map(titleCase).join(", ")}</p>
+                <p className="text-sm text-fog-300">
+                  {when(intent.windowStart)} to {when(intent.windowEnd)} · around {intent.zoneName}, up to {intent.radiusKm} km
+                  {intent.budget ? ` · up to ${amount(intent.budget.amount, intent.budget.asset, 2)}` : ""}
                 </p>
-                <p className="mt-0.5 text-xs text-fog-500">
-                  {intent.candidateCount} candidate(s) generated · parsed: {intent.parsedBy.replace("_", " ")}
-                </p>
+                <p className="text-xs text-fog-500">{intent.candidateCount === 0 ? "No groups found yet" : `${intent.candidateCount} possible ${intent.candidateCount === 1 ? "group" : "groups"} found`}</p>
+                {intent.status === "active" && (
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => form.mutate(intent.id)} loading={form.isPending && form.variables === intent.id} icon={<Search className="size-3.5" />}>
+                      Find matches now
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => withdraw.mutate(intent.id)} loading={withdraw.isPending && withdraw.variables === intent.id} icon={<XCircle className="size-3.5" />}>
+                      Withdraw
+                    </Button>
+                  </div>
+                )}
               </div>
-              {intent.status === "active" && (
-                <div className="flex shrink-0 gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => form.mutate(intent.id)} loading={form.isPending && form.variables === intent.id} icon={<Search className="size-3.5" />}>
-                    Find guilds
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => withdraw.mutate(intent.id)} loading={withdraw.isPending && withdraw.variables === intent.id} icon={<XCircle className="size-3.5" />}>
-                    Withdraw
-                  </Button>
-                </div>
-              )}
             </li>
           ))}
         </ul>

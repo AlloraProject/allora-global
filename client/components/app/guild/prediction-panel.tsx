@@ -7,29 +7,51 @@ import { Badge, LiveTag, SimulatedTag } from "@/components/ui/badges";
 import { HashText, KeyValue, ProbabilityMeter } from "@/components/ui/data";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { fixed, pct } from "@/lib/format";
+import { ChanceGauge } from "@/components/social/meters";
 
 export function PredictionPanel({ guild, threshold }: { guild: GuildDetailDto; threshold?: number }) {
   const inf = guild.inference;
   if (!inf) {
     return (
       <Panel>
-        <PanelHeader eyebrow="Intelligence plane" title="Formation prediction" />
-        <p className="text-sm text-fog-400">This candidate is waiting for its inference.</p>
+        <PanelHeader title="Will it come together?" />
+        <p className="text-sm text-fog-400">The network is still working out the odds for this group.</p>
       </Panel>
     );
   }
   const maxInf = Math.max(1e-9, ...inf.inferers.map((i) => i.weight));
   const maxFc = Math.max(1e-9, ...inf.forecasters.map((f) => f.weight));
+  const value = inf.value ?? 0;
   return (
     <Panel>
       <PanelHeader
-        eyebrow="Intelligence plane"
-        title="Formation prediction"
-        description="Probability that every mandatory role reaches its minimum commitments before the deadline."
-        actions={inf.isSimulated ? <SimulatedTag label="Simulated topic runtime" /> : <LiveTag label={inf.network} />}
+        title="Will it come together?"
+        description="The chance that everyone needed says yes before the timer runs out, forecast by several models weighted by their track record."
+        actions={inf.isSimulated ? <SimulatedTag label="Simulated forecasts" /> : <LiveTag label={inf.network} />}
       />
       <div className="grid gap-5 md:grid-cols-[1fr_1.1fr]">
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col items-center gap-3">
+          <ChanceGauge value={value} size={240} label="chance it comes together" />
+          <p className="text-center text-sm text-fog-300">
+            {value >= 0.7 ? "A strong bet. Say yes and it very likely happens." : value >= 0.45 ? "Could go either way. Your yes makes a real difference." : "A long shot for now. It needs a few quick yeses."}
+          </p>
+          {threshold !== undefined && <p className="text-xs text-fog-500">Groups are only offered when the chance is at least {pct(threshold)}.</p>}
+        </div>
+        <div className="panel-muted relative aspect-square overflow-hidden p-0 md:aspect-auto md:min-h-72">
+          <Synthesis
+            inferers={inf.inferers.map((i) => ({ key: i.key, label: i.name, value: i.value, influence: i.weight / maxInf }))}
+            forecasters={inf.forecasters.map((f) => ({ key: f.key, label: f.name, value: f.value, influence: f.weight / maxFc }))}
+            combined={value}
+            links={Object.fromEntries(inf.forecasters.map((f) => [f.key, f.infererWeights]))}
+            format={(v) => pct(v, 0)}
+          />
+          <p className="pointer-events-none absolute bottom-2 left-3 right-3 text-[10px] text-fog-500">Each sphere is a model. Bigger means it has called past groups better, so it has more say.</p>
+        </div>
+      </div>
+
+      <details className="mt-5 rounded-[12px] border border-ink-750 p-4">
+        <summary className="cursor-pointer text-sm text-fog-200">For the curious: the models and their numbers</summary>
+        <div className="mt-4">
           <ProbabilityMeter
             value={inf.value}
             low={inf.confidenceInterval.find((c) => c.percentile === 2.28)?.value}
@@ -38,38 +60,20 @@ export function PredictionPanel({ guild, threshold }: { guild: GuildDetailDto; t
           />
           <KeyValue
             items={[
-              ["Naive network (no forecasters)", <span key="n" className="num">{pct(inf.naiveValue, 1)}</span>],
-              ["Equal-weight ensemble", <span key="e" className="num">{pct(inf.equalValue, 1)}</span>],
-              ["Context-aware pool (paper Eq. 5.8)", <span key="c" className="num">{pct(inf.contextPoolValue, 1)}</span>],
+              ["Without forecasters", <span key="n" className="num">{pct(inf.naiveValue, 1)}</span>],
+              ["Equal weights", <span key="e" className="num">{pct(inf.equalValue, 1)}</span>],
+              ["Context-aware pool", <span key="c" className="num">{pct(inf.contextPoolValue, 1)}</span>],
               ["Effective contributors", <span key="ef" className="num">{fixed(Number(inf.diagnostics.effectiveContributors), 2)}</span>],
               ["Epoch", <span key="ep" className="num">{inf.epoch}</span>],
             ]}
           />
-          <div className="flex items-center gap-2 text-xs">
+          <div className="mt-3 flex items-center gap-2 text-xs">
             {inf.signatureValid ? <ShieldCheck className="size-4 text-ok" /> : <ShieldX className="size-4 text-warn" />}
             <span className="text-fog-300">
-              {inf.signatureValid === true
-                ? "Record hash and Ed25519 runtime signature verified"
-                : inf.signatureValid === null
-                  ? "Network record (no runtime signature)"
-                  : "Signature could not be verified"}
+              {inf.signatureValid === true ? "Record hash and Ed25519 runtime signature verified" : inf.signatureValid === null ? "Network record (no runtime signature)" : "Signature could not be verified"}
             </span>
           </div>
         </div>
-        <div className="panel-muted relative aspect-square overflow-hidden p-0 md:aspect-auto md:min-h-72">
-          <Synthesis
-            inferers={inf.inferers.map((i) => ({ key: i.key, label: i.name, value: i.value, influence: i.weight / maxInf }))}
-            forecasters={inf.forecasters.map((f) => ({ key: f.key, label: f.name, value: f.value, influence: f.weight / maxFc }))}
-            combined={inf.value ?? 0}
-            links={Object.fromEntries(inf.forecasters.map((f) => [f.key, f.infererWeights]))}
-            format={(v) => pct(v, 0)}
-          />
-          <p className="pointer-events-none absolute bottom-2 left-3 right-3 text-[10px] text-fog-500">Inner ring: inferers (size = weight, height = disagreement). Outer: forecasters.</p>
-        </div>
-      </div>
-
-      <details className="mt-5 rounded-[12px] border border-ink-750 p-4">
-        <summary className="cursor-pointer text-sm text-fog-200">Workers, forecasters and the permitted context</summary>
         <div className="mt-4 grid gap-5 lg:grid-cols-2">
           <table className="w-full text-xs">
             <caption className="mb-2 text-left text-fog-400">Inference workers (Allora Eq. 9–11 weights)</caption>

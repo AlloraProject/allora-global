@@ -150,15 +150,15 @@
 
 @layer components {
   .panel {
-    background: color-mix(in oklab, var(--color-ink-850) 88%, transparent);
-    border: 1px solid var(--color-ink-700);
-    border-radius: var(--radius-panel);
-    backdrop-filter: blur(6px);
+    border-radius: 20px;
+    border: 1px solid color-mix(in oklab, var(--color-ink-600) 70%, transparent);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink-800) 92%, transparent), color-mix(in oklab, var(--color-ink-850) 96%, transparent));
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -28px rgb(0 0 0 / 0.7);
   }
   .panel-muted {
     background: color-mix(in oklab, var(--color-ink-900) 80%, transparent);
     border: 1px solid var(--color-ink-750);
-    border-radius: var(--radius-panel);
+    border-radius: 20px;
   }
   .eyebrow {
     font-family: var(--font-mono);

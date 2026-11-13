@@ -55,14 +55,14 @@ const statusTone: Record<CandidateStatus, Tone> = {
   completed: "signal",
 };
 const statusLabel: Record<CandidateStatus, string> = {
-  evaluating: "Evaluating",
-  held: "Held by policy",
-  rejected: "Ineligible",
-  open: "Collecting commitments",
-  formed: "Formed",
-  failed: "Did not form",
+  evaluating: "Checking the odds",
+  held: "On hold",
+  rejected: "Doesn't fit",
+  open: "Filling up",
+  formed: "It's on",
+  failed: "Didn't fill",
   cancelled: "Cancelled",
-  completed: "Completed",
+  completed: "Done",
 };
 
 export function StatusBadge({ status }: { status: CandidateStatus }) {
