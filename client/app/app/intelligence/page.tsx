@@ -1,12 +1,14 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FlaskConical } from "lucide-react";
+import { CheckCircle2, ChevronDown, FlaskConical, Layers, Scale, Target } from "lucide-react";
 import { useState } from "react";
 import type { SimulationLabResultDto } from "@allora-global/shared/contracts";
+import { FORECAST_WORKERS, SCENES } from "@allora-global/shared/social";
 import { api, errorMessage } from "@/lib/api";
 import { fixed, pct } from "@/lib/format";
 import { useConfig, useTopic } from "@/lib/queries";
+import { usePublicStats } from "@/lib/social";
 import { BarList, ReliabilityChart } from "@/components/charts";
 import { Badge, LiveTag, SimulatedTag } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,74 @@ import { Tabs } from "@/components/ui/tabs";
 
 type Scope = "all" | "participant" | "simulated";
 
+const STEPS = [
+  { icon: Layers, title: "Several models look at every plan", text: `${FORECAST_WORKERS.map((worker) => worker.label).join(", ")}. Each gives its own chance.` },
+  { icon: Scale, title: "Track record sets the weights", text: "Models that called past plans well get more say. Ones that missed get less. Nobody hand-tunes it." },
+  { icon: CheckCircle2, title: "Reality keeps score", text: "When RSVPs close, every forecast and every member's call is scored against what actually happened." },
+  { icon: Target, title: "You can beat it", text: "If you know something the models don't, your calls earn Foresight and a spot on the leaderboard." },
+];
+
 export default function IntelligencePage() {
+  const stats = usePublicStats();
+  const s = stats.data;
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        image={SCENES.city}
+        eyebrow="Built on Allora"
+        title={<>How the <span className="text-gradient">odds</span> are made</>}
+        description="Every plan's chance of happening comes from several small models, weighted by how well each has called real plans before. It's the idea at the heart of the Allora Network: trust is earned by being right."
+      />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {STEPS.map((step, index) => (
+          <div key={step.title} className="card flex flex-col gap-3 p-5">
+            <span className="grid size-11 place-items-center rounded-[14px] bg-gradient-to-br from-sky-500/30 to-signal-400/20 text-signal-200">
+              <step.icon className="size-5" />
+            </span>
+            <p className="font-display text-lg font-semibold text-fog-50">
+              {index + 1}. {step.title}
+            </p>
+            <p className="text-sm leading-relaxed text-fog-300">{step.text}</p>
+          </div>
+        ))}
+      </div>
+      <section className="card grid gap-6 p-6 md:grid-cols-4">
+        <div className="md:col-span-1">
+          <p className="font-display text-xl font-semibold text-fog-50">On the platform so far</p>
+          <p className="mt-1 text-sm text-fog-400">Live numbers, updated as plans settle.</p>
+        </div>
+        <Stat label="Plans that happened" value={s ? s.happenedMeetups : "…"} />
+        <Stat label="Calls made" value={s ? s.callsMade : "…"} />
+        <Stat label="Plans that reached their minimum" value={s?.happenedRate != null ? pct(s.happenedRate) : "–"} tone="signal" />
+      </section>
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="card p-6">
+          <p className="font-display text-xl font-semibold text-fog-50">Why a chance, not a promise</p>
+          <p className="mt-2 text-fog-300">
+            Plans fall through because people wait to see who else is coming. Showing a live, honest chance breaks that loop: you can see a plan is one person away and be that person, or skip the ones that won&apos;t fill.
+          </p>
+        </div>
+        <div className="card p-6">
+          <p className="font-display text-xl font-semibold text-fog-50">AI matching works the same way</p>
+          <p className="mt-2 text-fog-300">
+            When you ask for a match, the network composes small groups from people whose asks fit, then a forecasting topic in the Allora style estimates which groups will actually come together. Only good bets become invites.
+          </p>
+        </div>
+      </section>
+      <details className="group card p-6">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-display text-lg font-semibold text-fog-100">
+          For the curious: the matching topic&apos;s numbers
+          <ChevronDown className="size-5 text-fog-400 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="mt-6">
+          <TopicDetails />
+        </div>
+      </details>
+    </div>
+  );
+}
+
+function TopicDetails() {
   const [scope, setScope] = useState<Scope>("all");
   const topic = useTopic(scope);
   const config = useConfig();
@@ -36,12 +105,13 @@ export default function IntelligencePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        eyebrow="Intelligence plane"
-        title={t.name}
-        description={t.target}
-        actions={t.provider.kind === "simulated" ? <SimulatedTag label="Simulated topic runtime" /> : <LiveTag label={`Allora topic ${t.provider.alloraTopicId}`} />}
-      />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold text-fog-50">{t.name}</p>
+          <p className="text-sm text-fog-400">{t.target}</p>
+        </div>
+        {t.provider.kind === "simulated" ? <SimulatedTag label="Simulated topic runtime" /> : <LiveTag label={`Allora topic ${t.provider.alloraTopicId}`} />}
+      </div>
 
       <div className="grid gap-5 xl:grid-cols-[1fr_1.2fr]">
         <Panel>
