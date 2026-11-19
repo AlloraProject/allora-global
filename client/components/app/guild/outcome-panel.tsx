@@ -20,8 +20,8 @@ export function OutcomePanel({ guild }: { guild: GuildDetailDto }) {
   return (
     <Panel>
       <PanelHeader
-        eyebrow="Outcome and feedback"
-        title={o.value === 1 ? "Formed: quorum reached (F = 1)" : "Did not form (F = 0)"}
+        eyebrow="How it turned out"
+        title={o.value === 1 ? "It came together" : "It didn't fill"}
         description={o.evidence.rule}
         actions={
           <div className="flex gap-1.5">
@@ -54,8 +54,9 @@ export function OutcomePanel({ guild }: { guild: GuildDetailDto }) {
           </span>
         </div>
         {losses ? (
-          <div>
-            <p className="eyebrow mb-2">Reputer step: Brier losses for this outcome</p>
+          <details>
+            <summary className="cursor-pointer text-sm text-fog-200">For the curious: how each forecast scored</summary>
+            <p className="eyebrow mb-2 mt-3">Brier loss for this outcome (lower is better)</p>
             <ul className="flex flex-col gap-1.5 text-xs">
               {rows.map(([label, v]) => (
                 <li key={label} className="flex items-center gap-3">
@@ -68,9 +69,9 @@ export function OutcomePanel({ guild }: { guild: GuildDetailDto }) {
               ))}
             </ul>
             <p className="mt-3 text-[11px] leading-relaxed text-fog-500">
-              Worker regrets were updated from these losses (Allora Eq. 15); the next prediction uses them. One outcome is noise; the Intelligence page aggregates them.
+              Each model&apos;s weight for the next forecast moves with these scores. One outcome is noise; “How it predicts” adds them all up.
             </p>
-          </div>
+          </details>
         ) : (
           <p className="text-xs text-fog-400">Scores appear once the outcome is final.</p>
         )}
