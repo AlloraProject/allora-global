@@ -170,7 +170,9 @@ function Explore() {
   const [q, setQ] = useState(params.get("q") ?? "");
   const [interest, setInterest] = useState<string | null>(params.get("interest"));
   const [category, setCategory] = useState<string>(INTEREST_CATEGORIES[0]!.slug);
-  useEffect(() => setQ(params.get("q") ?? ""), [params]);
+  useEffect(() => {
+    setQ(params.get("q") ?? "");
+  }, [params]);
   const searching = q.trim().length >= 2;
   return (
     <div>
