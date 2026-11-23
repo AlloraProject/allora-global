@@ -1,63 +1,75 @@
 @import "tailwindcss";
 
 /*
- * Allora Global design tokens.
- * ink: night background · fog: text · ember: people, guilds, commitments
- * signal: model intelligence and predictions · pulse: wallet and on-chain operations
+ * Allora Global design tokens, in the Allora Network's visual language: a warm, dark "earth"
+ * ground, cream type and a single orange accent.
+ * ink: surfaces, darkest to lightest · fog: type, strongest to faintest
+ * ember and signal: the orange accent (highlights, active states) · pulse: gold (calls, wallet)
+ * sky: sand neutrals · ok / warn / bad: status only
  */
 @theme {
-  --color-ink-950: #05070d;
-  --color-ink-900: #090d17;
-  --color-ink-850: #0d1220;
-  --color-ink-800: #121a2b;
-  --color-ink-750: #172036;
-  --color-ink-700: #1d2740;
-  --color-ink-600: #29355a;
-  --color-ink-500: #3a4870;
+  --color-abyss: #130f0b;
+  --color-cream: #f5ece2;
+  --color-accent: #ff6200;
+  --color-accent-soft: #ff8827;
+  --color-line: rgb(242 229 215 / 0.1);
+  --color-line-strong: rgb(242 229 215 / 0.2);
 
-  --color-fog-50: #f5f7fc;
-  --color-fog-100: #e9edf7;
-  --color-fog-200: #cfd6e8;
-  --color-fog-300: #a7b1cb;
-  --color-fog-400: #7c87a6;
-  --color-fog-500: #5b6686;
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  --color-ember-200: #ffe1b3;
-  --color-ember-300: #ffd08a;
-  --color-ember-400: #ffbd61;
-  --color-ember-500: #ffa53a;
-  --color-ember-600: #e3861b;
+  --color-ink-950: #1b1611;
+  --color-ink-900: #1f1a14;
+  --color-ink-850: #231e18;
+  --color-ink-800: #2b251e;
+  --color-ink-750: #332c24;
+  --color-ink-700: #3c342b;
+  --color-ink-600: #4b4237;
+  --color-ink-500: #594e41;
 
-  --color-signal-200: #c9fff2;
-  --color-signal-300: #a2f9e5;
-  --color-signal-400: #6ff0d3;
-  --color-signal-500: #33d6b2;
-  --color-signal-600: #1fa88a;
+  --color-fog-50: #f5ece2;
+  --color-fog-100: #f2e5d7;
+  --color-fog-200: #d9c2a8;
+  --color-fog-300: #b39e85;
+  --color-fog-400: #95836d;
+  --color-fog-500: #7a6b5a;
 
-  --color-pulse-300: #c6beff;
-  --color-pulse-400: #a092ff;
-  --color-pulse-500: #7d6af2;
+  --color-ember-200: #ffd2b0;
+  --color-ember-300: #ff9d5c;
+  --color-ember-400: #ff8827;
+  --color-ember-500: #ff6200;
+  --color-ember-600: #d95300;
 
-  --color-ok: #4ade80;
-  --color-warn: #fbbf24;
-  --color-bad: #f87171;
-  --color-info: #60a5fa;
+  --color-signal-200: #ffd2b0;
+  --color-signal-300: #ff9d5c;
+  --color-signal-400: #ff7a1f;
+  --color-signal-500: #ff6200;
+  --color-signal-600: #d95300;
 
-  --color-mode-work: #5ea9ff;
-  --color-mode-play: #a5e43a;
-  --color-mode-learn: #f4c454;
-  --color-mode-social: #ff7d93;
-  --color-mode-build: #b897ff;
+  --color-pulse-300: #f3dcae;
+  --color-pulse-400: #e8c477;
+  --color-pulse-500: #d4a54a;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display-face), var(--font-inter), ui-sans-serif, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
+  --color-ok: #86d993;
+  --color-warn: #f2b84b;
+  --color-bad: #f25f6b;
+  --color-info: #9fb4cc;
+
+  --color-mode-work: #8fa9c9;
+  --color-mode-play: #ff8a3d;
+  --color-mode-learn: #e3c06a;
+  --color-mode-social: #e88d96;
+  --color-mode-build: #a99ad6;
+
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Allora sets titles in Helvetica Neue. Where it is not installed, Inter Tight stands in before Arial. */
+  --font-display: "Helvetica Neue", var(--font-display-face), Helvetica, Arial, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   --radius-panel: 18px;
 
-  --color-sky-300: #9cc8ff;
-  --color-sky-400: #6aa8ff;
-  --color-sky-500: #3d86ff;
+  --color-sky-300: #eeddcb;
+  --color-sky-400: #d9c2a8;
+  --color-sky-500: #bfa990;
 
   --animate-rise: rise 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-fade: fade 360ms ease-out both;
@@ -106,6 +118,7 @@
   }
   html {
     background: var(--color-ink-950);
+    scroll-behavior: smooth;
   }
   body {
     min-height: 100dvh;
@@ -113,31 +126,44 @@
     font-family: var(--font-sans);
     background: var(--color-ink-950);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
+  /* One warm light from above, as on allora.network, and a fine film grain over everything. */
   body::before {
     content: "";
     pointer-events: none;
     position: fixed;
-    inset: -12%;
+    inset: 0;
     z-index: -1;
     background:
-      radial-gradient(900px 520px at 12% 0%, rgb(255 165 58 / 0.09), transparent 62%),
-      radial-gradient(720px 480px at 92% 8%, rgb(51 214 178 / 0.08), transparent 58%),
-      radial-gradient(640px 420px at 70% 100%, rgb(125 106 242 / 0.07), transparent 55%);
-    animation: aurora 32s ease-in-out infinite alternate;
+      radial-gradient(1100px 620px at 50% -12%, rgb(255 98 0 / 0.07), transparent 62%),
+      radial-gradient(900px 700px at 100% 0%, rgb(149 131 109 / 0.07), transparent 60%);
+  }
+  body::after {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   h1,
   h2,
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
   ::selection {
-    background: rgb(255 189 97 / 0.35);
+    background: rgb(255 98 0 / 0.4);
+    color: var(--color-cream);
   }
   :focus-visible {
-    outline: 2px solid var(--color-signal-400);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -146,79 +172,105 @@
   textarea {
     color-scheme: dark;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-600) transparent;
+  }
+  input[type="range"] {
+    accent-color: var(--color-accent);
+  }
 }
 
 @layer components {
-  .panel {
+  /* Surfaces are flat, one step lighter than the ground, with a hairline cream border. */
+  .panel,
+  .card {
+    position: relative;
     border-radius: 20px;
-    border: 1px solid color-mix(in oklab, var(--color-ink-600) 70%, transparent);
-    background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink-800) 92%, transparent), color-mix(in oklab, var(--color-ink-850) 96%, transparent));
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -28px rgb(0 0 0 / 0.7);
+    border: 1px solid var(--color-line);
+    background: var(--color-ink-850);
+  }
+  .card {
+    overflow: hidden;
+    transition: transform 300ms var(--ease-out-soft), border-color 300ms ease, background-color 300ms ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-line-strong);
+    background: var(--color-ink-800);
   }
   .panel-muted {
-    background: color-mix(in oklab, var(--color-ink-900) 80%, transparent);
-    border: 1px solid var(--color-ink-750);
+    background: rgb(242 229 215 / 0.03);
+    border: 1px solid var(--color-line);
     border-radius: 20px;
   }
-  .eyebrow {
+  /* Small mono label. `.kicker` is the section label with Allora's leading slashes. */
+  .eyebrow,
+  .kicker {
     font-family: var(--font-mono);
     font-size: 0.7rem;
-    letter-spacing: 0.14em;
+    font-weight: 400;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--color-fog-400);
+  }
+  .kicker {
+    color: var(--color-accent);
+  }
+  .kicker::before {
+    content: "// ";
   }
   .num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
-  /* Every simulated value or record carries this pattern so it can never pass for live data. */
-  .sim-stripes {
-    background-image: repeating-linear-gradient(135deg, rgb(255 189 97 / 0.14) 0 6px, transparent 6px 12px);
-  }
   .field {
     width: 100%;
-    border-radius: 10px;
-    border: 1px solid var(--color-ink-600);
-    background: var(--color-ink-900);
-    padding: 0.55rem 0.75rem;
-    font-size: 0.9rem;
+    border-radius: 13px;
+    border: 1px solid var(--color-line);
+    background: rgb(242 229 215 / 0.04);
+    padding: 0.65rem 0.85rem;
+    font-size: 0.92rem;
     color: var(--color-fog-100);
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  }
+  .field::placeholder {
+    color: var(--color-fog-500);
   }
   .field:hover {
-    border-color: var(--color-ink-500);
+    border-color: var(--color-line-strong);
   }
   .field:focus {
     outline: none;
-    border-color: var(--color-signal-500);
-    box-shadow: 0 0 0 3px rgb(51 214 178 / 0.18);
+    border-color: var(--color-fog-300);
+    background: rgb(242 229 215 / 0.06);
+    box-shadow: 0 0 0 3px rgb(255 98 0 / 0.16);
   }
   .field[aria-invalid="true"] {
     border-color: var(--color-bad);
   }
+  select.field {
+    appearance: none;
+    padding-right: 2.2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2395836d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+  }
+  select.field option {
+    background: var(--color-ink-850);
+    color: var(--color-fog-100);
+  }
   .link {
-    color: var(--color-signal-300);
-    text-underline-offset: 3px;
+    color: var(--color-fog-50);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 4px;
   }
   .link:hover {
-    text-decoration: underline;
+    color: var(--color-accent-soft);
   }
   .social-card {
-    animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-  .card {
-    position: relative;
-    overflow: hidden;
-    border-radius: 20px;
-    border: 1px solid color-mix(in oklab, var(--color-ink-600) 70%, transparent);
-    background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink-800) 92%, transparent), color-mix(in oklab, var(--color-ink-850) 96%, transparent));
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -28px rgb(0 0 0 / 0.7);
-    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 220ms ease, box-shadow 220ms ease;
-  }
-  .card-hover:hover {
-    transform: translateY(-3px);
-    border-color: color-mix(in oklab, var(--color-ink-500) 80%, transparent);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 26px 50px -26px rgb(0 0 0 / 0.8);
+    animation: rise 520ms var(--ease-out-soft) both;
   }
   .cover {
     position: relative;
@@ -229,7 +281,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 900ms var(--ease-out-soft), filter 600ms ease;
   }
   .card-hover:hover .cover img {
     transform: scale(1.04);
@@ -238,28 +290,33 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgb(5 7 13 / 0) 35%, rgb(5 7 13 / 0.78) 100%);
+    background: linear-gradient(180deg, rgb(19 15 11 / 0) 30%, rgb(19 15 11 / 0.86) 100%);
     pointer-events: none;
   }
   .glass {
-    background: color-mix(in oklab, var(--color-ink-900) 62%, transparent);
-    backdrop-filter: blur(14px) saturate(140%);
-    border: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(27 22 17 / 0.62);
+    backdrop-filter: blur(16px) saturate(130%);
+    border: 1px solid var(--color-line);
   }
+  /* The one highlighted word in a headline, as on allora.network. */
   .text-gradient {
-    background: linear-gradient(100deg, #ffe1b3 0%, #ffbd61 35%, #6ff0d3 75%, #a092ff 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--color-accent);
   }
   .ring-gradient {
-    background: conic-gradient(from 200deg, #6ff0d3, #6aa8ff, #a092ff, #ffbd61, #6ff0d3);
+    background: conic-gradient(from 210deg, #ff6200, #ffb27a, #f5ece2, #bfa990, #ff6200);
   }
   .hero-glow {
     background:
-      radial-gradient(600px 300px at 20% 10%, rgb(111 240 211 / 0.18), transparent 60%),
-      radial-gradient(520px 320px at 85% 20%, rgb(160 146 255 / 0.18), transparent 60%),
-      radial-gradient(700px 360px at 50% 110%, rgb(255 189 97 / 0.12), transparent 60%);
+      radial-gradient(640px 320px at 18% 0%, rgb(255 98 0 / 0.14), transparent 62%),
+      radial-gradient(560px 360px at 88% 12%, rgb(191 169 144 / 0.1), transparent 60%);
+  }
+  .hairline {
+    height: 1px;
+    background: var(--color-line);
+  }
+  /* Photographs share one warm grade so they sit on the earth ground. */
+  .photo {
+    filter: saturate(0.92) contrast(1.03) sepia(0.06);
   }
   .scrollbar-none {
     scrollbar-width: none;
@@ -271,28 +328,28 @@
     animation: marquee 40s linear infinite;
   }
   .field-map .maplibregl-ctrl-group {
-    background: #121a2b;
-    border: 1px solid #29355a;
+    background: #231e18;
+    border: 1px solid #4b4237;
     box-shadow: none;
   }
   .field-map .maplibregl-ctrl-group button + button {
-    border-top-color: #29355a;
+    border-top-color: #4b4237;
   }
   .field-map .maplibregl-ctrl button .maplibregl-ctrl-icon {
     filter: invert(0.92);
   }
   .field-map .maplibregl-ctrl-attrib {
-    background: rgb(9 13 23 / 0.82);
-    color: #a7b1cb;
+    background: rgb(27 22 17 / 0.86);
+    color: #b39e85;
     font-size: 10px;
   }
   .field-map .maplibregl-ctrl-attrib a {
-    color: #a2f9e5;
+    color: #ff9d5c;
   }
   .field-map .maplibregl-ctrl-scale {
-    background: rgb(9 13 23 / 0.82);
-    border-color: #8aa0c8;
-    color: #e9edf7;
+    background: rgb(27 22 17 / 0.86);
+    border-color: #95836d;
+    color: #f2e5d7;
   }
   .field-pin {
     display: flex;
@@ -309,25 +366,25 @@
     width: 38px;
     height: 38px;
     border-radius: 999px;
-    border: 2px solid #f5f7fc;
+    border: 2px solid #f5ece2;
     object-fit: cover;
-    background: #121a2b;
-    box-shadow: 0 8px 18px rgb(5 7 13 / 0.5);
+    background: #231e18;
+    box-shadow: 0 8px 18px rgb(19 15 11 / 0.5);
   }
   .field-pin.is-selected .field-pin-avatar {
-    border-color: #ffbd61;
+    border-color: #ff6200;
   }
   .field-pin-stem {
     width: 2px;
     height: 10px;
-    background: #f5f7fc;
+    background: #f5ece2;
   }
   .field-pin-dot {
     width: 8px;
     height: 8px;
     border-radius: 999px;
-    background: #ffbd61;
-    box-shadow: 0 0 0 4px rgb(255 189 97 / 0.28);
+    background: #ff6200;
+    box-shadow: 0 0 0 4px rgb(255 98 0 / 0.28);
   }
   .field-pin-logo {
     width: 18px;
@@ -352,22 +409,22 @@
   .field-dest-label {
     margin-top: 2px;
     border-radius: 999px;
-    background: rgb(5 7 13 / 0.82);
+    background: rgb(19 15 11 / 0.86);
     padding: 1px 6px;
     font-size: 9px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #ffbd61;
+    color: #ff6200;
   }
   .field-cluster {
     display: flex;
     align-items: center;
     gap: 4px;
-    border: 1px solid #ffbd61;
+    border: 1px solid #ff6200;
     border-radius: 999px;
-    background: rgb(9 13 23 / 0.92);
+    background: rgb(27 22 17 / 0.92);
     padding: 3px 8px 3px 3px;
-    color: #f5f7fc;
+    color: #f5ece2;
     cursor: pointer;
     box-shadow: 0 8px 20px rgb(0 0 0 / 0.4);
   }
@@ -384,7 +441,7 @@
     height: 22px;
     margin-left: -6px;
     border-radius: 999px;
-    border: 1px solid #f5f7fc;
+    border: 1px solid #f5ece2;
     object-fit: cover;
   }
   .field-cluster-faces img:first-child {
@@ -413,7 +470,7 @@
     border: 0;
     background: transparent;
     padding: 0;
-    color: #f5f7fc;
+    color: #f5ece2;
     cursor: pointer;
   }
   .liq-marker-logo {
@@ -424,23 +481,23 @@
     width: 28px;
     height: 28px;
     border-radius: 999px;
-    border: 2px solid #f5f7fc;
+    border: 2px solid #f5ece2;
     object-fit: cover;
   }
   .liq-marker span,
   .liq-marker strong {
     border-radius: 999px;
-    background: rgb(5 7 13 / 0.82);
+    background: rgb(19 15 11 / 0.86);
     padding: 0 6px;
     font-size: 9px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
   .liq-you span {
-    color: #ffbd61;
+    color: #ff6200;
   }
   .liq-opening span {
-    color: #a2f9e5;
+    color: #ff9d5c;
   }
   .tv-open {
     animation: tv-fade 720ms ease both;
@@ -448,7 +505,7 @@
   .tv-wipe {
     height: 2px;
     transform-origin: left center;
-    background: linear-gradient(90deg, transparent, #f5f7fc 12%, #ffbd61 70%, transparent);
+    background: linear-gradient(90deg, transparent, #f5ece2 12%, #ff6200 70%, transparent);
     animation: tv-wipe 680ms cubic-bezier(0.16, 0.84, 0.32, 1) both;
   }
   .tv-lower {
@@ -459,8 +516,8 @@
     width: 7px;
     height: 7px;
     border-radius: 999px;
-    background: #f87171;
-    box-shadow: 0 0 0 0 rgb(248 113 113 / 0.7);
+    background: #ff6200;
+    box-shadow: 0 0 0 0 rgb(255 98 0 / 0.7);
     animation: tv-pip 1.4s ease-out infinite;
   }
   .tv-flash {
@@ -551,10 +608,10 @@
 
 @keyframes tv-pip {
   0% {
-    box-shadow: 0 0 0 0 rgb(248 113 113 / 0.65);
+    box-shadow: 0 0 0 0 rgb(255 98 0 / 0.65);
   }
   100% {
-    box-shadow: 0 0 0 8px rgb(248 113 113 / 0);
+    box-shadow: 0 0 0 8px rgb(255 98 0 / 0);
   }
 }
 
@@ -615,5 +672,17 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Display type follows Allora: medium weight, tight tracking, at every size. */
+@layer utilities {
+  .font-display {
+    letter-spacing: -0.025em;
+  }
+  .font-display.font-bold,
+  .font-display.font-semibold,
+  .font-display.font-extrabold {
+    font-weight: 500;
   }
 }
