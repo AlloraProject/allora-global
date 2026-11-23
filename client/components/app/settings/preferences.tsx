@@ -10,26 +10,19 @@ import { api, errorMessage } from "@/lib/api";
 import { keys } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { PlaceForm } from "@/components/app/place-form";
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-4 py-3">
-      <span>
-        <span className="block text-sm font-medium text-fog-100">{label}</span>
-        {hint && <span className="block text-xs text-fog-400">{hint}</span>}
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={clsx("relative h-6 w-11 shrink-0 rounded-full transition-colors", checked ? "bg-signal-400" : "bg-ink-600")}
-      >
-        <span className={clsx("absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform", checked ? "translate-x-5" : "translate-x-0.5")} />
+    <div className="flex items-center justify-between gap-6 py-4">
+      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onChange(!checked)} tabIndex={-1} aria-hidden="true">
+        <span className="block text-[15px] font-medium text-fog-50">{label}</span>
+        {hint && <span className="mt-0.5 block text-sm text-fog-400">{hint}</span>}
       </button>
-    </label>
+      <Switch checked={checked} onChange={onChange} label={label} />
+    </div>
   );
 }
 

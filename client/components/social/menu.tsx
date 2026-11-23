@@ -35,7 +35,7 @@ export function Popover({ trigger, children, align = "right", className, label }
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
-            className={clsx("glass absolute z-50 mt-2 rounded-[16px] p-1.5 shadow-2xl", align === "right" ? "right-0" : "left-0", className)}
+            className={clsx("absolute z-50 mt-2 rounded-[20px] border border-line-strong bg-ink-850 p-1.5 shadow-[0_30px_80px_-24px_rgb(0_0_0/0.9)]", align === "right" ? "right-0" : "left-0", className)}
           >
             {children(() => setOpen(false))}
           </motion.div>
