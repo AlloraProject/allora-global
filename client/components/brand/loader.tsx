@@ -1,49 +1,23 @@
 /**
- * Loading screen: hexagonal zones of the territory light up like a city at night, then the guild
- * mark assembles. CSS/SVG only, so it appears before any WebGL loads; static under reduced motion.
+ * Loading mark: the ring of the logo draws itself and the orange point pulses. CSS and SVG only,
+ * so it appears before any script or WebGL loads; it holds still under reduced motion.
  */
-const CELLS: Array<[number, number]> = [
-  [0, 0],
-  [1, -1],
-  [1, 0],
-  [0, 1],
-  [-1, 1],
-  [-1, 0],
-  [0, -1],
-  [2, -1],
-  [-2, 1],
-  [1, 1],
-  [-1, -1],
-  [2, -2],
-  [-2, 2],
-];
-
-function hexPoints(cx: number, cy: number, size: number) {
-  return Array.from({ length: 6 }, (_, i) => {
-    const a = (Math.PI / 3) * i + Math.PI / 6;
-    return `${(cx + size * Math.cos(a)).toFixed(2)},${(cy + size * Math.sin(a)).toFixed(2)}`;
-  }).join(" ");
-}
-
-export function BrandLoader({ label = "Assembling the capability graph" }: { label?: string }) {
-  const size = 9;
+export function BrandLoader({ label = "Loading" }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-5 py-16" role="status" aria-live="polite">
-      <svg viewBox="-60 -50 120 100" className="h-28 w-36" aria-hidden="true">
+    <div className="flex flex-col items-center justify-center gap-6 py-16" role="status" aria-live="polite">
+      <svg viewBox="0 0 48 48" className="size-14" fill="none" aria-hidden="true">
         <style>{`
-          .ag-cell { fill: #121a2b; stroke: #29355a; stroke-width: 0.8; animation: ag-glow 2.6s ease-in-out infinite; }
-          .ag-cell.warm { animation-name: ag-glow-warm; }
-          @keyframes ag-glow { 0%,100% { fill: #121a2b; } 45% { fill: rgba(111,240,211,0.55); } }
-          @keyframes ag-glow-warm { 0%,100% { fill: #121a2b; } 45% { fill: rgba(255,189,97,0.6); } }
-          @media (prefers-reduced-motion: reduce) { .ag-cell { animation: none; fill: rgba(111,240,211,0.25); } }
+          .ag-ring { stroke-dasharray: 104; stroke-dashoffset: 104; animation: ag-draw 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+          .ag-dot { transform-origin: 24px 24px; animation: ag-beat 1.8s ease-in-out infinite; }
+          @keyframes ag-draw { 0% { stroke-dashoffset: 104; } 55%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -104; } }
+          @keyframes ag-beat { 0%, 100% { transform: scale(0.7); opacity: 0.5; } 55% { transform: scale(1); opacity: 1; } }
+          @media (prefers-reduced-motion: reduce) { .ag-ring { animation: none; stroke-dashoffset: 0; } .ag-dot { animation: none; } }
         `}</style>
-        {CELLS.map(([q, r], i) => {
-          const x = size * Math.sqrt(3) * (q + r / 2);
-          const y = size * 1.5 * r;
-          return <polygon key={`${q},${r}`} className={i % 3 === 0 ? "ag-cell warm" : "ag-cell"} points={hexPoints(x, y, size - 0.8)} style={{ animationDelay: `${(i * 0.17).toFixed(2)}s` }} />;
-        })}
+        <path d="M35.4 11.4A17 17 0 1 0 41 24h-7.4" stroke="#3c342b" strokeWidth="6.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path className="ag-ring" d="M35.4 11.4A17 17 0 1 0 41 24h-7.4" stroke="#f5ece2" strokeWidth="6.2" strokeLinecap="round" strokeLinejoin="round" />
+        <circle className="ag-dot" cx="24" cy="24" r="4.3" fill="#ff6200" />
       </svg>
-      <p className="eyebrow">{label}…</p>
+      <p className="eyebrow">{label}</p>
     </div>
   );
 }
