@@ -6,17 +6,10 @@ import { useEffect, useState, type ReactNode } from "react";
 
 export function Stat({ label, value, hint, className, tone }: { label: string; value: ReactNode; hint?: ReactNode; className?: string; tone?: "signal" | "ember" | "pulse" }) {
   return (
-    <div className={clsx("flex flex-col gap-1", className)}>
-      <span className="eyebrow">{label}</span>
-      <span
-        className={clsx(
-          "num text-xl font-semibold",
-          tone === "signal" ? "text-signal-300" : tone === "ember" ? "text-ember-300" : tone === "pulse" ? "text-pulse-300" : "text-fog-50",
-        )}
-      >
-        {value}
-      </span>
-      {hint && <span className="text-xs text-fog-400">{hint}</span>}
+    <div className={clsx("flex flex-col gap-1.5", className)}>
+      <span className={clsx("font-display text-3xl tabular-nums leading-none", tone === "signal" || tone === "ember" ? "text-accent" : tone === "pulse" ? "text-pulse-300" : "text-fog-50")}>{value}</span>
+      <span className="text-sm text-fog-400">{label}</span>
+      {hint && <span className="text-xs text-fog-500">{hint}</span>}
     </div>
   );
 }
