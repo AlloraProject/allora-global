@@ -8,7 +8,7 @@ const slotTone = { proposed: "neutral", invited: "ember", accepted: "ok", declin
 export function ParticipantsPanel({ guild }: { guild: GuildDetailDto }) {
   return (
     <Panel>
-      <PanelHeader eyebrow="Consent" title="Roles and commitments" description="Nobody is committed until they accept explicitly. Predictions never create consent." />
+      <PanelHeader title="Who's in" description="Nobody is in until they say yes themselves. A forecast never says yes for you." />
       <ul className="mb-4 flex flex-col gap-2">
         {guild.roles.map((r) => {
           const pctDone = Math.min(1, r.min === 0 ? 1 : r.committed / r.min);

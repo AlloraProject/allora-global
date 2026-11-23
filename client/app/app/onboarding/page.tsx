@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, CalendarPlus, Compass, PartyPopper, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { SCENES } from "@allora-global/shared/social";
+import { BANNERS, SCENES } from "@allora-global/shared/social";
 import { api, errorMessage } from "@/lib/api";
 import { keys, useMe } from "@/lib/queries";
 import { Wordmark } from "@/components/brand/logo";
@@ -25,7 +25,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState({ displayName: "", handle: "", headline: "", avatarKey: null as string | null, interests: [] as string[], ageConfirmed: false });
+  const [form, setForm] = useState({ displayName: "", handle: "", headline: "", avatarKey: null as string | null, bannerKey: null as string | null, interests: [] as string[], ageConfirmed: false });
   useEffect(() => {
     if (!me.data) return;
     const profile = me.data.profile;
@@ -37,12 +37,15 @@ export default function OnboardingPage() {
             handle: profile?.handle ?? me.data!.user.email.split("@")[0]!.toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 24),
             headline: profile?.headline ?? "",
             avatarKey: profile?.avatarKey ?? PORTRAIT_FILES[Math.floor(Math.random() * PORTRAIT_FILES.length)]!,
+            bannerKey: profile?.bannerKey ?? BANNERS[Math.floor(Math.random() * BANNERS.length)]!.key,
             interests: profile?.interests ?? [],
             ageConfirmed: profile?.ageConfirmed ?? false,
           },
     );
   }, [me.data]);
-  useEffect(() => window.scrollTo({ top: 0 }), [step]);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [step]);
 
   const save = useMutation({
     mutationFn: () => api("/api/me/identity", { method: "PUT", body: { ...form, ageConfirmed: true } }),

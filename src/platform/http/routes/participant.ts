@@ -20,7 +20,7 @@ import { clearPlace, getMe, getReputation, blockByHandle, listBlocks, savePlace,
 import { suggestPlaceLabel } from "../../../participant/place";
 import { removePhone, saveIdentity, saveMatching, saveNotifications, savePrivacy, startPhoneVerification, verifyPhone } from "../../../participant/identity";
 import { profiles } from "../../db/schema";
-import { awardXp, checkBadges } from "../../../application/social/progress";
+import { awardBadge, awardXp, checkBadges } from "../../../application/social/progress";
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { createIntent, listIntents, toIntentDto, withdrawIntent } from "../../../participant/intents";
 import { createChallenge, revokeWallet, verifyChallenge } from "../../../participant/wallets";
@@ -69,7 +69,13 @@ export async function participantRoutes(instance: FastifyInstance, { deps, guard
   );
 
   app.put("/api/me/place", { onRequest: guard.requireUser, schema: { body: savePlaceSchema } }, async (request) =>
-    savePlace(db, userId(request), request.body, now()),
+    db.transaction(async (tx) => {
+      const at = now();
+      const profile = await savePlace(tx, userId(request), request.body, at);
+      await awardXp(tx, userId(request), "placeShared", userId(request), at);
+      await awardBadge(tx, userId(request), "on-the-map", at);
+      return profile;
+    }),
   );
 
   app.delete("/api/me/place", { onRequest: guard.requireUser }, async (request) => clearPlace(db, userId(request), now()));

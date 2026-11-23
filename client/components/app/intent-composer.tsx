@@ -105,7 +105,7 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
       setRun(result);
       idempotency.current = newIdempotencyKey();
       await Promise.all([queryClient.invalidateQueries({ queryKey: keys.intents }), queryClient.invalidateQueries({ queryKey: ["guilds"] })]);
-      toast.push({ tone: "success", title: "Intent posted", description: `${result.generated.length} candidate guild(s) evaluated` });
+      toast.push({ tone: "success", title: "Ask posted", description: result.generated.length === 0 ? "Nothing fits yet. We'll keep looking." : `${result.generated.length} possible ${result.generated.length === 1 ? "group" : "groups"} found` });
     },
   });
 
@@ -118,7 +118,7 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
         <FormationResult run={run} />
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => setRun(null)}>
-            Post another intent
+            Post another ask
           </Button>
           {onDone && (
             <Button variant="ghost" onClick={onDone}>
@@ -171,7 +171,7 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Mode" error={errors.mode}>
+        <Field label="Kind of plan" error={errors.mode}>
           {(a) => (
             <Select {...a} value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value as GuildMode, rolesOffered: [], templateInterests: [] })}>
               {GUILD_MODES.map((m) => (
@@ -182,7 +182,7 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
             </Select>
           )}
         </Field>
-        <Field label="Zone" error={errors.zoneId}>
+        <Field label="Area" error={errors.zoneId}>
           {(a) => (
             <Select {...a} value={form.zoneId} onChange={(e) => setForm({ ...form, zoneId: e.target.value })}>
               <option value="">Choose…</option>
@@ -197,7 +197,7 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-medium text-fog-200">Roles you offer for this</p>
+        <p className="mb-2 text-xs font-medium text-fog-200">What you&apos;re up for</p>
         {myRoles.length === 0 ? (
           <p className="text-xs text-warn">None of your profile roles fit {MODE_LABELS[form.mode]}. Add one in Settings.</p>
         ) : (
@@ -213,7 +213,7 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-medium text-fog-200">Only these guild templates (optional)</p>
+        <p className="mb-2 text-xs font-medium text-fog-200">Only these kinds of plan (optional)</p>
         <div className="flex flex-wrap gap-1.5">
           {modeTemplates.map((t) => (
             <Chip key={t.slug} selected={form.templateInterests.includes(t.slug)} onClick={() => toggle("templateInterests", t.slug)}>
@@ -236,7 +236,7 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
         <Field label={`Radius: ${form.radiusKm.toFixed(1)} km`} error={errors.radiusKm}>
           {(a) => <input {...a} type="range" min={0.5} max={15} step={0.5} value={form.radiusKm} onChange={(e) => setForm({ ...form, radiusKm: Number(e.target.value) })} className="accent-ember-400" />}
         </Field>
-        <Field label="Budget per guild (optional)" error={errors.budget} hint="Cost shares above this are never proposed to you.">
+        <Field label="Budget per plan (optional)" error={errors.budget} hint="Plans that cost more are never offered to you.">
           {(a) => (
             <div className="flex gap-2">
               <Input {...a} inputMode="decimal" placeholder="e.g. 10" value={form.budgetAmount} onChange={(e) => setForm({ ...form, budgetAmount: e.target.value })} />
@@ -259,9 +259,9 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
       <FormError message={create.error ? errorMessage(create.error) : null} />
       <div className="flex flex-wrap items-center gap-3">
         <Button size="lg" onClick={() => create.mutate()} loading={create.isPending}>
-          Post intent and find guilds
+          Post my ask and find matches
         </Button>
-        <p className="text-xs text-fog-400">Candidates are evaluated by the formation topic and filtered by the decision policy before anyone is invited.</p>
+        <p className="text-xs text-fog-400">Every possible group gets a forecast first. Only good bets turn into invites.</p>
       </div>
     </div>
   );

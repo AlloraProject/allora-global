@@ -1,6 +1,6 @@
 import { expect, test, uniqueEmail } from "./fixtures";
 
-test("a participant registers, onboards, posts an intent, reviews a candidate and uses wallet-gated operations", async ({ page }) => {
+test("a member registers, builds a profile, calls a plan, asks for a match and uses wallet-gated operations", async ({ page }) => {
   const email = uniqueEmail("e2e-player");
   const password = "e2e-Passw0rd-2026";
 
@@ -13,32 +13,54 @@ test("a participant registers, onboards, posts an intent, reviews a candidate an
     await expect(page).toHaveURL(/\/app\/onboarding$/);
   });
 
-  await test.step("set boundaries and roles", async () => {
-    await expect(page.getByRole("heading", { name: "Set your boundaries and roles" })).toBeVisible();
-    await page.getByLabel("Home zone").selectOption({ label: "Library Quarter (LQ)" });
-    await page.getByLabel("I confirm I am 18 or older.").check();
-    await page.getByRole("button", { name: "Player", exact: true }).click();
-    await page.getByRole("button", { name: "Host", exact: true }).click();
+  await test.step("onboard with a profile and interests, skipping location", async () => {
+    await expect(page.getByRole("heading", { name: "Welcome. Who are you?" })).toBeVisible();
+    await page.getByLabel("One-line intro").fill("Doubles on Saturdays");
+    await page.getByLabel("I'm 18 or older.").check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    for (const name of ["Board games", "Chess", "Hiking"]) await page.getByRole("button", { name, exact: true }).click();
     await page.getByRole("button", { name: "Save and continue" }).click();
-    await expect(page).toHaveURL(/\/app\/intents\?new=1$/);
+    await expect(page.getByRole("heading", { name: "Where are you?" })).toBeVisible();
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await page.getByRole("button", { name: "Go to my home" }).click();
+    await expect(page).toHaveURL(/\/app$/);
   });
 
-  await test.step("post an intent and see candidates evaluated before anyone is invited", async () => {
+  await test.step("call whether a plan will happen", async () => {
+    await page.goto("/app/predict");
+    await page.locator('main a[href^="/app/meetups/"]').first().click();
+    await expect(page.getByRole("heading", { name: "Will it happen?" })).toBeVisible();
+    await page.getByRole("button", { name: "Lock in my call" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Call locked in" })).toBeVisible();
+  });
+
+  await test.step("set up AI matching", async () => {
+    await page.goto("/app/settings?tab=matching");
+    await page.getByLabel("Matching area").selectOption({ label: "Library Quarter" });
     await page.getByRole("button", { name: "Player", exact: true }).click();
-    await page.getByRole("button", { name: "Post intent and find guilds" }).click();
-    await expect(page.getByText("The formation engine considered", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Host", exact: true }).click();
+    await page.getByRole("button", { name: "Save matching preferences" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Matching preferences saved" })).toBeVisible();
+  });
+
+  await test.step("ask for a match and see groups forecast before anyone is invited", async () => {
+    await page.goto("/app/intents?new=1");
+    await page.getByRole("button", { name: "Player", exact: true }).click();
+    await page.getByRole("button", { name: "Post my ask and find matches" }).click();
+    await expect(page.getByText("mixes of time, place and people", { exact: false })).toBeVisible();
     const candidates = page.locator('main a[href^="/app/guilds/"]');
     await expect(candidates.first()).toBeVisible();
     await candidates.first().click();
     await expect(page).toHaveURL(/\/app\/guilds\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("heading", { name: "Formation prediction" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Roles and commitments" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Will it come together?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Who's in" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
-    // The formation topic runs on the local simulated runtime, and the UI must say so.
-    await expect(page.getByText("Simulated topic runtime", { exact: true })).toBeVisible();
+    // The matching topic runs on the local simulated runtime, and the UI must say so.
+    await expect(page.getByText("Simulated forecasts", { exact: true })).toBeVisible();
   });
 
   await test.step("link a wallet by signing a single-use challenge", async () => {
+    await page.getByRole("button", { name: "Your account" }).click();
     await page.getByRole("link", { name: "Connect wallet" }).click();
     await expect(page.getByRole("heading", { name: "Wallet and ALLO operations" })).toBeVisible();
     await page.getByRole("group", { name: "Development wallet" }).getByRole("button", { name: "Connect and verify" }).click();
@@ -62,13 +84,15 @@ test("a participant registers, onboards, posts an intent, reviews a candidate an
     await expect(row.getByText("none (simulated)")).toBeVisible();
   });
 
-  await test.step("see the audit trail", async () => {
-    await page.getByRole("link", { name: "Activity" }).first().click();
-    await expect(page.getByText("Wallet verified").first()).toBeVisible();
-    await expect(page.getByText("Intent posted").first()).toBeVisible();
+  await test.step("see the activity trail", async () => {
+    await page.goto("/app/activity");
+    await expect(page.getByText("You linked your Allora wallet").first()).toBeVisible();
+    await expect(page.getByText("You asked for a match").first()).toBeVisible();
+    await expect(page.getByText("You made a call").first()).toBeVisible();
   });
 
   await test.step("sign out, then sign back in", async () => {
+    await page.getByRole("button", { name: "Your account" }).click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/app/guilds");
