@@ -265,7 +265,7 @@ function TopicDetails() {
           </div>
           {lab.error && <p className="mt-3 text-sm text-bad">{errorMessage(lab.error)}</p>}
           {lab.data && (
-            <div className="sim-stripes mt-4 grid gap-3 rounded-[12px] border border-ember-500/30 p-4 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-4 grid gap-5 rounded-[16px] border border-line p-5 sm:grid-cols-3 lg:grid-cols-6">
               <Stat label="Epochs run" value={lab.data.epochs} />
               <Stat label="Formed / not" value={`${lab.data.formed} / ${lab.data.failed}`} />
               <Stat label="Network Brier" value={fixed(lab.data.networkBrier, 4)} tone="signal" />

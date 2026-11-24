@@ -39,14 +39,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8 }}
                 className={clsx(
-                  "pointer-events-auto flex gap-3 rounded-[12px] border bg-ink-850/95 p-3 shadow-xl backdrop-blur",
-                  t.tone === "success" && "border-ok/40",
-                  t.tone === "error" && "border-bad/50",
-                  t.tone === "info" && "border-ink-600",
+                  "pointer-events-auto flex gap-3 rounded-[18px] border bg-ink-800/95 p-4 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)] backdrop-blur-md",
+                  t.tone === "error" ? "border-bad/45" : "border-line-strong",
                 )}
                 role={t.tone === "error" ? "alert" : "status"}
               >
-                <Icon className={clsx("mt-0.5 size-4 shrink-0", t.tone === "success" ? "text-ok" : t.tone === "error" ? "text-bad" : "text-signal-300")} />
+                <Icon className={clsx("mt-0.5 size-4 shrink-0", t.tone === "success" ? "text-accent" : t.tone === "error" ? "text-bad" : "text-fog-300")} />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-fog-50">{t.title}</p>
                   {t.description && <p className="mt-0.5 text-xs text-fog-300">{t.description}</p>}

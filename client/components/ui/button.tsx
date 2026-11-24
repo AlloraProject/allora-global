@@ -2,23 +2,30 @@ import Link from "next/link";
 import clsx from "clsx";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 
-type Variant = "primary" | "signal" | "pulse" | "secondary" | "ghost" | "danger";
+/**
+ * Pill buttons in the Allora manner. `primary` is the cream call to action, `accent` the orange
+ * one for the product's signature moves (going, calling a plan). `signal` and `pulse` are older
+ * names for `accent`.
+ */
+type Variant = "primary" | "accent" | "signal" | "pulse" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-[10px] font-medium transition-[background,color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50 active:translate-y-px whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,color,border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.7,0.2,1)] disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98]";
+const accent = "bg-accent text-ink-950 hover:bg-accent-soft shadow-[0_10px_30px_-14px_rgb(255_98_0/0.9)]";
 const variants: Record<Variant, string> = {
-  primary: "bg-ember-400 text-ink-950 hover:bg-ember-300 shadow-[0_0_0_1px_rgb(255_189_97/0.4),0_8px_24px_-12px_rgb(255_165_58/0.6)]",
-  signal: "bg-signal-400 text-ink-950 hover:bg-signal-300 shadow-[0_8px_24px_-12px_rgb(51_214_178/0.6)]",
-  pulse: "bg-pulse-400 text-ink-950 hover:bg-pulse-300 shadow-[0_8px_24px_-12px_rgb(125_106_242/0.7)]",
-  secondary: "bg-ink-750 text-fog-100 border border-ink-600 hover:bg-ink-700 hover:border-ink-500",
-  ghost: "text-fog-200 hover:bg-ink-800 hover:text-fog-50",
-  danger: "bg-bad/15 text-bad border border-bad/40 hover:bg-bad/25",
+  primary: "bg-cream text-ink-950 hover:bg-white",
+  accent,
+  signal: accent,
+  pulse: accent,
+  secondary: "border border-line-strong bg-fog-50/[0.04] text-fog-50 hover:border-fog-300/60 hover:bg-fog-50/[0.08]",
+  ghost: "text-fog-200 hover:bg-fog-50/[0.06] hover:text-fog-50",
+  danger: "border border-bad/40 text-bad hover:bg-bad/10",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-xs",
-  md: "h-10 px-4 text-sm",
-  lg: "h-12 px-6 text-base",
+  sm: "h-8 px-3.5 text-xs",
+  md: "h-10 px-5 text-sm",
+  lg: "h-12 px-7 text-[15px]",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

@@ -34,22 +34,22 @@ export function Dialog({
       aria-describedby={description ? `${id}-description` : undefined}
       onClose={onClose}
       onCancel={onClose}
-      className="m-auto w-[min(560px,calc(100vw-2rem))] rounded-[16px] border border-ink-600 bg-ink-850 p-0 text-fog-100 shadow-2xl backdrop:bg-ink-950/70 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(580px,calc(100vw-2rem))] rounded-[24px] border border-line-strong bg-ink-850 p-0 text-fog-100 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)] backdrop:bg-abyss/75 backdrop:backdrop-blur-md"
     >
       {open && (
-        <div className="animate-rise p-6">
-          <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="animate-rise p-6 md:p-8">
+          <div className="mb-5 flex items-start justify-between gap-4">
             <div>
-              <h2 id={`${id}-title`} className="text-lg font-semibold text-fog-50">
+              <h2 id={`${id}-title`} className="font-display text-2xl text-fog-50">
                 {title}
               </h2>
               {description && (
-                <p id={`${id}-description`} className="mt-1 text-sm text-fog-300">
+                <p id={`${id}-description`} className="mt-1.5 text-sm leading-relaxed text-fog-300">
                   {description}
                 </p>
               )}
             </div>
-            <button type="button" onClick={onClose} className="rounded-lg p-1 text-fog-300 hover:bg-ink-750 hover:text-fog-50" aria-label="Close dialog">
+            <button type="button" onClick={onClose} className="rounded-full p-1.5 text-fog-300 hover:bg-fog-50/[0.08] hover:text-fog-50" aria-label="Close dialog">
               <X className="size-5" />
             </button>
           </div>

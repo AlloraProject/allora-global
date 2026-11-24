@@ -19,7 +19,7 @@ export function Tabs<T extends string>({ items, value, onChange, label }: { item
     (event.currentTarget.parentElement?.children[next] as HTMLButtonElement | undefined)?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto rounded-[12px] border border-ink-700 bg-ink-900 p-1">
+    <div role="tablist" aria-label={label} className="scrollbar-none inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-fog-50/[0.03] p-1">
       {items.map((item, index) => {
         const selected = item.value === value;
         return (
@@ -32,12 +32,14 @@ export function Tabs<T extends string>({ items, value, onChange, label }: { item
             onClick={() => onChange(item.value)}
             onKeyDown={(e) => onKey(e, index)}
             className={clsx(
-              "flex items-center gap-2 rounded-[9px] px-3 py-1.5 text-sm transition-colors",
-              selected ? "bg-ink-750 text-fog-50 shadow-[inset_0_0_0_1px_var(--color-ink-600)]" : "text-fog-300 hover:text-fog-100",
+              "flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200",
+              selected ? "bg-cream text-ink-950" : "text-fog-300 hover:text-fog-50",
             )}
           >
             {item.label}
-            {item.count !== undefined && <span className="num rounded-full bg-ink-700 px-1.5 text-[11px] text-fog-300">{item.count}</span>}
+            {item.count !== undefined && (
+              <span className={clsx("num rounded-full px-1.5 text-[11px]", selected ? "bg-ink-950/10 text-ink-950" : "bg-fog-50/10 text-fog-200")}>{item.count}</span>
+            )}
           </button>
         );
       })}

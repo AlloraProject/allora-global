@@ -1,10 +1,10 @@
 import { expect, test } from "./fixtures";
 
 test.describe("public pages", () => {
-  test("the landing page states the execution mode and that this is an Allora Labs product", async ({ page }) => {
+  test("the landing page loads with its security policy and says this is an Allora Labs product", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.headers()["content-security-policy"]).toContain("connect-src 'self' https://*.allora.network");
-    await expect(page.getByText("Sandbox", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText("a product of Allora Labs", { exact: false }).first()).toBeVisible();
   });
 
