@@ -75,12 +75,12 @@ export interface ProfileDto {
   handle: string;
   bio: string;
   portrait: string;
-  homeZoneId: string | null;
   travelRadiusKm: number;
   maxRiskTier: RiskTier;
   ageConfirmed: boolean;
   onboardedAt: string | null;
-  place: { lat: number; lon: number; label: string } | null;
+  /** Where the member really is: a US state and city, optionally a street. */
+  place: { lat: number; lon: number; label: string; city: string | null; state: string | null; street: string | null } | null;
   headline: string;
   pronouns: string;
   interests: string[];
@@ -111,7 +111,7 @@ export interface MeDto {
   roles: string[];
   wallet: WalletLinkDto | null;
   onboarded: boolean;
-  /** Home zone and roles are set, so AI matching can place this member. */
+  /** A saved location and at least one role, so AI matching can place this member. */
   matchingReady: boolean;
 }
 
@@ -125,40 +125,22 @@ export interface ReputationDto {
   n: number;
 }
 
-export interface ZoneDto {
-  id: string;
-  code: string;
+/** A US city or town from the bundled list. */
+export interface CityDto {
   name: string;
-  kind: string;
-  q: number;
-  r: number;
-  liquidity: { total: number; byMode: Record<GuildMode, number> };
-  /** Aggregated, bucketed count of active intents; exact small counts are never exposed. */
-  activityBucket: "none" | "few" | "some" | "many";
+  state: string;
+  stateCode: string;
+  lat: number;
+  lon: number;
+  population: number;
 }
 
-export interface VenueDto {
-  id: string;
-  zoneId: string;
-  name: string;
-  kind: string;
-  capacity: number;
-  riskTier: RiskTier;
-  isPublic: boolean;
-  accessibility: string;
-}
-
-export interface TerritoryDto {
-  id: string;
-  slug: string;
-  name: string;
-  description: string;
-  cellSizeKm: number;
-  isDemo: boolean;
-  zones: ZoneDto[];
-  venues: VenueDto[];
-  totals: { activeIntentsBucket: string; openGuilds: number; formedGuilds: number; resolvedOutcomes: number };
-  liquidityBandwidthKm: number;
+/** A street, address or named spot found by the street search. */
+export interface StreetDto {
+  label: string;
+  detail: string;
+  lat: number;
+  lon: number;
 }
 
 export interface AmountDto {
@@ -220,8 +202,8 @@ export interface IntentDto {
   templateInterests: string[];
   windowStart: string;
   windowEnd: string;
-  zoneId: string;
-  zoneName: string;
+  /** Where the member wants it to happen. Coordinates are null on asks from the retired pilot district. */
+  place: { label: string; city: string | null; state: string | null; street: string | null; lat: number | null; lon: number | null };
   radiusKm: number;
   budget: AmountDto | null;
   maxGroupSize: number | null;
@@ -243,7 +225,8 @@ export interface IntentDraftDto {
     templateInterests: string[];
     windowStart: string | null;
     windowEnd: string | null;
-    zoneId: string | null;
+    /** A city recognised in the text, when there is one. */
+    place: { state: string; city: string; street: string | null; lat: number; lon: number } | null;
     radiusKm: number | null;
     budget: { asset: AssetCode; amount: string } | null;
   };
@@ -398,7 +381,8 @@ export interface GuildSummaryDto {
   scheduledStart: string;
   scheduledEnd: string;
   commitmentDeadline: string;
-  zoneName: string;
+  /** City-level place, safe to show before anyone commits. */
+  placeLabel: string;
   probability: number | null;
   ciLow: number | null;
   ciHigh: number | null;
@@ -427,7 +411,15 @@ export interface GuildDetailDto extends GuildSummaryDto {
   origin: "intent" | "proposal" | "simulation_lab";
   roles: Array<TemplateRoleDto & { committed: number }>;
   slots: GuildSlotDto[];
-  venue: { name: string; kind: string; zoneName: string; capacity: number; meetingPoint: string | null; disclosureRule: string };
+  place: {
+    label: string;
+    capacity: number;
+    /** The exact spot. Only committed members see it, and only once the group has formed. */
+    meetingPoint: string | null;
+    meetingPointSet: boolean;
+    canSetMeetingPoint: boolean;
+    disclosureRule: string;
+  };
   assetTerms: AssetTermsDto;
   context: Record<string, number | string | boolean>;
   inference: InferenceRecordDto | null;

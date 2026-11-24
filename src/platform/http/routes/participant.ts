@@ -11,13 +11,11 @@ import {
   saveIdentitySchema,
   saveMatchingSchema,
   savePlaceSchema,
-  updateProfileSchema,
   updateRolesSchema,
   walletChallengeSchema,
   walletVerifySchema,
 } from "@allora-global/shared/contracts";
-import { clearPlace, getMe, getReputation, blockByHandle, listBlocks, savePlace, setRoles, unblock, upsertProfile } from "../../../participant/profiles";
-import { suggestPlaceLabel } from "../../../participant/place";
+import { clearPlace, getMe, getReputation, blockByHandle, listBlocks, savePlace, setRoles, unblock } from "../../../participant/profiles";
 import { removePhone, saveIdentity, saveMatching, saveNotifications, savePrivacy, startPhoneVerification, verifyPhone } from "../../../participant/identity";
 import { profiles } from "../../db/schema";
 import { awardBadge, awardXp, checkBadges } from "../../../application/social/progress";
@@ -26,7 +24,6 @@ import { createIntent, listIntents, toIntentDto, withdrawIntent } from "../../..
 import { createChallenge, revokeWallet, verifyChallenge } from "../../../participant/wallets";
 import { listActivity } from "../../../application/activity";
 import { formFromIntent } from "../../../application/guilds";
-import { getZone, loadTerritory } from "../../../application/territory";
 import { listRoles } from "../../../participant/profiles";
 import { listTemplates } from "../../../application/templates";
 import { walletOverview, simulationFaucet } from "../../../execution/operations";
@@ -64,10 +61,6 @@ export async function participantRoutes(instance: FastifyInstance, { deps, guard
   app.post("/api/me/phone/verify", { onRequest: guard.requireUser, schema: { body: phoneCodeSchema } }, async (request) => verifyPhone(db, userId(request), request.body.code, now()));
   app.delete("/api/me/phone", { onRequest: guard.requireUser }, async (request) => removePhone(db, userId(request), now()));
 
-  app.put("/api/me/profile", { onRequest: guard.requireUser, schema: { body: updateProfileSchema } }, async (request) =>
-    db.transaction((tx) => upsertProfile(tx, userId(request), request.body, now())),
-  );
-
   app.put("/api/me/place", { onRequest: guard.requireUser, schema: { body: savePlaceSchema } }, async (request) =>
     db.transaction(async (tx) => {
       const at = now();
@@ -79,12 +72,6 @@ export async function participantRoutes(instance: FastifyInstance, { deps, guard
   );
 
   app.delete("/api/me/place", { onRequest: guard.requireUser }, async (request) => clearPlace(db, userId(request), now()));
-
-  app.get(
-    "/api/me/place/suggest",
-    { onRequest: guard.requireUser, schema: { querystring: z.object({ lat: z.coerce.number().gte(-90).lte(90), lon: z.coerce.number().gte(-180).lte(180) }) } },
-    async (request) => ({ label: await suggestPlaceLabel(request.query.lat, request.query.lon) }),
-  );
 
   app.put("/api/me/roles", { onRequest: guard.requireUser, schema: { body: updateRolesSchema } }, async (request) => ({
     roles: await db.transaction((tx) => setRoles(tx, userId(request), request.body.roles)),
@@ -113,22 +100,24 @@ export async function participantRoutes(instance: FastifyInstance, { deps, guard
   app.post("/api/intents", { onRequest: guard.requireOnboarded, schema: { body: createIntentSchema } }, async (request, reply) =>
     withIdempotency(db, request, reply, { userId: userId(request), scope: "intent.create", status: 201 }, async () => {
       const row = await db.transaction((tx) => createIntent(tx, userId(request), request.body, now()));
-      const zone = await getZone(db, row.zoneId);
-      return toIntentDto(row, zone.name, 0);
+      return toIntentDto(row, 0);
     }),
   );
 
   app.post("/api/intents/parse", { onRequest: guard.requireUser, schema: { body: parseIntentSchema } }, async (request) => {
-    const { zones } = await loadTerritory(db);
-    const [roles, templates] = await Promise.all([listRoles(db), listTemplates(db)]);
+    const [roles, templates, [me]] = await Promise.all([
+      listRoles(db),
+      listTemplates(db),
+      db.select({ state: profiles.placeState }).from(profiles).where(eq(profiles.userId, userId(request))).limit(1),
+    ]);
     return deps.intentParser.parse({
       text: request.body.text,
       timezoneOffsetMinutes: request.body.timezoneOffsetMinutes,
       now: now(),
+      preferState: me?.state ?? null,
       catalog: {
         roles: roles.map((r) => ({ slug: r.slug, name: r.name, modes: r.modes })),
         templates: templates.map((t) => ({ slug: t.slug, title: t.title, mode: t.mode })),
-        zones: zones.map((z) => ({ id: z.id, name: z.name, code: z.code })),
       },
     });
   });

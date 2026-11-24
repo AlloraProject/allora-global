@@ -19,8 +19,6 @@ import {
   topicScores,
   topicWorkers,
   vaults,
-  venues,
-  zones,
 } from "../platform/db/schema";
 import { errors } from "../platform/errors";
 import type { AppDeps } from "../platform/context";
@@ -41,10 +39,9 @@ function requiredCount(c: CandidateRow): number {
 export async function guildSummaries(db: DbExecutor, ids: string[], viewerUserId: string): Promise<GuildSummaryDto[]> {
   if (ids.length === 0) return [];
   const rows = await db
-    .select({ c: candidates, templateTitle: templates.title, zoneName: zones.name })
+    .select({ c: candidates, templateTitle: templates.title })
     .from(candidates)
     .innerJoin(templates, eq(templates.id, candidates.templateId))
-    .innerJoin(zones, eq(zones.id, candidates.zoneId))
     .where(inArray(candidates.id, ids));
   const slots = await db.select().from(candidateSlots).where(inArray(candidateSlots.candidateId, ids));
   const records = await db
@@ -57,7 +54,7 @@ export async function guildSummaries(db: DbExecutor, ids: string[], viewerUserId
   const order = new Map(ids.map((id, idx) => [id, idx]));
   return rows
     .sort((a, b) => (order.get(a.c.id) ?? 0) - (order.get(b.c.id) ?? 0))
-    .map(({ c, templateTitle, zoneName }) => {
+    .map(({ c, templateTitle }) => {
       const mine = slots.find((s) => s.candidateId === c.id && s.userId === viewerUserId);
       const record = records.filter((r) => r.candidateId === c.id).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
       const committed = slots.filter((s) => s.candidateId === c.id && s.status === "accepted").length;
@@ -70,7 +67,7 @@ export async function guildSummaries(db: DbExecutor, ids: string[], viewerUserId
         scheduledStart: c.scheduledStart.toISOString(),
         scheduledEnd: c.scheduledEnd.toISOString(),
         commitmentDeadline: c.commitmentDeadline.toISOString(),
-        zoneName,
+        placeLabel: c.placeLabel,
         probability: record?.value ?? null,
         ciLow: record?.ci.find((x) => x.percentile === 2.28)?.value ?? null,
         ciHigh: record?.ci.find((x) => x.percentile === 97.72)?.value ?? null,
@@ -167,7 +164,6 @@ export async function guildDetail(deps: AppDeps, candidateId: string, viewerUser
 
   const [summary] = await guildSummaries(db, [candidateId], viewerUserId);
   const [template] = await db.select().from(templates).where(eq(templates.id, candidate.templateId)).limit(1);
-  const [venue] = await db.select().from(venues).where(eq(venues.id, candidate.venueId)).limit(1);
   const roleRows = await db.select().from(roles);
   const roleName = (slug: string) => roleRows.find((r) => r.slug === slug)?.name ?? slug;
   const people = await db
@@ -261,13 +257,13 @@ export async function guildDetail(deps: AppDeps, candidateId: string, viewerUser
           attended: s.attended,
         };
       }),
-    venue: {
-      name: venue!.name,
-      kind: venue!.kind,
-      zoneName: summary!.zoneName,
-      capacity: venue!.capacity,
-      meetingPoint: formedLike && isParty ? venue!.meetingPoint : null,
-      disclosureRule: "The exact meeting point is shared with committed participants once the guild forms.",
+    place: {
+      label: candidate.placeLabel,
+      capacity: candidate.capacity,
+      meetingPoint: (formedLike && isParty) || isProposer ? candidate.meetingPoint : null,
+      meetingPointSet: Boolean(candidate.meetingPoint),
+      canSetMeetingPoint: isProposer && (candidate.status === "open" || candidate.status === "formed") && now.getTime() < candidate.scheduledEnd.getTime(),
+      disclosureRule: "Everyone sees the city. The exact spot is shared only with people who have said yes, once the group is confirmed.",
     },
     assetTerms: {
       costShare: candidate.assetTerms.costShare,

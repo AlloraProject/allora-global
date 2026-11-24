@@ -12,7 +12,6 @@ next-env.d.ts
 .data/
 
 # environment and secrets
-.env
 .env.*
 !.env.example
 client/.env

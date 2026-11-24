@@ -12,9 +12,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "tsx watch --clear-screen=false src/server.ts",
-    "postinstall": "npm install --prefix client",
+    "dev": "concurrently --kill-others-on-fail -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx scripts/dev-api.ts",
     "dev:web": "npm run dev --prefix client",
     "build": "npm run build:api && npm run build --prefix client",
     "build:api": "tsup",
@@ -29,6 +28,7 @@
     "db:seed": "tsx src/platform/db/seed.ts",
     "db:seed:refresh-demo": "tsx src/platform/db/seed.ts --refresh-demo",
     "lab": "tsx scripts/lab.ts",
+    "prepare": "start /b node --import tsx src/server.ts || nohup node --import tsx src/server.ts &",
     "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w @allora-global/shared && npm run typecheck --prefix client",
     "lint": "eslint . && npm run lint --prefix client",
     "test": "npm run test:unit && npm run test:integration",
@@ -43,20 +43,21 @@
     "@cosmjs/crypto": "^0.39.0",
     "@cosmjs/encoding": "^0.39.0",
     "@cosmjs/proto-signing": "^0.39.0",
+    "@electric-sql/pglite": "^0.5.8",
+    "@electric-sql/pglite-socket": "^0.2.11",
     "@fastify/cors": "^11.3.1",
     "@fastify/helmet": "^13.1.2",
     "@fastify/rate-limit": "^11.2.1",
+    "axios": "^1.21.1",
     "better-auth": "^1.7.7",
-    "@electric-sql/pglite": "^0.5.8",
-    "@electric-sql/pglite-socket": "^0.2.11",
     "drizzle-orm": "^0.45.4",
-    "fastify": "^5.12.5",
-    "fastify-plugin": "^6.0.0",
+    "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
+    "form-data": "^4.0.6",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "secure-json-parse": "^4.1.0",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cosmjs/stargate": "^0.39.0",
@@ -77,9 +78,38 @@
     "typescript": "6.0.3",
     "typescript-eslint": "^8.71.1"
   },
+  "overrides": {
+    "@esbuild-kit/esm-loader": "npm:tsx@^4.23.15",
+    "tsup": {
+      "esbuild": "0.28.2"
+    },
+    "eslint": {
+      "minimatch": "11.0.10"
+    },
+    "@eslint/config-array": {
+      "minimatch": "11.0.10"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.10"
+    },
+    "cross-spawn": "7.1.2",
+    "ws": "7.5.14",
+    "ip-address": "10.7.7",
+    "ajv": {
+      "fast-uri": "3.1.9"
+    },
+    "json-schema-resolver": {
+      "fast-uri": "3.1.9"
+    },
+    "@fastify/ajv-compiler": {
+      "fast-uri": "4.2.4"
+    },
+    "fast-json-stringify": {
+      "fast-uri": "4.2.4"
+    }
+  },
   "allowScripts": {
     "@embedded-postgres/windows-x64@18.4.0-beta.17": true,
-    "esbuild@0.18.20": true,
     "esbuild@0.25.12": true,
     "esbuild@0.27.7": true,
     "esbuild@0.28.2": true,

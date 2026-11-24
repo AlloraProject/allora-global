@@ -6,11 +6,11 @@
 import { z } from "zod";
 import { GUILD_MODES, type GuildMode } from "@allora-global/shared/domain";
 import type { IntentDraftDto } from "@allora-global/shared/contracts";
+import { cityInText, findCity, type City } from "../places/cities";
 
 export interface ParserCatalog {
   roles: Array<{ slug: string; name: string; modes: GuildMode[] }>;
   templates: Array<{ slug: string; title: string; mode: GuildMode }>;
-  zones: Array<{ id: string; name: string; code: string }>;
 }
 
 export interface ParseRequest {
@@ -19,7 +19,14 @@ export interface ParseRequest {
   timezoneOffsetMinutes: number;
   now: Date;
   catalog: ParserCatalog;
+  /** The member's own state, so "in Springfield" means the one near them. */
+  preferState: string | null;
 }
+
+const MAX_RADIUS_KM = 50;
+const KM_PER_MILE = 1.609344;
+
+const draftPlace = (city: City): NonNullable<IntentDraftDto["draft"]["place"]> => ({ state: city.state, city: city.name, street: null, lat: city.lat, lon: city.lon });
 
 export interface IntentParser {
   readonly kind: "local" | "openai";
@@ -175,7 +182,7 @@ export function parseTimeWindow(text: string, now: Date, offset: number): TimePa
 export class LocalIntentParser implements IntentParser {
   readonly kind = "local" as const;
 
-  async parse({ text, timezoneOffsetMinutes, now, catalog }: ParseRequest): Promise<IntentDraftDto> {
+  async parse({ text, timezoneOffsetMinutes, now, catalog, preferState }: ParseRequest): Promise<IntentDraftDto> {
     const lower = ` ${text.toLowerCase().replace(/\s+/g, " ")} `;
     const matched: string[] = [];
     const unresolved: string[] = [];
@@ -213,25 +220,21 @@ export class LocalIntentParser implements IntentParser {
     if (time.start && time.end) matched.push(`time: ${time.matched.join(" ")}`);
     else unresolved.push("window");
 
-    let zoneId: string | null = null;
-    for (const zone of catalog.zones) {
-      const words = zone.name
-        .toLowerCase()
-        .split(/[^a-z']+/)
-        .filter((w) => w.length > 3 && !["street", "square", "quarter", "district"].includes(w));
-      if (lower.includes(zone.name.toLowerCase()) || words.some((w) => lower.includes(` ${w}`))) {
-        zoneId = zone.id;
-        matched.push(`zone: ${zone.name}`);
-        break;
-      }
-    }
-    if (!zoneId) unresolved.push("zoneId");
+    // A city named in the text. Without one the member's saved location is used, which the form fills in.
+    const city = cityInText(text, preferState);
+    const place = city ? draftPlace(city) : null;
+    if (city) matched.push(`place: ${city.name}, ${city.stateCode}`);
+    else unresolved.push("place");
 
     let radiusKm: number | null = null;
-    const radius = lower.match(/within\s+(\d+(?:\.\d+)?)\s*(?:km|kilomet)/);
-    if (radius) radiusKm = Math.min(15, Math.max(0.5, Number(radius[1])));
-    else if (lower.includes("walking distance") || lower.includes("nearby") || lower.includes("near me")) radiusKm = 1.5;
-    if (radiusKm !== null) matched.push(`radius: ${radiusKm} km`);
+    const radius = lower.match(/within\s+(\d+(?:\.\d+)?)\s*(km|kilomet|mi\b|miles?)/);
+    if (radius) radiusKm = Number(radius[1]) * (radius[2]!.startsWith("k") ? 1 : KM_PER_MILE);
+    else if (lower.includes("walking distance")) radiusKm = 1.5;
+    else if (lower.includes("nearby") || lower.includes("near me")) radiusKm = 5;
+    if (radiusKm !== null) {
+      radiusKm = Math.round(Math.min(MAX_RADIUS_KM, Math.max(0.5, radiusKm)) * 10) / 10;
+      matched.push(`radius: ${radiusKm} km`);
+    }
 
     let budget: IntentDraftDto["draft"]["budget"] = null;
     const allo = lower.match(/(\d+(?:\.\d+)?)\s*allo\b/);
@@ -250,7 +253,7 @@ export class LocalIntentParser implements IntentParser {
         templateInterests,
         windowStart: time.start?.toISOString() ?? null,
         windowEnd: time.end?.toISOString() ?? null,
-        zoneId,
+        place,
         radiusKm,
         budget,
       },
@@ -266,14 +269,16 @@ const aiDraftSchema = z.object({
   templateInterests: z.array(z.string()).max(6),
   windowStart: z.string().nullable(),
   windowEnd: z.string().nullable(),
-  zoneId: z.string().nullable(),
+  city: z.string().nullable(),
+  state: z.string().nullable(),
   radiusKm: z.number().nullable(),
   budget: z.object({ asset: z.enum(["ALLO", "USDC_SIM"]), amount: z.string() }).nullable(),
 });
 
 /**
  * OpenAI-compatible chat-completions adapter. Output is validated against the catalog; anything the
- * model invents (unknown roles, zones, templates) is dropped and reported as unresolved.
+ * model invents (unknown roles, templates, or a city that is not on the list) is dropped and
+ * reported as unresolved.
  */
 export class OpenAiIntentParser implements IntentParser {
   readonly kind = "openai" as const;
@@ -291,14 +296,14 @@ export class OpenAiIntentParser implements IntentParser {
     }
   }
 
-  private async callProvider({ text, timezoneOffsetMinutes, now, catalog }: ParseRequest): Promise<IntentDraftDto> {
+  private async callProvider({ text, timezoneOffsetMinutes, now, catalog, preferState }: ParseRequest): Promise<IntentDraftDto> {
     const system = [
       "You convert a participant's description of what they want to do into a structured intent draft.",
       "Only use identifiers from the provided catalog. Use null for anything not stated. Times are ISO-8601 UTC.",
       `Current time (UTC): ${now.toISOString()}. Participant UTC offset (minutes): ${timezoneOffsetMinutes}.`,
       `Roles: ${catalog.roles.map((r) => r.slug).join(", ")}`,
       `Templates: ${catalog.templates.map((t) => `${t.slug} (${t.mode})`).join(", ")}`,
-      `Zones: ${catalog.zones.map((z) => `${z.id}=${z.name}`).join("; ")}`,
+      `Place: a US city and its state (full state name), only if the text names one.${preferState ? ` The participant lives in ${preferState}.` : ""} radiusKm is in kilometres.`,
     ].join("\n");
     const response = await fetch(`${this.options.baseUrl.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
@@ -309,7 +314,7 @@ export class OpenAiIntentParser implements IntentParser {
         temperature: 0,
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: `${system}\nRespond with a JSON object with keys: mode, rolesOffered, templateInterests, windowStart, windowEnd, zoneId, radiusKm, budget.` },
+          { role: "system", content: `${system}\nRespond with a JSON object with keys: mode, rolesOffered, templateInterests, windowStart, windowEnd, city, state, radiusKm, budget.` },
           { role: "user", content: text },
         ],
       }),
@@ -323,17 +328,16 @@ export class OpenAiIntentParser implements IntentParser {
     const unresolved: string[] = [];
     const roleSet = new Set(catalog.roles.map((r) => r.slug));
     const templateSet = new Set(catalog.templates.map((t) => t.slug));
-    const zoneSet = new Set(catalog.zones.map((z) => z.id));
     const rolesOffered = parsed.rolesOffered.filter((r) => roleSet.has(r));
     const templateInterests = parsed.templateInterests.filter((t) => templateSet.has(t));
-    const zoneId = parsed.zoneId && zoneSet.has(parsed.zoneId) ? parsed.zoneId : null;
+    const city = parsed.city ? findCity(parsed.city, parsed.state ?? preferState) : null;
     const validDate = (v: string | null) => (v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
     const windowStart = validDate(parsed.windowStart);
     const windowEnd = validDate(parsed.windowEnd);
     if (!parsed.mode) unresolved.push("mode");
     if (rolesOffered.length === 0) unresolved.push("rolesOffered");
     if (!windowStart || !windowEnd) unresolved.push("window");
-    if (!zoneId) unresolved.push("zoneId");
+    if (!city) unresolved.push("place");
     return {
       parser: "openai",
       notice: null,
@@ -343,8 +347,8 @@ export class OpenAiIntentParser implements IntentParser {
         templateInterests,
         windowStart,
         windowEnd,
-        zoneId,
-        radiusKm: parsed.radiusKm === null ? null : Math.min(15, Math.max(0.5, parsed.radiusKm)),
+        place: city ? draftPlace(city) : null,
+        radiusKm: parsed.radiusKm === null ? null : Math.min(MAX_RADIUS_KM, Math.max(0.5, parsed.radiusKm)),
         budget: parsed.budget,
       },
       matched: [`model: ${this.options.model}`],

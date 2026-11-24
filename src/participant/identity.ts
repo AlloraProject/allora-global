@@ -4,7 +4,7 @@ import type { ProfileDto, SaveIdentityInput, SaveMatchingInput } from "@allora-g
 import { isPortraitFile } from "@allora-global/shared/field";
 import { isImageKey, isInterest, type NotificationSettings, type PrivacySettings } from "@allora-global/shared/social";
 import type { DbExecutor } from "../platform/db/client";
-import { fieldPeople, media, phoneCodes, profiles, zones } from "../platform/db/schema";
+import { fieldPeople, media, phoneCodes, profiles } from "../platform/db/schema";
 import { sha256Hex } from "../platform/crypto";
 import { errors } from "../platform/errors";
 import { recordActivity } from "../application/activity";
@@ -91,11 +91,9 @@ async function requireProfile(db: DbExecutor, userId: string) {
 
 export async function saveMatching(db: DbExecutor, userId: string, input: SaveMatchingInput, now: Date): Promise<ProfileDto> {
   await requireProfile(db, userId);
-  const [zone] = await db.select({ id: zones.id }).from(zones).where(eq(zones.id, input.homeZoneId)).limit(1);
-  if (!zone) throw errors.validation("Unknown matching area", { field: "homeZoneId" });
   const [row] = await db
     .update(profiles)
-    .set({ homeZoneId: input.homeZoneId, travelRadiusKm: input.travelRadiusKm, maxRiskTier: input.maxRiskTier, updatedAt: now })
+    .set({ travelRadiusKm: input.travelRadiusKm, maxRiskTier: input.maxRiskTier, updatedAt: now })
     .where(eq(profiles.userId, userId))
     .returning();
   return toProfileDto(row!);

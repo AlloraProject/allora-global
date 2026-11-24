@@ -5,6 +5,7 @@ import {
   declineSchema,
   disputeSchema,
   evidenceSchema,
+  meetingPointSchema,
   proposeGuildSchema,
   resolveDisputeSchema,
   vaultDepositSchema,
@@ -17,6 +18,7 @@ import {
   formFromProposal,
   raiseDispute,
   resolveDispute,
+  setMeetingPoint,
   submitGuildEvidence,
 } from "../../../application/guilds";
 import { guildDetail, listGuilds } from "../../../application/guildViews";
@@ -56,6 +58,11 @@ export async function guildRoutes(instance: FastifyInstance, { deps, guard }: Ro
 
   app.post("/api/guilds/:id/cancel", { onRequest: guard.requireUser, schema: { params: idParam } }, async (request) => {
     await cancelGuild(deps, userId(request), request.params.id);
+    return detail(request, userId(request));
+  });
+
+  app.put("/api/guilds/:id/meeting-point", { onRequest: guard.requireUser, schema: { params: idParam, body: meetingPointSchema } }, async (request) => {
+    await setMeetingPoint(deps, userId(request), request.params.id, request.body.meetingPoint);
     return detail(request, userId(request));
   });
 

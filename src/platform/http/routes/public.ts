@@ -2,7 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { publicConfig } from "../../publicConfig";
-import { computeTerritoryDto } from "../../../application/territory";
 import { listTemplates } from "../../../application/templates";
 import { listRoles } from "../../../participant/profiles";
 import { topicDto } from "../../../intelligence/topicView";
@@ -24,8 +23,6 @@ export async function publicRoutes(instance: FastifyInstance, { deps }: RouteCon
   });
 
   app.get("/api/config/public", async () => publicConfig(deps.config));
-
-  app.get("/api/territory", async () => computeTerritoryDto(deps.db, undefined, deps.clock.now()));
 
   app.get("/api/templates", async () => listTemplates(deps.db));
 

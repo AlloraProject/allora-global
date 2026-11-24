@@ -33,7 +33,8 @@ export interface PolicyInput {
     groupSize: number;
     costShare: { asset: string; amount: bigint } | null;
   };
-  venue: { capacity: number; riskTier: RiskTier };
+  /** Most people the plan can take (the template's maximum, or fewer if the organiser said so). */
+  capacity: number;
   participants: PolicyParticipant[];
   blockedPairs: Set<string>;
   inference: {
@@ -64,7 +65,7 @@ export interface PolicyDecision {
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
 export function evaluateEligibility(input: PolicyInput): EligibilityCheck[] {
-  const { candidate, venue, participants, blockedPairs, inference, now } = input;
+  const { candidate, capacity, participants, blockedPairs, inference, now } = input;
   const checks: EligibilityCheck[] = [];
   const add = (predicate: string, passed: boolean, detail: string) => checks.push({ predicate, passed, detail });
 
@@ -94,12 +95,7 @@ export function evaluateEligibility(input: PolicyInput): EligibilityCheck[] {
         : `${overTier.length} participant(s) limit themselves to a lower risk tier`,
   );
 
-  add(
-    "venue_risk_tier",
-    RISK_TIER_RANK[venue.riskTier] <= tierRank,
-    `Venue tier "${venue.riskTier}" vs guild tier "${candidate.riskTier}"`,
-  );
-  add("venue_capacity", venue.capacity >= candidate.groupSize, `Capacity ${venue.capacity} for ${candidate.groupSize} participant(s)`);
+  add("group_capacity", capacity >= candidate.groupSize, `Room for ${capacity}, ${candidate.groupSize} invited`);
 
   const missingCredential = participants.filter((p) => p.credentialRequired && !p.hasVerifiedAttestation);
   add(

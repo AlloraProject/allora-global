@@ -11,7 +11,8 @@ import type { DbExecutor } from "../platform/db/client";
 import { candidateSlots, candidates, intents, outcomes, profiles, topicScores, type DemoTraits } from "../platform/db/schema";
 import { errors } from "../platform/errors";
 import type { AppDeps } from "../platform/context";
-import { generateForIntent } from "./formation";
+import { generateForIntent, memberPoint } from "./formation";
+import { coarseCell, type GeoPoint } from "./geo";
 import { acceptSlot, checkFormation, failOpenCandidate, formationContext, lockCandidate, persistRun } from "./guilds";
 import { deposit, participantObligations, vaultForCandidate } from "../execution/vaults";
 import { finalizeOutcome } from "../execution/outcomes";
@@ -22,9 +23,16 @@ type SlotRow = typeof candidateSlots.$inferSelect;
 const MODE_EFFECT: Record<CandidateRow["mode"], number> = { work: -0.1, play: 0.2, learn: 0, social: 0.2, build: -0.05 };
 
 /**
+ * Lab epochs involve no real person and no real place: partners are laid out around a bare
+ * coordinate origin so that distances between them are meaningful and nothing else is implied.
+ */
+const LAB_ORIGIN: GeoPoint = { lat: 0, lon: 0 };
+const LAB_PLACE = "Practice run";
+
+/**
  * Probability that a demo participant accepts. Its structure deliberately differs from every worker
  * model: cost sensitivity varies by person, hours matter per person, and each person has a hidden
- * affinity for each zone. Workers therefore face genuine, context-dependent prediction error.
+ * affinity for each neighbourhood. Workers therefore face genuine, context-dependent prediction error.
  */
 export function simulatedAcceptanceProbability(traits: DemoTraits, candidate: CandidateRow, slot: Pick<SlotRow, "reciprocalScore" | "userId">): number {
   const costPerHead = Number(candidate.context.costPerHead ?? 0);
@@ -33,14 +41,15 @@ export function simulatedAcceptanceProbability(traits: DemoTraits, candidate: Ca
   const hour = candidate.scheduledStart.getUTCHours();
   const [from, to] = traits.preferredHours;
   const inHours = from <= to ? hour >= from && hour <= to : hour >= from || hour <= to;
-  const zoneAffinity = (seededUniform(`affinity:${slot.userId}:${candidate.zoneId}`) - 0.5) * 0.6;
+  const cell = candidate.lat !== null && candidate.lon !== null ? coarseCell({ lat: candidate.lat, lon: candidate.lon }) : candidate.placeLabel;
+  const placeAffinity = (seededUniform(`affinity:${slot.userId}:${cell}`) - 0.5) * 0.6;
   const logit =
     traits.acceptanceBias +
     2.2 * (slot.reciprocalScore - 0.5) -
     traits.costSensitivity * costRatio +
     (inHours ? 0.5 : -0.6) +
     MODE_EFFECT[candidate.mode] +
-    zoneAffinity;
+    placeAffinity;
   return sigmoid(logit);
 }
 
@@ -113,7 +122,7 @@ export async function processSimulatedResponses(deps: AppDeps, limit = 20): Prom
  */
 export async function runSimulationLab(deps: AppDeps, epochs: number): Promise<SimulationLabResultDto> {
   if (!deps.config.SIMULATION_LAB_ENABLED) throw errors.featureDisabled("The simulation lab");
-  const run = await formationContext(deps, null, true);
+  const run = await formationContext(deps, null, LAB_ORIGIN, true);
   const now = run.now;
   const rng = createRng(`lab:${now.toISOString()}`);
   const demoIntents = await deps.db
@@ -132,8 +141,9 @@ export async function runSimulationLab(deps: AppDeps, epochs: number): Promise<S
     const intent = demoIntents[Math.floor(rng() * demoIntents.length)]!;
     const anchor = run.ctx.pool.find((m) => m.intentId === intent.id);
     if (!anchor) continue;
-    const generated = generateForIntent(run.ctx, anchor, { mode: intent.mode, maxGroupSize: intent.maxGroupSize }, 1);
-    const ids = await persistRun(deps, { ...run, territoryId: run.territory.id }, generated, {
+    const place = { label: LAB_PLACE, city: null, state: null, point: memberPoint(run.ctx, anchor), meetingPoint: null };
+    const generated = generateForIntent(run.ctx, anchor, { mode: intent.mode, maxGroupSize: intent.maxGroupSize, place }, 1);
+    const ids = await persistRun(deps, run, generated, {
       origin: "simulation_lab",
       originIntentId: intent.id,
       proposerUserId: anchor.userId,

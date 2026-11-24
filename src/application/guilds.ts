@@ -29,8 +29,6 @@ import {
   roles,
   templates,
   vaults,
-  venues,
-  zones,
   type CandidateContext,
 } from "../platform/db/schema";
 import { contentHash } from "../platform/crypto";
@@ -46,10 +44,13 @@ import {
   loadFormationContext,
   proposerAsMember,
   type CandidateDraft,
+  type DraftPlace,
   type FormationContext,
 } from "./formation";
+import { densityBucket, type GeoPoint } from "./geo";
 import { decide, POLICY_VERSION, type PolicyParticipant } from "./policy";
-import { computeTerritoryDto, densityQuartiles, loadTerritory } from "./territory";
+import { placeLabel, placeShort } from "@allora-global/shared/social";
+import { resolvePlace } from "../places/resolve";
 import { blockedPairs } from "../participant/profiles";
 import { getOwnIntent } from "../participant/intents";
 import { activeWallet, verifyCommitmentProof } from "../participant/wallets";
@@ -104,44 +105,44 @@ interface DraftEvaluationInputs {
   medianBudgetDisplay: number | null;
 }
 
-export async function formationContext(deps: AppDeps, mode: CandidateRow["mode"] | null, demoOnly = false) {
+/**
+ * The pool around one place. `origin` is where the person asking wants to meet: real asks are
+ * measured from it, and practice partners are placed around it.
+ */
+export async function formationContext(deps: AppDeps, mode: CandidateRow["mode"] | null, origin: GeoPoint, demoOnly = false) {
   const now = deps.clock.now();
-  const { territory } = await loadTerritory(deps.db);
-  const ctx = await loadFormationContext(deps.db, {
-    territoryId: territory.id,
-    cellSizeKm: territory.cellSizeKm,
-    mode,
-    now,
-    commitmentWindowMs: commitmentWindowMs(deps.config),
-  });
+  const ctx = await loadFormationContext(deps.db, { origin, mode, now, commitmentWindowMs: commitmentWindowMs(deps.config) });
   if (demoOnly) ctx.pool = ctx.pool.filter((m) => m.isDemo);
-  const territoryDto = await computeTerritoryDto(deps.db, territory.slug, now);
-  const quartiles = densityQuartiles(territoryDto.zones.map((z) => ({ id: z.id, total: z.liquidity.total })));
-  return { ctx, territory, quartiles, now };
+  return { ctx, now };
 }
 
-function draftInputs(ctx: FormationContext, draft: CandidateDraft, quartiles: Map<string, number>): DraftEvaluationInputs {
+function draftInputs(ctx: FormationContext, draft: CandidateDraft): DraftEvaluationInputs {
   const cost = draft.template.assetTerms.costShare;
   const budgets = draft.slots
     .map((s) => ctx.pool.find((m) => m.userId === s.userId)?.budget)
     .filter((b): b is NonNullable<typeof b> => Boolean(b) && (!cost || b!.asset === cost.asset))
     .map((b) => displayAmount(b.asset, b.amount));
-  return { densityQuartile: quartiles.get(draft.zone.id) ?? 2, medianBudgetDisplay: median(budgets) };
+  return { densityQuartile: densityBucket(draft.localLiquidity), medianBudgetDisplay: median(budgets) };
+}
+
+/** City-level key for a place ("Brooklyn, NY"): the only place information the forecasters see. */
+function areaKey(place: { city: string | null; state: string | null; label: string }): string {
+  return place.city && place.state ? placeShort(place) : place.label;
 }
 
 async function persistDraft(
   db: DbExecutor,
   draft: CandidateDraft,
-  args: { territoryId: string; origin: CandidateRow["origin"]; originIntentId: string | null; proposerUserId: string; isSimulated: boolean; inputs: DraftEvaluationInputs; disputeWindowMinutes: number; now: Date },
+  args: { origin: CandidateRow["origin"]; originIntentId: string | null; proposerUserId: string; isSimulated: boolean; inputs: DraftEvaluationInputs; disputeWindowMinutes: number; now: Date },
 ): Promise<CandidateRow> {
-  const { template, venue, zone } = draft;
+  const { template, place } = draft;
   const terms = template.assetTerms;
   const groupSize = draft.slots.length;
   const costPerHead = terms.costShare ? displayAmount(terms.costShare.asset, BigInt(terms.costShare.amount)) : 0;
   const sponsorPerHead = terms.sponsorPool ? displayAmount(terms.sponsorPool.asset, BigInt(terms.sponsorPool.amount)) / Math.max(1, groupSize) : 0;
   const context: CandidateContext = {
-    zoneCode: zone.code,
-    venueKind: venue.kind,
+    area: areaKey(place),
+    setting: template.venueKinds[0] ?? "any",
     densityQuartile: args.inputs.densityQuartile,
     backupLiquidity: Math.round(draft.backupLiquidity * 1000) / 1000,
     costPerHead,
@@ -152,11 +153,10 @@ async function persistDraft(
   const id = uuidv7(args.now.getTime());
   const nonce = randomToken(16);
   const tuple = {
-    territoryId: args.territoryId,
     template: { slug: template.slug, version: template.version, contentHash: template.contentHash },
     P: [...draft.slots].sort((a, b) => a.userId.localeCompare(b.userId)).map((s) => ({ userId: s.userId, role: s.roleSlug })),
     R: template.roles,
-    T: { zoneId: zone.id, venueId: venue.id, start: draft.scheduledStart, end: draft.scheduledEnd, deadline: draft.commitmentDeadline },
+    T: { place: place.label, lat: place.point.lat, lon: place.point.lon, start: draft.scheduledStart, end: draft.scheduledEnd, deadline: draft.commitmentDeadline },
     A: terms,
     X: context,
     O: template.outcomeSpec,
@@ -166,7 +166,6 @@ async function persistDraft(
     .insert(candidates)
     .values({
       id,
-      territoryId: args.territoryId,
       templateId: template.id,
       templateVersion: template.version,
       title: draft.title,
@@ -175,13 +174,17 @@ async function persistDraft(
       origin: args.origin,
       originIntentId: args.originIntentId,
       proposerUserId: args.proposerUserId,
-      zoneId: zone.id,
-      venueId: venue.id,
+      placeLabel: place.label,
+      city: place.city,
+      state: place.state,
+      lat: place.point.lat,
+      lon: place.point.lon,
+      meetingPoint: place.meetingPoint,
       scheduledStart: draft.scheduledStart,
       scheduledEnd: draft.scheduledEnd,
       commitmentDeadline: draft.commitmentDeadline,
       disputeWindowMinutes: args.disputeWindowMinutes,
-      capacity: Math.min(template.maxSize, venue.capacity),
+      capacity: draft.capacity,
       roles: template.roles,
       assetTerms: terms,
       context,
@@ -234,7 +237,7 @@ export async function evaluateCandidate(deps: AppDeps, candidateId: string): Pro
     templateSlug: template!.slug,
     proposerUserId: candidate.proposerUserId,
     mode: candidate.mode,
-    zoneId: candidate.zoneId,
+    area: { city: candidate.city, state: candidate.state },
     participantIds,
   });
   const ctx = candidate.context;
@@ -243,9 +246,8 @@ export async function evaluateCandidate(deps: AppDeps, candidateId: string): Pro
       mode: candidate.mode,
       templateSlug: template!.slug,
       riskTier: template!.riskTier,
-      venueKind: String(ctx.venueKind),
-      zoneId: candidate.zoneId,
-      zoneCode: String(ctx.zoneCode),
+      setting: String(ctx.setting ?? "any"),
+      area: String(ctx.area ?? candidate.placeLabel),
       densityQuartile: Number(ctx.densityQuartile),
       scheduledStart: candidate.scheduledStart,
       commitmentDeadline: candidate.commitmentDeadline,
@@ -318,7 +320,6 @@ export async function evaluateCandidate(deps: AppDeps, candidateId: string): Pro
         budget: budget ? { asset: budget.asset as string, amount: BigInt(budget.amount as string) } : null,
       };
     });
-    const [venue] = await tx.select().from(venues).where(eq(venues.id, candidate.venueId)).limit(1);
     const decision = decide({
       candidate: {
         contentHash: candidate.contentHash,
@@ -328,7 +329,7 @@ export async function evaluateCandidate(deps: AppDeps, candidateId: string): Pro
         groupSize: slots.length,
         costShare: cost ? { asset: cost.asset, amount: BigInt(cost.amount) } : null,
       },
-      venue: { capacity: venue!.capacity, riskTier: venue!.riskTier },
+      capacity: candidate.capacity,
       participants,
       blockedPairs: await blockedPairs(tx, participantIds),
       inference: {
@@ -403,7 +404,7 @@ export async function evaluateCandidate(deps: AppDeps, candidateId: string): Pro
 
 export async function persistRun(
   deps: AppDeps,
-  run: { ctx: FormationContext; territoryId: string; quartiles: Map<string, number>; now: Date },
+  run: { ctx: FormationContext; now: Date },
   result: ReturnType<typeof generateForIntent>,
   args: { origin: CandidateRow["origin"]; originIntentId: string | null; proposerUserId: string; isSimulated: boolean; triggeredBy: string | null },
 ): Promise<string[]> {
@@ -411,12 +412,11 @@ export async function persistRun(
   for (const draft of result.drafts) {
     const row = await deps.db.transaction((tx) =>
       persistDraft(tx, draft, {
-        territoryId: run.territoryId,
         origin: args.origin,
         originIntentId: args.originIntentId,
         proposerUserId: args.proposerUserId,
         isSimulated: args.isSimulated,
-        inputs: draftInputs(run.ctx, draft, run.quartiles),
+        inputs: draftInputs(run.ctx, draft),
         disputeWindowMinutes: draft.template.disputeWindowMinutes,
         now: run.now,
       }),
@@ -426,7 +426,6 @@ export async function persistRun(
   }
   await deps.db.insert(generationLogs).values({
     id: uuidv7(run.now.getTime()),
-    territoryId: run.territoryId,
     triggeredBy: args.triggeredBy,
     origin: args.origin,
     considered: result.considered,
@@ -447,14 +446,23 @@ export async function persistRun(
 export async function formFromIntent(deps: AppDeps, userId: string, intentId: string, maxCandidates = 3): Promise<FormationRunDto> {
   const intent = await getOwnIntent(deps.db, userId, intentId);
   if (intent.status !== "active") throw errors.conflict("INTENT_NOT_ACTIVE", "This intent is no longer active");
-  const run = await formationContext(deps, intent.mode);
-  const anchor = run.ctx.pool.find((m) => m.userId === userId && m.intentId === intentId) ?? run.ctx.pool.find((m) => m.userId === userId);
+  if (intent.lat === null || intent.lon === null) throw errors.unprocessable("INTENT_NOT_ELIGIBLE", "This ask has no place. Make a new one and choose where you want to meet.");
+  const point = { lat: intent.lat, lon: intent.lon };
+  const run = await formationContext(deps, intent.mode, point);
+  const anchor = run.ctx.pool.find((m) => m.userId === userId && m.intentId === intentId);
   if (!anchor) throw errors.unprocessable("INTENT_NOT_ELIGIBLE", "Complete your profile and keep the intent window in the future to search for guilds");
   anchor.windowStart = intent.windowStart > run.now ? intent.windowStart : run.now;
   anchor.windowEnd = intent.windowEnd;
   anchor.roles = anchor.roles.length > 0 ? anchor.roles : intent.rolesOffered;
-  const result = generateForIntent(run.ctx, anchor, { mode: intent.mode, maxGroupSize: intent.maxGroupSize }, maxCandidates);
-  const ids = await persistRun(deps, { ...run, territoryId: run.territory.id }, result, {
+  const place: DraftPlace = {
+    label: intent.city && intent.state ? placeLabel({ city: intent.city, state: intent.state }, "city") : intent.placeLabel,
+    city: intent.city,
+    state: intent.state,
+    point,
+    meetingPoint: intent.street ? intent.placeLabel : null,
+  };
+  const result = generateForIntent(run.ctx, anchor, { mode: intent.mode, maxGroupSize: intent.maxGroupSize, place }, maxCandidates);
+  const ids = await persistRun(deps, run, result, {
     origin: "intent",
     originIntentId: intent.id,
     proposerUserId: userId,
@@ -472,21 +480,22 @@ export async function formFromProposal(deps: AppDeps, userId: string, input: Pro
     .orderBy(desc(templates.version))
     .limit(1);
   if (!template) throw errors.validation("Unknown template", { field: "templateSlug" });
-  const run = await formationContext(deps, template.mode);
+  const chosen = resolvePlace(input.place);
+  const point = { lat: chosen.lat, lon: chosen.lon };
+  const run = await formationContext(deps, template.mode, point);
   const start = new Date(input.startAt);
   if (start.getTime() <= run.now.getTime()) throw errors.validation("The start time must be in the future", { field: "startAt" });
   const end = new Date(start.getTime() + template.durationMinutes * 60_000);
-  const anchor = await proposerAsMember(deps.db, run.ctx, userId, { start, end });
+  const anchor = await proposerAsMember(deps.db, run.ctx, userId, { start, end }, point);
   const result = generateForProposal(run.ctx, anchor, {
     template,
     start,
-    zoneId: input.zoneId,
-    venueId: input.venueId,
+    place: { label: placeLabel(chosen, "city"), city: chosen.city, state: chosen.state, point, meetingPoint: chosen.street ? placeLabel(chosen) : null },
     commitmentDeadline: new Date(input.commitmentDeadline),
     proposerRole: input.proposerRole,
     title: input.title,
   });
-  const ids = await persistRun(deps, { ...run, territoryId: run.territory.id }, result, {
+  const ids = await persistRun(deps, run, result, {
     origin: "proposal",
     originIntentId: null,
     proposerUserId: userId,
@@ -765,7 +774,7 @@ export async function raiseDispute(deps: AppDeps, userId: string, candidateId: s
 }
 
 export async function resolveDispute(deps: AppDeps, stewardUserId: string, disputeId: string, input: ResolveDisputeInput): Promise<void> {
-  if (!(await isSteward(deps, stewardUserId))) throw errors.forbidden("Only territory stewards can resolve disputes");
+  if (!(await isSteward(deps, stewardUserId))) throw errors.forbidden("Only stewards can resolve disputes");
   const now = deps.clock.now();
   await deps.db.transaction(async (tx) => {
     const [dispute] = await tx.select().from(disputes).where(eq(disputes.id, disputeId)).limit(1);
@@ -894,7 +903,25 @@ export async function processPendingEvaluations(deps: AppDeps, limit = 10): Prom
   return pending.length;
 }
 
-export async function zoneName(db: DbExecutor, zoneId: string): Promise<string> {
-  const [z] = await db.select({ name: zones.name }).from(zones).where(eq(zones.id, zoneId)).limit(1);
-  return z?.name ?? "Unknown zone";
+/**
+ * The organiser names the exact spot ("Blue Bottle on Dean St, by the window"). It can be set or
+ * changed until the plan starts and is only ever shown to members who have committed.
+ */
+export async function setMeetingPoint(deps: AppDeps, userId: string, candidateId: string, meetingPoint: string): Promise<void> {
+  const now = deps.clock.now();
+  await deps.db.transaction(async (tx) => {
+    const candidate = await lockCandidate(tx, candidateId);
+    if (candidate.isSimulated) throw errors.notFound("Guild");
+    if (candidate.proposerUserId !== userId) throw errors.forbidden("Only the organiser can set the meeting spot");
+    if (candidate.status !== "open" && candidate.status !== "formed") throw errors.conflict("NOT_EDITABLE", "The meeting spot can only be set while the group is forming or confirmed");
+    if (now.getTime() >= candidate.scheduledEnd.getTime()) throw errors.conflict("NOT_EDITABLE", "This plan has already ended");
+    const changed = candidate.meetingPoint !== meetingPoint;
+    await tx.update(candidates).set({ meetingPoint, updatedAt: now }).where(eq(candidates.id, candidateId));
+    if (!changed || candidate.status !== "formed") return;
+    const committed = (await slotsOf(tx, candidateId)).filter((s) => s.status === "accepted" && s.userId !== userId).map((s) => s.userId);
+    await recordActivity(
+      tx,
+      [...new Set(committed)].map((member) => ({ userId: member, type: "guild.meeting_point" as const, subjectType: "candidate", subjectId: candidateId, payload: { title: candidate.title } })),
+    );
+  });
 }

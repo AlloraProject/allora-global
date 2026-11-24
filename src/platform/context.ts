@@ -5,6 +5,7 @@ import type { RecordSigner } from "./crypto";
 import type { Database } from "./db/client";
 import type { FormationInferenceProvider } from "../intelligence/runtime";
 import type { IntentParser } from "../participant/intentParser";
+import type { StreetSearch } from "../places/streets";
 import type { AlloraRestClient } from "../intelligence/allora/client";
 
 export interface Logger {
@@ -22,6 +23,8 @@ export interface AppDeps {
   signer: RecordSigner;
   inference: FormationInferenceProvider;
   intentParser: IntentParser;
+  /** Street and spot suggestions for the place picker; optional refinement over the bundled city list. */
+  streets: StreetSearch;
   /** Allora network used for wallet keys, balances and transaction verification. */
   chain: AlloraRestClient;
   /** Allora network hosting the live topic shown on the network page. */

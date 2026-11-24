@@ -281,8 +281,7 @@ export const saveIdentitySchema = z.object({
 export type SaveIdentityInput = z.infer<typeof saveIdentitySchema>;
 
 export const saveMatchingSchema = z.object({
-  homeZoneId: z.string().min(1).max(64),
-  travelRadiusKm: z.number().min(0.5).max(15),
+  travelRadiusKm: z.number().min(0.5).max(50),
   maxRiskTier: z.enum(["low", "moderate"]),
 });
 export type SaveMatchingInput = z.infer<typeof saveMatchingSchema>;

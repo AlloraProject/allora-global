@@ -1,6 +1,6 @@
 /**
  * Permitted predictive context X_g for the formation topic (research paper Table 10).
- * Allowed: template, time, coarse place, role coverage, allowed history, asset terms.
+ * Allowed: template, time, city-level place, role coverage, allowed history, asset terms.
  * Prohibited: raw messages and notes, exact pre-acceptance location, inferred protected traits.
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -23,8 +23,10 @@ export interface FormationFeatures {
   mode: GuildMode;
   templateSlug: string;
   riskTier: RiskTier;
-  venueKind: string;
-  zoneCode: string;
+  /** The kind of setting this plan suits ("cafe", "park"); never a named venue. */
+  setting: string;
+  /** City-level area ("Brooklyn, NY"); never a street or coordinates. */
+  area: string;
   densityQuartile: number;
   weekdayUtc: number;
   startHourUtc: number;
@@ -49,7 +51,7 @@ export interface FormationFeatures {
   hostHistoryRate: number;
   participantCommitRate: number;
   modeHistoryN: number;
-  zoneHistoryN: number;
+  areaHistoryN: number;
   globalFormationRate: number;
 }
 
@@ -62,9 +64,8 @@ export interface FeatureBuildInput {
   mode: GuildMode;
   templateSlug: string;
   riskTier: RiskTier;
-  venueKind: string;
-  zoneId: string;
-  zoneCode: string;
+  setting: string;
+  area: string;
   densityQuartile: number;
   scheduledStart: Date;
   commitmentDeadline: Date;
@@ -86,7 +87,7 @@ export interface HistoryStats {
   hostN: number;
   hostSuccesses: number;
   modeN: number;
-  zoneN: number;
+  areaN: number;
   globalN: number;
   globalSuccesses: number;
   participantRates: Map<string, number>;
@@ -95,7 +96,7 @@ export interface HistoryStats {
 /** Aggregates from final, non-void outcomes and past commitment responses. */
 export async function loadHistory(
   db: DbExecutor,
-  args: { templateSlug: string; proposerUserId: string | null; mode: GuildMode; zoneId: string; participantIds: string[] },
+  args: { templateSlug: string; proposerUserId: string | null; mode: GuildMode; area: { city: string | null; state: string | null } | null; participantIds: string[] },
 ): Promise<HistoryStats> {
   const finalOutcomes = await db
     .select({
@@ -103,7 +104,8 @@ export async function loadHistory(
       templateSlug: templates.slug,
       proposer: candidates.proposerUserId,
       mode: candidates.mode,
-      zoneId: candidates.zoneId,
+      city: candidates.city,
+      state: candidates.state,
     })
     .from(outcomes)
     .innerJoin(candidates, eq(candidates.id, outcomes.candidateId))
@@ -116,7 +118,7 @@ export async function loadHistory(
     hostN: 0,
     hostSuccesses: 0,
     modeN: 0,
-    zoneN: 0,
+    areaN: 0,
     globalN: finalOutcomes.length,
     globalSuccesses: 0,
     participantRates: new Map(),
@@ -132,7 +134,7 @@ export async function loadHistory(
       stats.hostSuccesses += o.value;
     }
     if (o.mode === args.mode) stats.modeN += 1;
-    if (o.zoneId === args.zoneId) stats.zoneN += 1;
+    if (args.area && o.city === args.area.city && o.state === args.area.state) stats.areaN += 1;
   }
 
   if (args.participantIds.length > 0) {
@@ -179,8 +181,8 @@ export function buildFeatures(input: FeatureBuildInput, history: HistoryStats): 
     mode: input.mode,
     templateSlug: input.templateSlug,
     riskTier: input.riskTier,
-    venueKind: input.venueKind,
-    zoneCode: input.zoneCode,
+    setting: input.setting,
+    area: input.area,
     densityQuartile: input.densityQuartile,
     weekdayUtc: day,
     startHourUtc: input.scheduledStart.getUTCHours(),
@@ -205,7 +207,7 @@ export function buildFeatures(input: FeatureBuildInput, history: HistoryStats): 
     hostHistoryRate: hostRate,
     participantCommitRate: mean(participantRates),
     modeHistoryN: history.modeN,
-    zoneHistoryN: history.zoneN,
+    areaHistoryN: history.areaN,
     globalFormationRate: globalRate,
   };
   return { features, structure: input.structure };

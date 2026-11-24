@@ -1,17 +1,18 @@
 /**
- * Deterministic development data for the pilot territory (research paper §9.3: density-first launch).
+ * Deterministic starting data.
  *
- * Catalog rows (territory, zones, venues, roles, templates, formation topic and workers) use stable
- * ids and are inserted only when missing; existing rows are never overwritten. Demo participants are
- * flagged `is_demo`, have no password (they cannot sign in), use reserved `.invalid` emails, and are
- * driven only by the participant simulator. Their intents are created relative to the seed date.
+ * Catalog rows (roles, templates, formation topic and workers) use stable ids and are inserted only
+ * when missing; existing rows are never overwritten. Practice partners are flagged `is_demo`, have
+ * no password (they cannot sign in), use reserved `.invalid` emails, and are driven only by the
+ * participant simulator. They have no address: matching places them near whoever is asking, so a
+ * new member anywhere has someone to practise with. Their asks are created relative to the seed date.
  *
  *   npm run db:seed                 insert anything missing
  *   npm run db:seed:refresh-demo    withdraw active demo intents and create fresh ones from now
  */
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, lt } from "drizzle-orm";
 import { ASSETS, parseUnits, type GuildMode, type RiskTier } from "@allora-global/shared/domain";
 import { createRng, normalDraw } from "@allora-global/shared/synthesis";
 import { config } from "../config";
@@ -26,12 +27,9 @@ import {
   roles,
   simulatedAccounts,
   templates,
-  territories,
   topicWorkers,
   topics,
   user,
-  venues,
-  zones,
   type AssetTerms,
   type TemplatePolicy,
   type TemplateRole,
@@ -42,50 +40,8 @@ import { FORMATION_EVIDENCE_RULE } from "../../execution/outcomes";
 import { seedField } from "./seedField";
 import { seedShowcase } from "../../application/social/showcase";
 
-const TERRITORY_ID = "territory-meridian";
 const allo = (v: string) => parseUnits(v, ASSETS.ALLO.decimals).toString();
 const usdc = (v: string) => parseUnits(v, ASSETS.USDC_SIM.decimals).toString();
-
-const ZONES: Array<{ code: string; name: string; kind: string; q: number; r: number }> = [
-  { code: "LQ", name: "Library Quarter", kind: "campus", q: 0, r: 0 },
-  { code: "IY", name: "Innovation Yard", kind: "coworking", q: 1, r: -1 },
-  { code: "MS", name: "Market Street", kind: "market", q: 1, r: 0 },
-  { code: "RC", name: "Riverside Courts", kind: "sports", q: 0, r: 1 },
-  { code: "SR", name: "Studio Row", kind: "studio", q: -1, r: 1 },
-  { code: "NL", name: "North Lawn", kind: "campus", q: -1, r: 0 },
-  { code: "TH", name: "Transit Hub", kind: "transit", q: 0, r: -1 },
-  { code: "ML", name: "Makers' Lane", kind: "studio", q: 2, r: -2 },
-  { code: "OM", name: "Old Mill", kind: "community", q: 2, r: -1 },
-  { code: "CS", name: "Canal Steps", kind: "coworking", q: 2, r: 0 },
-  { code: "SP", name: "Science Park", kind: "campus", q: 1, r: 1 },
-  { code: "BE", name: "Botanic Edge", kind: "park", q: 0, r: 2 },
-  { code: "HC", name: "Harbor Commons", kind: "dining", q: -1, r: 2 },
-  { code: "CQ", name: "Chapel Square", kind: "cafe-district", q: -2, r: 2 },
-  { code: "EG", name: "East Gate", kind: "residential", q: -2, r: 1 },
-  { code: "LA", name: "Lantern Alley", kind: "cafe-district", q: -2, r: 0 },
-  { code: "FD", name: "Foundry Docks", kind: "industrial", q: -1, r: -1 },
-  { code: "WF", name: "West Fields", kind: "sports", q: 0, r: -2 },
-  { code: "OH", name: "Observatory Hill", kind: "park", q: 1, r: -2 },
-];
-
-const VENUES: Array<{ slug: string; zone: string; name: string; kind: string; capacity: number; riskTier: RiskTier; accessibility: string; meetingPoint: string }> = [
-  { slug: "innovation-yard-room-b", zone: "IY", name: "Innovation Yard Room B", kind: "coworking", capacity: 8, riskTier: "moderate", accessibility: "Step-free, lift", meetingPoint: "Innovation Yard, Unit 4B, second floor; ask for Room B at reception." },
-  { slug: "canal-steps-loft", zone: "CS", name: "Canal Steps Coworking Loft", kind: "coworking", capacity: 10, riskTier: "moderate", accessibility: "Lift, quiet room", meetingPoint: "Canal Steps 12, top floor loft; buzzer 'Loft'." },
-  { slug: "riverside-courts", zone: "RC", name: "Riverside Five-a-side Courts", kind: "sports", capacity: 14, riskTier: "low", accessibility: "Changing rooms, step-free", meetingPoint: "Riverside Courts, pitch 2 gate by the boathouse." },
-  { slug: "west-fields-pitch-3", zone: "WF", name: "West Fields Pitch 3", kind: "sports", capacity: 16, riskTier: "low", accessibility: "Grass pitch, portable toilets", meetingPoint: "West Fields, Pitch 3 next to the floodlight tower." },
-  { slug: "lantern-cafe", zone: "LA", name: "Lantern Café back room", kind: "cafe", capacity: 8, riskTier: "low", accessibility: "One small step at entrance", meetingPoint: "Lantern Café, back room behind the counter." },
-  { slug: "old-mill-community-room", zone: "OM", name: "Old Mill Community Room", kind: "community", capacity: 12, riskTier: "low", accessibility: "Step-free, hearing loop", meetingPoint: "Old Mill, ground floor community room (door C)." },
-  { slug: "library-seminar-2", zone: "LQ", name: "Library Seminar Room 2", kind: "learning", capacity: 14, riskTier: "low", accessibility: "Step-free, hearing loop", meetingPoint: "Main Library, level 1, Seminar Room 2." },
-  { slug: "science-park-pod", zone: "SP", name: "Science Park Lecture Pod", kind: "learning", capacity: 10, riskTier: "low", accessibility: "Step-free", meetingPoint: "Science Park building C, lecture pod 3." },
-  { slug: "food-hall-table-12", zone: "MS", name: "Market Street Food Hall", kind: "dining", capacity: 8, riskTier: "low", accessibility: "Step-free, shared seating", meetingPoint: "Market Street Food Hall, long table 12 under the clock." },
-  { slug: "harbor-bistro", zone: "HC", name: "Harbor Commons Bistro", kind: "dining", capacity: 10, riskTier: "low", accessibility: "Step-free", meetingPoint: "Harbor Commons Bistro, reserved corner by the window." },
-  { slug: "botanic-gate", zone: "BE", name: "Botanic Edge Gardens", kind: "park", capacity: 20, riskTier: "low", accessibility: "Paved main path", meetingPoint: "Botanic Edge, east gate beside the glasshouse." },
-  { slug: "observatory-lookout", zone: "OH", name: "Observatory Hill Lookout", kind: "park", capacity: 20, riskTier: "low", accessibility: "Steep path, benches", meetingPoint: "Observatory Hill, lookout platform at the summit." },
-  { slug: "market-stalls", zone: "MS", name: "Market Street Saturday Stalls", kind: "market", capacity: 12, riskTier: "moderate", accessibility: "Street level", meetingPoint: "Market Street, stall row D (north end)." },
-  { slug: "studio-row-print", zone: "SR", name: "Studio Row Print Shop", kind: "studio", capacity: 6, riskTier: "low", accessibility: "Step-free", meetingPoint: "Studio Row 7, print shop rear studio." },
-  { slug: "makers-lane-workshop", zone: "ML", name: "Makers' Lane Workshop", kind: "studio", capacity: 8, riskTier: "moderate", accessibility: "Workshop induction required", meetingPoint: "Makers' Lane 3, workshop entrance on the side alley." },
-  { slug: "chapel-square-cafe", zone: "CQ", name: "Chapel Square Café", kind: "cafe", capacity: 10, riskTier: "low", accessibility: "Step-free", meetingPoint: "Chapel Square Café, upstairs room." },
-];
 
 const ROLES: Array<{ slug: string; name: string; description: string; modes: GuildMode[]; credentialRequired?: boolean }> = [
   { slug: "developer", name: "Developer", description: "Builds software or hardware prototypes", modes: ["work", "build"] },
@@ -327,45 +283,51 @@ const TEMPLATES: TemplateSeed[] = [
   },
 ];
 
-/** Demo participants: [handle, display name, home zone, roles]. The first role's mode is their primary mode. */
-const DEMO_PEOPLE: Array<[string, string, string, string[]]> = [
-  ["amara_o", "Amara O.", "LQ", ["player", "host", "participant"]],
-  ["jonas_k", "Jonas K.", "RC", ["player", "goalkeeper"]],
-  ["li_wei", "Li W.", "IY", ["developer", "learner"]],
-  ["sofia_r", "Sofia R.", "MS", ["participant", "photographer", "player"]],
-  ["mateo_g", "Mateo G.", "RC", ["player", "cook"]],
-  ["priya_n", "Priya N.", "IY", ["designer", "writer"]],
-  ["kwame_a", "Kwame A.", "WF", ["goalkeeper", "player"]],
-  ["elena_v", "Elena V.", "LQ", ["mentor", "translator"]],
-  ["noah_b", "Noah B.", "CS", ["developer", "player"]],
-  ["yuki_t", "Yuki T.", "SR", ["photographer", "designer"]],
-  ["omar_h", "Omar H.", "RC", ["player", "participant"]],
-  ["freya_l", "Freya L.", "LQ", ["learner", "player"]],
-  ["diego_m", "Diego M.", "MS", ["musician", "player"]],
-  ["aisha_s", "Aisha S.", "SP", ["mentor", "facilitator"]],
-  ["lukas_w", "Lukas W.", "IY", ["developer", "product"]],
-  ["mei_c", "Mei C.", "HC", ["host", "translator", "participant"]],
-  ["tomas_p", "Tomás P.", "WF", ["player", "referee"]],
-  ["zara_i", "Zara I.", "LA", ["participant", "learner"]],
-  ["ravi_d", "Ravi D.", "CS", ["product", "developer"]],
-  ["clara_j", "Clara J.", "SR", ["writer", "photographer"]],
-  ["ibrahim_f", "Ibrahim F.", "TH", ["player", "learner"]],
-  ["hana_y", "Hana Y.", "LQ", ["learner", "translator"]],
-  ["felix_n", "Felix N.", "RC", ["goalkeeper", "player"]],
-  ["lucia_e", "Lucía E.", "CQ", ["host", "cook", "participant"]],
-  ["sami_q", "Sami Q.", "MS", ["cook", "organizer"]],
-  ["nadia_z", "Nadia Z.", "BE", ["photographer", "participant"]],
-  ["arjun_r", "Arjun R.", "SP", ["learner", "developer"]],
-  ["ines_b", "Inês B.", "SR", ["designer", "photographer"]],
-  ["oscar_t", "Oscar T.", "RC", ["player", "host"]],
-  ["leila_m", "Leila M.", "OM", ["organizer", "musician", "host"]],
-  ["ben_c", "Ben C.", "NL", ["player", "learner"]],
-  ["maya_k", "Maya K.", "LA", ["translator", "participant"]],
-  ["theo_d", "Théo D.", "ML", ["musician", "writer"]],
-  ["chiara_s", "Chiara S.", "HC", ["participant", "cook"]],
-  ["emeka_u", "Emeka U.", "WF", ["player", "photographer"]],
-  ["ana_p", "Ana P.", "NL", ["writer", "learner"]],
+/** Practice partners: [handle, display name, roles]. The first role's mode is their primary mode. */
+const DEMO_PEOPLE: Array<[string, string, string[]]> = [
+  ["amara_o", "Amara O.", ["player", "host", "participant"]],
+  ["jonas_k", "Jonas K.", ["player", "goalkeeper"]],
+  ["li_wei", "Li W.", ["developer", "learner"]],
+  ["sofia_r", "Sofia R.", ["participant", "photographer", "player"]],
+  ["mateo_g", "Mateo G.", ["player", "cook"]],
+  ["priya_n", "Priya N.", ["designer", "writer"]],
+  ["kwame_a", "Kwame A.", ["goalkeeper", "player"]],
+  ["elena_v", "Elena V.", ["mentor", "translator"]],
+  ["noah_b", "Noah B.", ["developer", "player"]],
+  ["yuki_t", "Yuki T.", ["photographer", "designer"]],
+  ["omar_h", "Omar H.", ["player", "participant"]],
+  ["freya_l", "Freya L.", ["learner", "player"]],
+  ["diego_m", "Diego M.", ["musician", "player"]],
+  ["aisha_s", "Aisha S.", ["mentor", "facilitator"]],
+  ["lukas_w", "Lukas W.", ["developer", "product"]],
+  ["mei_c", "Mei C.", ["host", "translator", "participant"]],
+  ["tomas_p", "Tomás P.", ["player", "referee"]],
+  ["zara_i", "Zara I.", ["participant", "learner"]],
+  ["ravi_d", "Ravi D.", ["product", "developer"]],
+  ["clara_j", "Clara J.", ["writer", "photographer"]],
+  ["ibrahim_f", "Ibrahim F.", ["player", "learner"]],
+  ["hana_y", "Hana Y.", ["learner", "translator"]],
+  ["felix_n", "Felix N.", ["goalkeeper", "player"]],
+  ["lucia_e", "Lucía E.", ["host", "cook", "participant"]],
+  ["sami_q", "Sami Q.", ["cook", "organizer"]],
+  ["nadia_z", "Nadia Z.", ["photographer", "participant"]],
+  ["arjun_r", "Arjun R.", ["learner", "developer"]],
+  ["ines_b", "Inês B.", ["designer", "photographer"]],
+  ["oscar_t", "Oscar T.", ["player", "host"]],
+  ["leila_m", "Leila M.", ["organizer", "musician", "host"]],
+  ["ben_c", "Ben C.", ["player", "learner"]],
+  ["maya_k", "Maya K.", ["translator", "participant"]],
+  ["theo_d", "Théo D.", ["musician", "writer"]],
+  ["chiara_s", "Chiara S.", ["participant", "cook"]],
+  ["emeka_u", "Emeka U.", ["player", "photographer"]],
+  ["ana_p", "Ana P.", ["writer", "learner"]],
 ];
+
+const DEMO_IDS = DEMO_PEOPLE.map(([handle]) => `demo-${handle}`);
+const PRACTICE_BIO = "Practice partner. Replies are simulated so you can try AI matching at any time.";
+const PRACTICE_PLACE = "Near you";
+const PRACTICE_NOTE = "Practice partner availability (simulated)";
+const PRACTICE_WINDOW_HOURS = 7 * 24;
 
 const ROLE_MODE = new Map(ROLES.map((r) => [r.slug, r.modes[0] as GuildMode]));
 const BUDGET_BY_MODE: Partial<Record<GuildMode, string>> = { play: "12", learn: "15", social: "10" };
@@ -375,38 +337,6 @@ function utcDayStamp(d: Date): string {
 }
 
 async function seedCatalog(db: Database): Promise<void> {
-  await db
-    .insert(territories)
-    .values({
-      id: TERRITORY_ID,
-      slug: "meridian",
-      name: "Meridian Campus District",
-      description: "Demo pilot territory: a walkable university and coworking district with recurring venues (research paper §9.3). Not a real place.",
-      cellSizeKm: 0.6,
-      isDemo: true,
-    })
-    .onConflictDoNothing();
-  await db
-    .insert(zones)
-    .values(ZONES.map((z) => ({ id: `zone-${z.code.toLowerCase()}`, territoryId: TERRITORY_ID, code: z.code, name: z.name, kind: z.kind, q: z.q, r: z.r })))
-    .onConflictDoNothing();
-  await db
-    .insert(venues)
-    .values(
-      VENUES.map((v) => ({
-        id: `venue-${v.slug}`,
-        territoryId: TERRITORY_ID,
-        zoneId: `zone-${v.zone.toLowerCase()}`,
-        name: v.name,
-        kind: v.kind,
-        capacity: v.capacity,
-        riskTier: v.riskTier,
-        isPublic: true,
-        accessibility: v.accessibility,
-        meetingPoint: v.meetingPoint,
-      })),
-    )
-    .onConflictDoNothing();
   await db
     .insert(roles)
     .values(ROLES.map((r) => ({ slug: r.slug, name: r.name, description: r.description, modes: r.modes, credentialRequired: r.credentialRequired ?? false })))
@@ -427,7 +357,7 @@ async function seedCatalog(db: Database): Promise<void> {
   const topicSpec = {
     key: FORMATION_TOPIC_KEY,
     version: 1,
-    name: "Formation quorum (Meridian pilot)",
+    name: "Formation quorum",
     target: "Probability that a scheduled, eligible guild reaches its mandatory-role commitment quorum by the commitment deadline",
     unit: "Probability in [0, 1]",
     loss: "Brier score; log loss reported as a safety diagnostic",
@@ -435,7 +365,7 @@ async function seedCatalog(db: Database): Promise<void> {
     contextSchema: [
       "template, mode, risk tier",
       "weekday and start hour (UTC), lead time",
-      "coarse zone and its density quartile, venue kind",
+      "city-level place and its local density, kind of setting",
       "role coverage, slack per role, group size",
       "reciprocal and directional acceptance estimates",
       "cost share relative to stated budgets, bond, sponsorship",
@@ -489,7 +419,7 @@ async function seedDemoPeople(db: Database): Promise<string[]> {
     [16, 23],
   ];
   const ids: string[] = [];
-  for (const [handle, name, zone, roleSlugs] of DEMO_PEOPLE) {
+  for (const [handle, name, roleSlugs] of DEMO_PEOPLE) {
     const id = `demo-${handle}`;
     ids.push(id);
     const traits = {
@@ -508,8 +438,7 @@ async function seedDemoPeople(db: Database): Promise<string[]> {
         userId: id,
         displayName: name,
         handle,
-        bio: "Demo participant. Responses are generated by the participant simulator.",
-        homeZoneId: `zone-${zone.toLowerCase()}`,
+        bio: PRACTICE_BIO,
         travelRadiusKm: Math.round((2 + 3 * rng()) * 10) / 10,
         maxRiskTier: rng() < 0.6 ? "moderate" : "low",
         ageConfirmedAt: new Date("2026-01-01T00:00:00Z"),
@@ -533,19 +462,21 @@ async function seedDemoPeople(db: Database): Promise<string[]> {
   return ids;
 }
 
-/** Each demo participant gets a broad availability intent in their primary mode and, for some, a second-mode evening. */
+/**
+ * Each practice partner gets a broad availability ask in their primary mode and, for some, a
+ * second-mode evening. The asks carry no coordinates: matching places partners near the asker.
+ */
 async function seedDemoIntents(db: Database, now: Date, refresh: boolean): Promise<number> {
-  const demoIds = DEMO_PEOPLE.map(([handle]) => `demo-${handle}`);
   if (refresh) {
     await db
       .update(intents)
       .set({ status: "withdrawn", updatedAt: now })
-      .where(and(inArray(intents.userId, demoIds), eq(intents.status, "active")));
+      .where(and(inArray(intents.userId, DEMO_IDS), eq(intents.status, "active")));
   }
-  const stamp = refresh ? `${utcDayStamp(now)}-${now.getUTCHours()}${now.getUTCMinutes()}` : utcDayStamp(now);
+  const stamp = `${utcDayStamp(now)}-${String(now.getUTCHours()).padStart(2, "0")}${String(now.getUTCMinutes()).padStart(2, "0")}`;
   const rng = createRng(`allora-global:seed:demo-intents:${stamp}`);
   const rows: Array<typeof intents.$inferInsert> = [];
-  for (const [handle, , zone, roleSlugs] of DEMO_PEOPLE) {
+  for (const [handle, , roleSlugs] of DEMO_PEOPLE) {
     const userId = `demo-${handle}`;
     const primary = ROLE_MODE.get(roleSlugs[0]!) ?? "social";
     const forMode = (mode: GuildMode) => roleSlugs.filter((r) => ROLES.find((x) => x.slug === r)?.modes.includes(mode));
@@ -553,19 +484,18 @@ async function seedDemoIntents(db: Database, now: Date, refresh: boolean): Promi
     rows.push({
       id: `demo-intent-${handle}-a-${stamp}`,
       userId,
-      territoryId: TERRITORY_ID,
       mode: primary,
       rolesOffered: forMode(primary),
       templateInterests: [],
       windowStart: new Date(now.getTime() - HOUR),
-      windowEnd: new Date(now.getTime() + 72 * HOUR),
-      zoneId: `zone-${zone.toLowerCase()}`,
+      windowEnd: new Date(now.getTime() + PRACTICE_WINDOW_HOURS * HOUR),
+      placeLabel: PRACTICE_PLACE,
       radiusKm: Math.round((2.5 + 2.5 * rng()) * 10) / 10,
       ...budgetFor(primary),
-      note: "Demo availability (simulated participant)",
+      note: PRACTICE_NOTE,
       parsedBy: "manual",
       status: "active",
-      expiresAt: new Date(now.getTime() + 72 * HOUR),
+      expiresAt: new Date(now.getTime() + PRACTICE_WINDOW_HOURS * HOUR),
     });
     const secondaryRole = roleSlugs.find((r) => ROLE_MODE.get(r) !== primary);
     if (secondaryRole && rng() < 0.6) {
@@ -575,16 +505,15 @@ async function seedDemoIntents(db: Database, now: Date, refresh: boolean): Promi
       rows.push({
         id: `demo-intent-${handle}-b-${stamp}`,
         userId,
-        territoryId: TERRITORY_ID,
         mode,
         rolesOffered: forMode(mode),
         templateInterests: [],
         windowStart: start,
         windowEnd: new Date(start.getTime() + 6 * HOUR),
-        zoneId: `zone-${zone.toLowerCase()}`,
+        placeLabel: PRACTICE_PLACE,
         radiusKm: Math.round((2 + 3 * rng()) * 10) / 10,
         ...budgetFor(mode),
-        note: "Demo availability (simulated participant)",
+        note: PRACTICE_NOTE,
         parsedBy: "manual",
         status: "active",
         expiresAt: new Date(start.getTime() + 6 * HOUR),
@@ -595,24 +524,40 @@ async function seedDemoIntents(db: Database, now: Date, refresh: boolean): Promi
   return inserted.length;
 }
 
+/**
+ * Keep practice partners available. Their broad asks cover the next week; once fewer than half of
+ * them still cover the next three days, a fresh set is opened from now. Runs at start-up and from
+ * the scheduler, so matching always has someone to work with.
+ */
+export async function ensurePracticePartners(db: Database, now: Date): Promise<number> {
+  const covering = await db
+    .selectDistinct({ userId: intents.userId })
+    .from(intents)
+    .where(
+      and(
+        inArray(intents.userId, DEMO_IDS),
+        eq(intents.status, "active"),
+        lt(intents.windowStart, new Date(now.getTime() + 6 * HOUR)),
+        gt(intents.windowEnd, new Date(now.getTime() + 72 * HOUR)),
+      ),
+    );
+  return covering.length * 2 >= DEMO_IDS.length ? 0 : seedDemoIntents(db, now, true);
+}
+
 export async function seed(db: Database, options: { now?: Date; refreshDemo?: boolean } = {}): Promise<{ intents: number }> {
   const now = options.now ?? new Date();
   await seedCatalog(db);
   await seedDemoPeople(db);
   await seedField(db, now);
   await seedShowcase(db, now);
-  const active = await db
-    .select({ id: intents.id })
-    .from(intents)
-    .where(and(inArray(intents.userId, DEMO_PEOPLE.map(([h]) => `demo-${h}`)), eq(intents.status, "active")));
-  const shouldCreate = options.refreshDemo || active.length === 0;
-  return { intents: shouldCreate ? await seedDemoIntents(db, now, Boolean(options.refreshDemo)) : 0 };
+  return { intents: options.refreshDemo ? await seedDemoIntents(db, now, true) : await ensurePracticePartners(db, now) };
 }
 
 const isEntrypoint = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isEntrypoint) {
   const configured = process.env.SEED_DATABASE_URL ?? config().DATABASE_URL;
   const url = await resolveDatabaseUrl(configured);
+  if (url === null) process.exit(0);
   const handle = createDatabase(url, 2);
   seed(handle.db, { refreshDemo: process.argv.includes("--refresh-demo") })
     .then((result) => {

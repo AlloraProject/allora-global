@@ -6,6 +6,8 @@ import { sql } from "drizzle-orm";
 import { Secp256k1HdWallet } from "@cosmjs/amino";
 import { Bip39, Random } from "@cosmjs/crypto";
 import type { FastifyInstance } from "fastify";
+import type { PlaceInput } from "@allora-global/shared/contracts";
+import { findCity } from "../../src/places/cities";
 import { loadConfig, type AppConfig } from "../../src/platform/config";
 import { ManualClock } from "../../src/platform/clock";
 import { buildDeps } from "../../src/platform/bootstrap";
@@ -119,22 +121,27 @@ export async function signUp(h: Harness, email: string, password = "correct-hors
   return { cookie: cookies, userId: body.user.id, email };
 }
 
-export async function onboard(h: Harness, session: Session, opts: { handle: string; zoneId?: string; roles: string[]; maxRiskTier?: "low" | "moderate" }) {
-  const profile = await call(h, "PUT", "/api/me/profile", {
-    session,
-    body: {
-      displayName: opts.handle,
-      handle: opts.handle,
-      bio: "",
-      homeZoneId: opts.zoneId ?? "zone-lq",
-      travelRadiusKm: 4,
-      maxRiskTier: opts.maxRiskTier ?? "moderate",
-      ageConfirmed: true,
-    },
-  });
-  if (profile.status !== 200) throw new Error(`profile failed: ${JSON.stringify(profile.body)}`);
-  const roles = await call(h, "PUT", "/api/me/roles", { session, body: { roles: opts.roles } });
-  if (roles.status !== 200) throw new Error(`roles failed: ${JSON.stringify(roles.body)}`);
+/** A real city from the bundled list, as the place picker would submit it. */
+export function cityPlace(name: string, state: string, street: string | null = null): PlaceInput {
+  const city = findCity(name, state);
+  if (!city) throw new Error(`${name}, ${state} is not in the bundled city list`);
+  return { state: city.state, city: city.name, street, lat: city.lat, lon: city.lon };
+}
+
+export const AUSTIN = cityPlace("Austin", "TX");
+
+/** Profile, location, matching preferences and roles: everything AI matching needs. */
+export async function onboard(h: Harness, session: Session, opts: { handle: string; place?: PlaceInput; roles: string[]; maxRiskTier?: "low" | "moderate" }) {
+  const steps: Array<[string, unknown]> = [
+    ["/api/me/identity", { displayName: opts.handle, handle: opts.handle, ageConfirmed: true }],
+    ["/api/me/place", opts.place ?? AUSTIN],
+    ["/api/me/matching", { travelRadiusKm: 4, maxRiskTier: opts.maxRiskTier ?? "moderate" }],
+    ["/api/me/roles", { roles: opts.roles }],
+  ];
+  for (const [url, body] of steps) {
+    const response = await call(h, "PUT", url, { session, body });
+    if (response.status !== 200) throw new Error(`${url} failed: ${JSON.stringify(response.body)}`);
+  }
 }
 
 /** A throwaway allo1 key that produces real ADR-036 signatures. */

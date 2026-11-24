@@ -6,8 +6,7 @@ import { uuidv7 } from "../../platform/ids";
 
 const MAX_BYTES = 1_500_000;
 const DAILY_LIMIT = 40;
-const MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
-type Mime = (typeof MIMES)[number];
+type Mime = "image/jpeg" | "image/png" | "image/webp";
 
 function pngSize(bytes: Buffer): { width: number; height: number } | null {
   if (bytes.length < 24 || bytes.readUInt32BE(0) !== 0x89504e47 || bytes.toString("ascii", 12, 16) !== "IHDR") return null;

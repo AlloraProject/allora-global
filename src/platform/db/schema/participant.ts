@@ -20,7 +20,7 @@ import {
 import type { AssetCode, GuildMode, IntentStatus, RiskTier, WalletProvider } from "@allora-global/shared/domain";
 import type { NotificationSettings, PrivacySettings } from "@allora-global/shared/social";
 import { user } from "./auth";
-import { roles, territories, zones } from "./application";
+import { roles } from "./application";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -43,11 +43,13 @@ export const profiles = pgTable(
     bio: text("bio").notNull().default(""),
     /** Chosen file in the portrait library. Empty until the member picks one. */
     avatarKey: text("avatar_key"),
-    homeZoneId: text("home_zone_id").references(() => zones.id),
-    /** Device coordinates. A home zone is a formation area; this is where the member actually is. */
+    /** Where the member really is. Matching, nearby suggestions and People on Earth all read this one place. */
     placeLat: doublePrecision("place_lat"),
     placeLon: doublePrecision("place_lon"),
     placeLabel: text("place_label"),
+    placeCity: text("place_city"),
+    placeState: text("place_state"),
+    placeStreet: text("place_street"),
     travelRadiusKm: doublePrecision("travel_radius_km").notNull().default(3),
     maxRiskTier: text("max_risk_tier").$type<RiskTier>().notNull().default("low"),
     ageConfirmedAt: ts("age_confirmed_at"),
@@ -79,7 +81,7 @@ export const profiles = pgTable(
     check("profiles_radius_chk", sql`${t.travelRadiusKm} > 0 and ${t.travelRadiusKm} <= 50`),
     check(
       "profiles_place_chk",
-      sql`(${t.placeLat} is null and ${t.placeLon} is null and ${t.placeLabel} is null) or (${t.placeLat} between -90 and 90 and ${t.placeLon} between -180 and 180 and char_length(${t.placeLabel}) between 2 and 80)`,
+      sql`(${t.placeLat} is null and ${t.placeLon} is null and ${t.placeLabel} is null) or (${t.placeLat} between -90 and 90 and ${t.placeLon} between -180 and 180 and char_length(${t.placeLabel}) between 2 and 240)`,
     ),
   ],
 );
@@ -166,17 +168,19 @@ export const intents = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    territoryId: text("territory_id")
-      .notNull()
-      .references(() => territories.id),
     mode: text("mode").$type<GuildMode>().notNull(),
     rolesOffered: text("roles_offered").array().notNull(),
     templateInterests: text("template_interests").array().notNull().default(sql`'{}'::text[]`),
     windowStart: ts("window_start").notNull(),
     windowEnd: ts("window_end").notNull(),
-    zoneId: text("zone_id")
-      .notNull()
-      .references(() => zones.id),
+    /** Where the member wants it to happen: a real city, optionally a street or spot. */
+    placeLabel: text("place_label").notNull(),
+    city: text("city"),
+    state: text("state"),
+    street: text("street"),
+    /** Null only for simulated practice partners, who are placed near whoever is asking. */
+    lat: doublePrecision("lat"),
+    lon: doublePrecision("lon"),
     radiusKm: doublePrecision("radius_km").notNull(),
     budgetAsset: text("budget_asset").$type<AssetCode>(),
     budgetAmount: numeric("budget_amount", { precision: 78, scale: 0 }),
@@ -189,9 +193,10 @@ export const intents = pgTable(
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
   (t) => [
-    index("intents_pool_idx").on(t.territoryId, t.status, t.mode),
+    index("intents_pool_idx").on(t.status, t.mode),
     index("intents_user_idx").on(t.userId, t.createdAt),
     check("intents_window_chk", sql`${t.windowEnd} > ${t.windowStart}`),
+    check("intents_point_chk", sql`(${t.lat} is null) = (${t.lon} is null)`),
     check("intents_status_chk", sql`${t.status} in ('active','withdrawn','expired')`),
   ],
 );

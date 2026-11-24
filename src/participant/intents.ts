@@ -2,16 +2,17 @@ import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { ASSETS, parseUnits } from "@allora-global/shared/domain";
 import type { CreateIntentInput, IntentDto } from "@allora-global/shared/contracts";
 import type { DbExecutor } from "../platform/db/client";
-import { candidateSlots, candidates, intents, participantRoles, templates, zones } from "../platform/db/schema";
+import { placeLabel } from "@allora-global/shared/social";
+import { candidateSlots, candidates, intents, participantRoles, templates } from "../platform/db/schema";
 import { errors } from "../platform/errors";
 import { uuidv7 } from "../platform/ids";
 import { DAY } from "../platform/clock";
 import { recordActivity } from "../application/activity";
-import { loadTerritory } from "../application/territory";
+import { resolvePlace } from "../places/resolve";
 
 type IntentRow = typeof intents.$inferSelect;
 
-export function toIntentDto(row: IntentRow, zoneName: string, candidateCount: number): IntentDto {
+export function toIntentDto(row: IntentRow, candidateCount: number): IntentDto {
   return {
     id: row.id,
     mode: row.mode,
@@ -19,8 +20,7 @@ export function toIntentDto(row: IntentRow, zoneName: string, candidateCount: nu
     templateInterests: row.templateInterests,
     windowStart: row.windowStart.toISOString(),
     windowEnd: row.windowEnd.toISOString(),
-    zoneId: row.zoneId,
-    zoneName,
+    place: { label: row.placeLabel, city: row.city, state: row.state, street: row.street, lat: row.lat, lon: row.lon },
     radiusKm: row.radiusKm,
     budget: row.budgetAsset && row.budgetAmount !== null ? { asset: row.budgetAsset, amount: row.budgetAmount } : null,
     maxGroupSize: row.maxGroupSize,
@@ -39,9 +39,7 @@ export async function createIntent(db: DbExecutor, userId: string, input: Create
   if (end.getTime() <= now.getTime()) throw errors.validation("The availability window has already ended", { field: "windowEnd" });
   if (start.getTime() > now.getTime() + 30 * DAY) throw errors.validation("Intents can look at most 30 days ahead", { field: "windowStart" });
 
-  const { territory } = await loadTerritory(db);
-  const [zone] = await db.select().from(zones).where(and(eq(zones.id, input.zoneId), eq(zones.territoryId, territory.id))).limit(1);
-  if (!zone) throw errors.validation("Unknown zone", { field: "zoneId" });
+  const place = resolvePlace(input.place);
 
   const declared = await db.select({ slug: participantRoles.roleSlug }).from(participantRoles).where(eq(participantRoles.userId, userId));
   const declaredSet = new Set(declared.map((d) => d.slug));
@@ -73,13 +71,17 @@ export async function createIntent(db: DbExecutor, userId: string, input: Create
     .values({
       id: uuidv7(),
       userId,
-      territoryId: territory.id,
       mode: input.mode,
       rolesOffered: [...new Set(input.rolesOffered)],
       templateInterests: [...new Set(input.templateInterests)],
       windowStart: start < now ? now : start,
       windowEnd: end,
-      zoneId: zone.id,
+      placeLabel: placeLabel(place),
+      city: place.city,
+      state: place.state,
+      street: place.street,
+      lat: place.lat,
+      lon: place.lon,
       radiusKm: input.radiusKm,
       budgetAsset: input.budget?.asset ?? null,
       budgetAmount,
@@ -95,21 +97,15 @@ export async function createIntent(db: DbExecutor, userId: string, input: Create
 }
 
 export async function listIntents(db: DbExecutor, userId: string): Promise<IntentDto[]> {
-  const rows = await db
-    .select({ intent: intents, zoneName: zones.name })
-    .from(intents)
-    .innerJoin(zones, eq(zones.id, intents.zoneId))
-    .where(eq(intents.userId, userId))
-    .orderBy(desc(intents.createdAt))
-    .limit(100);
+  const rows = await db.select().from(intents).where(eq(intents.userId, userId)).orderBy(desc(intents.createdAt)).limit(100);
   if (rows.length === 0) return [];
   const counts = await db
     .select({ intentId: candidates.originIntentId, n: sql<number>`count(*)` })
     .from(candidates)
-    .where(inArray(candidates.originIntentId, rows.map((r) => r.intent.id)))
+    .where(inArray(candidates.originIntentId, rows.map((r) => r.id)))
     .groupBy(candidates.originIntentId);
   const countMap = new Map(counts.map((c) => [c.intentId, Number(c.n)]));
-  return rows.map((r) => toIntentDto(r.intent, r.zoneName, countMap.get(r.intent.id) ?? 0));
+  return rows.map((r) => toIntentDto(r, countMap.get(r.id) ?? 0));
 }
 
 export async function getOwnIntent(db: DbExecutor, userId: string, intentId: string): Promise<IntentRow> {

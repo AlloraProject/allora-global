@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ASSET_CODES } from "../domain/money";
-import { EXECUTION_MODES, GUILD_MODES, RISK_TIERS, WALLET_PROVIDERS } from "../domain/vocabulary";
+import { EXECUTION_MODES, GUILD_MODES, WALLET_PROVIDERS } from "../domain/vocabulary";
 
 const id = z.string().min(1).max(64);
 const slug = z
@@ -38,29 +38,18 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const updateProfileSchema = z.object({
-  displayName: z.string().trim().min(2).max(60),
-  handle: z
-    .string()
-    .trim()
-    .min(3)
-    .max(24)
-    .regex(/^[a-z0-9_]+$/, "Lowercase letters, numbers and underscores only"),
-  bio: z.string().trim().max(280).default(""),
-  homeZoneId: id,
-  travelRadiusKm: z.number().min(0.5).max(15),
-  maxRiskTier: z.enum(RISK_TIERS).refine((t) => t !== "high", "High-risk guilds are restricted in this pilot"),
-  ageConfirmed: z.literal(true, { error: "You must confirm you are 18 or older" }),
-});
-export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
-
-/** Coordinates from the device, plus the place name the member confirms. */
-export const savePlaceSchema = z.object({
+/** A real place: a US state and a city in it, optionally a street or named spot, with its coordinates. */
+export const placeSchema = z.object({
+  state: z.string().trim().min(2).max(40),
+  city: z.string().trim().min(1).max(80),
+  street: z.string().trim().max(120).nullable().default(null),
   lat: z.number().gte(-90).lte(90),
   lon: z.number().gte(-180).lte(180),
-  label: z.string().trim().min(2).max(80),
 });
-export type SavePlaceInput = z.infer<typeof savePlaceSchema>;
+export type PlaceInput = z.infer<typeof placeSchema>;
+
+export const savePlaceSchema = placeSchema;
+export type SavePlaceInput = PlaceInput;
 
 export const eventInviteSchema = z.object({
   handle: z
@@ -88,8 +77,8 @@ export const createIntentSchema = z
     templateInterests: z.array(slug).max(6).default([]),
     windowStart: isoDate,
     windowEnd: isoDate,
-    zoneId: id,
-    radiusKm: z.number().min(0.5).max(15),
+    place: placeSchema,
+    radiusKm: z.number().min(0.5).max(50),
     budget: budgetSchema.nullable().default(null),
     maxGroupSize: z.number().int().min(2).max(24).nullable().default(null),
     note: z.string().trim().max(500).default(""),
@@ -110,8 +99,7 @@ export type ParseIntentInput = z.infer<typeof parseIntentSchema>;
 export const proposeGuildSchema = z.object({
   templateSlug: slug,
   startAt: isoDate,
-  zoneId: id,
-  venueId: id.nullable().default(null),
+  place: placeSchema,
   commitmentDeadline: isoDate,
   proposerRole: slug,
   title: z.string().trim().min(3).max(80).optional(),
@@ -124,6 +112,9 @@ export const walletProofSchema = z.object({
   signature: z.string().min(40).max(200),
 });
 export type WalletProof = z.infer<typeof walletProofSchema>;
+
+export const meetingPointSchema = z.object({ meetingPoint: z.string().trim().min(3).max(200) });
+export type MeetingPointInput = z.infer<typeof meetingPointSchema>;
 
 export const commitSchema = z.object({
   slotId: id,

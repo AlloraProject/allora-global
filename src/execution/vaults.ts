@@ -422,7 +422,7 @@ export async function settle(
     const total = deposits.filter((d) => d.idempotencyKey.startsWith("costShare:")).reduce((a, d) => a + BigInt(d.amount), 0n);
     const payeeSlot = terms.costShare.payee === "mentor" ? slots.find((s) => s.status === "accepted" && s.roleSlug === "mentor") : undefined;
     const counterparty =
-      terms.costShare.payee === "venue" ? `venue:${candidate.venueId}` : payeeSlot ? `user:${payeeSlot.userId}` : `user:${candidate.proposerUserId}`;
+      terms.costShare.payee === "venue" ? `venue:${candidate.id}` : payeeSlot ? `user:${payeeSlot.userId}` : `user:${candidate.proposerUserId}`;
     await applyEntry(db, vault.id, {
       asset: terms.costShare.asset,
       kind: "payout",

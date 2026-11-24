@@ -1,6 +1,6 @@
 /**
- * Application plane: opportunity graph (territory, zones, venues, roles, templates), candidate
- * guilds and their slots, decision records, generation logs, activity, and idempotency.
+ * Application plane: roles and templates, candidate guilds (each with its own real place) and
+ * their slots, decision records, generation logs, activity, and idempotency.
  */
 import { sql } from "drizzle-orm";
 import {
@@ -29,55 +29,6 @@ import type {
 import { user } from "./auth";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
-
-export const territories = pgTable("territories", {
-  id: text("id").primaryKey(),
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  description: text("description").notNull(),
-  cellSizeKm: doublePrecision("cell_size_km").notNull(),
-  isDemo: boolean("is_demo").notNull().default(true),
-  createdAt: ts("created_at").notNull().defaultNow(),
-});
-
-export const zones = pgTable(
-  "zones",
-  {
-    id: text("id").primaryKey(),
-    territoryId: text("territory_id")
-      .notNull()
-      .references(() => territories.id),
-    code: text("code").notNull(),
-    name: text("name").notNull(),
-    kind: text("kind").notNull(),
-    q: integer("q").notNull(),
-    r: integer("r").notNull(),
-    description: text("description").notNull().default(""),
-  },
-  (t) => [uniqueIndex("zones_territory_code_uq").on(t.territoryId, t.code), uniqueIndex("zones_axial_uq").on(t.territoryId, t.q, t.r)],
-);
-
-export const venues = pgTable(
-  "venues",
-  {
-    id: text("id").primaryKey(),
-    territoryId: text("territory_id")
-      .notNull()
-      .references(() => territories.id),
-    zoneId: text("zone_id")
-      .notNull()
-      .references(() => zones.id),
-    name: text("name").notNull(),
-    kind: text("kind").notNull(),
-    capacity: integer("capacity").notNull(),
-    riskTier: text("risk_tier").$type<RiskTier>().notNull(),
-    isPublic: boolean("is_public").notNull().default(true),
-    accessibility: text("accessibility").notNull().default(""),
-    /** Exact meeting point, disclosed only to committed participants after a guild forms. */
-    meetingPoint: text("meeting_point").notNull(),
-  },
-  (t) => [index("venues_zone_idx").on(t.zoneId), check("venues_capacity_chk", sql`${t.capacity} > 0`)],
-);
 
 export const roles = pgTable("roles", {
   slug: text("slug").primaryKey(),
@@ -148,9 +99,6 @@ export const candidates = pgTable(
   "candidates",
   {
     id: text("id").primaryKey(),
-    territoryId: text("territory_id")
-      .notNull()
-      .references(() => territories.id),
     templateId: text("template_id")
       .notNull()
       .references(() => templates.id),
@@ -161,12 +109,14 @@ export const candidates = pgTable(
     origin: text("origin").$type<"intent" | "proposal" | "simulation_lab">().notNull(),
     originIntentId: text("origin_intent_id"),
     proposerUserId: text("proposer_user_id").references(() => user.id),
-    zoneId: text("zone_id")
-      .notNull()
-      .references(() => zones.id),
-    venueId: text("venue_id")
-      .notNull()
-      .references(() => venues.id),
+    /** City-level place, safe to show before anyone commits. */
+    placeLabel: text("place_label").notNull(),
+    city: text("city"),
+    state: text("state"),
+    lat: doublePrecision("lat"),
+    lon: doublePrecision("lon"),
+    /** The exact spot, shown only to committed members once the group has formed. */
+    meetingPoint: text("meeting_point"),
     scheduledStart: ts("scheduled_start").notNull(),
     scheduledEnd: ts("scheduled_end").notNull(),
     commitmentDeadline: ts("commitment_deadline").notNull(),
@@ -191,7 +141,7 @@ export const candidates = pgTable(
   (t) => [
     index("candidates_status_deadline_idx").on(t.status, t.commitmentDeadline),
     index("candidates_proposer_idx").on(t.proposerUserId),
-    index("candidates_territory_idx").on(t.territoryId, t.createdAt),
+    index("candidates_created_idx").on(t.createdAt),
     uniqueIndex("candidates_nonce_uq").on(t.nonce),
     check("candidates_schedule_chk", sql`${t.scheduledEnd} > ${t.scheduledStart} and ${t.commitmentDeadline} <= ${t.scheduledStart}`),
   ],
@@ -235,9 +185,6 @@ export const generationLogs = pgTable(
   "generation_logs",
   {
     id: text("id").primaryKey(),
-    territoryId: text("territory_id")
-      .notNull()
-      .references(() => territories.id),
     triggeredBy: text("triggered_by").references(() => user.id),
     origin: text("origin").notNull(),
     considered: integer("considered").notNull(),
@@ -247,7 +194,7 @@ export const generationLogs = pgTable(
     candidateIds: text("candidate_ids").array().notNull(),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
-  (t) => [index("generation_logs_territory_idx").on(t.territoryId, t.createdAt)],
+  (t) => [index("generation_logs_created_idx").on(t.createdAt)],
 );
 
 export interface EligibilityCheck {

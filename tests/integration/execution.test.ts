@@ -8,7 +8,7 @@ import { profiles, simulatedAccounts, templates, vaultBalances } from "../../src
 import { runSchedulerOnce } from "../../src/platform/scheduler";
 import { AlloraRestClient } from "../../src/intelligence/allora/client";
 import { alloraNetwork } from "../../src/platform/config";
-import { call, devWallet, linkWallet, onboard, SEED_NOW, signUp, startHarness, testConfig, type Harness, type Session } from "./harness";
+import { AUSTIN, call, devWallet, linkWallet, onboard, SEED_NOW, signUp, startHarness, testConfig, type Harness, type Session } from "./harness";
 
 async function exposeAndActivateEverything(h: Harness, slug: string) {
   const [tpl] = await h.deps.db.select().from(templates).where(eq(templates.slug, slug)).limit(1);
@@ -28,7 +28,7 @@ describe("wallet ownership, Guild Vaults and ALLO operations (simulation mode)",
   before(async () => {
     h = await startHarness();
     learner = await signUp(h, "learner@example.com");
-    await onboard(h, learner, { handle: "learner_lin", zoneId: "zone-lq", roles: ["learner"] });
+    await onboard(h, learner, { handle: "learner_lin", roles: ["learner"] });
   });
   after(async () => {
     await h.close();
@@ -116,8 +116,7 @@ describe("wallet ownership, Guild Vaults and ALLO operations (simulation mode)",
       body: {
         templateSlug: "mentor-workshop",
         startAt: start.toISOString(),
-        zoneId: "zone-lq",
-        venueId: "venue-library-seminar-2",
+        place: AUSTIN,
         commitmentDeadline: new Date(now.getTime() + 9 * MINUTE).toISOString(),
         proposerRole: "learner",
       },
@@ -152,7 +151,7 @@ describe("material guild settlement with a freshly linked wallet", () => {
   before(async () => {
     h = await startHarness();
     learner = await signUp(h, "settle@example.com");
-    await onboard(h, learner, { handle: "settle_sam", zoneId: "zone-lq", roles: ["learner"] });
+    await onboard(h, learner, { handle: "settle_sam", roles: ["learner"] });
     signer = await linkWallet(h, learner);
     await call(h, "POST", "/api/wallet/faucet", { session: learner });
     await exposeAndActivateEverything(h, "mentor-workshop");
@@ -170,8 +169,7 @@ describe("material guild settlement with a freshly linked wallet", () => {
       body: {
         templateSlug: "mentor-workshop",
         startAt: start.toISOString(),
-        zoneId: "zone-lq",
-        venueId: "venue-library-seminar-2",
+        place: AUSTIN,
         commitmentDeadline: new Date(now.getTime() + 9 * MINUTE).toISOString(),
         proposerRole: "learner",
       },
@@ -224,8 +222,7 @@ describe("material guild settlement with a freshly linked wallet", () => {
       body: {
         templateSlug: "mentor-workshop",
         startAt: new Date(now.getTime() + 3 * HOUR).toISOString(),
-        zoneId: "zone-lq",
-        venueId: "venue-library-seminar-2",
+        place: AUSTIN,
         commitmentDeadline: new Date(now.getTime() + 6 * MINUTE).toISOString(),
         proposerRole: "learner",
       },

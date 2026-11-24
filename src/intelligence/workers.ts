@@ -283,12 +283,12 @@ export const FORECASTERS: ForecasterModel[] = [
   contextForecaster(
     {
       key: "fc-density-venue",
-      name: "Density × venue forecaster",
+      name: "Density × setting forecaster",
       specialization: "Which workers are accurate in this kind of place",
-      description: "Forecasts each worker's loss from its realized loss in zones of the same density quartile and venues of the same kind.",
-      modelVersion: "ctx-density-venue-1",
+      description: "Forecasts each worker's loss from its realized loss in areas of the same local density and plans of the same kind of setting.",
+      modelVersion: "ctx-density-setting-1",
     },
-    (f) => `density:${f.densityQuartile}|venue:${f.venueKind}`,
+    (f) => `density:${f.densityQuartile}|setting:${f.setting}`,
     8,
   ),
   {

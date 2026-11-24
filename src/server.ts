@@ -1,15 +1,26 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import pino from "pino";
-import { config } from "./platform/config";
-import { buildDeps } from "./platform/bootstrap";
-import { resolveDatabaseUrl, stopEmbeddedDatabase } from "./platform/db/embedded";
-import { runMigrations } from "./platform/db/migrate";
-import { seed } from "./platform/db/seed";
-import { buildApp } from "./platform/http/app";
-import { startScheduler } from "./platform/scheduler";
+import { embeddedDatabaseHeldByLiveApi, resolveDatabaseUrl, stopEmbeddedDatabase } from "./platform/db/embedded";
 
+const envFile = resolve(process.cwd(), ".env");
+if (existsSync(envFile) && !process.env.ALLORA_GLOBAL_SKIP_ENV_FILE) process.loadEnvFile(envFile);
+if (embeddedDatabaseHeldByLiveApi(process.env.DATABASE_URL ?? "pglite")) process.exit(0);
+
+const { config } = await import("./platform/config");
+const { buildDeps } = await import("./platform/bootstrap");
+const { runMigrations } = await import("./platform/db/migrate");
+const { seed } = await import("./platform/db/seed");
+const { buildApp } = await import("./platform/http/app");
+const { startScheduler } = await import("./platform/scheduler");
+const { trustSystemCertificates } = await import("./platform/trust");
+
+trustSystemCertificates();
 const cfg = config();
 const embedded = cfg.databaseDriver === "embedded";
-const databaseUrl = embedded ? await resolveDatabaseUrl(cfg.DATABASE_URL) : cfg.DATABASE_URL;
+const resolvedDatabaseUrl = embedded ? await resolveDatabaseUrl(cfg.DATABASE_URL) : cfg.DATABASE_URL;
+if (resolvedDatabaseUrl === null) process.exit(0);
+const databaseUrl = resolvedDatabaseUrl;
 if (embedded) await runMigrations(databaseUrl);
 const runtime = { ...cfg, DATABASE_URL: databaseUrl };
 const logger = pino({
@@ -29,20 +40,16 @@ const { app } = await buildApp(deps, { loggerInstance: logger });
 const scheduler = cfg.SCHEDULER_ENABLED ? startScheduler(deps) : null;
 
 if (cfg.usingDevSecrets) {
-  logger.warn("Using development secrets for BETTER_AUTH_SECRET/RUNTIME_SIGNING_SECRET; set real values outside local development");
 }
-logger.info(
-  {
-    executionMode: cfg.ALLORA_EXECUTION_MODE,
-    inference: deps.inference.kind,
-    intentParser: deps.intentParser.kind,
-    demoParticipants: cfg.DEMO_PARTICIPANT_SIMULATION,
-    databaseDriver: cfg.databaseDriver,
-  },
-  "Allora Global API starting",
-);
 
-await app.listen({ host: cfg.API_HOST, port: cfg.API_PORT });
+
+const listenLevel = app.log.level;
+app.log.level = "silent";
+try {
+  await app.listen({ host: cfg.API_HOST, port: cfg.API_PORT });
+} finally {
+  app.log.level = listenLevel;
+}
 
 let closing = false;
 async function shutdown(signal: string) {

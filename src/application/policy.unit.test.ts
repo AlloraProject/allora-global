@@ -52,7 +52,7 @@ function input(overrides: Partial<PolicyInput> = {}, inference: Partial<NonNulla
       groupSize: 2,
       costShare: null,
     },
-    venue: { capacity: 10, riskTier: "low" },
+    capacity: 10,
     participants: [participant("u1"), participant("u2")],
     blockedPairs: new Set(),
     inference: { status: "complete", value: 0.8, confidenceInterval: band(0.8, 0.05), hashValid: true, signatureValid: true, ...inference },
@@ -86,8 +86,8 @@ describe("decision policy", () => {
     const cases: Array<[string, PolicyInput]> = [
       ["no_blocked_pairs", input({ blockedPairs: new Set(["u1|u2"]) }, { value: 0.99 })],
       ["participants_adult", input({ participants: [participant("u1"), participant("u2", { ageConfirmed: false })] }, { value: 0.99 })],
-      ["risk_tier_within_boundaries", input({ participants: [participant("u1", { maxRiskTier: "low" }), participant("u2")], candidate: { ...input().candidate, riskTier: "moderate" }, venue: { capacity: 10, riskTier: "moderate" } }, { value: 0.99 })],
-      ["venue_capacity", input({ venue: { capacity: 1, riskTier: "low" } }, { value: 0.99 })],
+      ["risk_tier_within_boundaries", input({ participants: [participant("u1", { maxRiskTier: "low" }), participant("u2")], candidate: { ...input().candidate, riskTier: "moderate" } }, { value: 0.99 })],
+      ["group_capacity", input({ capacity: 1 }, { value: 0.99 })],
       ["role_credentials", input({ participants: [participant("u1", { credentialRequired: true }), participant("u2")] }, { value: 0.99 })],
       ["schedule_in_future", input({ candidate: { ...input().candidate, commitmentDeadline: new Date(NOW.getTime() - 1) } }, { value: 0.99 })],
     ];
@@ -104,7 +104,6 @@ describe("decision policy", () => {
       input({
         participants: [participant("u1", { maxRiskTier: "high" }), participant("u2", { maxRiskTier: "high" })],
         candidate: { ...input().candidate, riskTier: "high" },
-        venue: { capacity: 10, riskTier: "high" },
       }),
     );
     assert.equal(decision.action, "reject");

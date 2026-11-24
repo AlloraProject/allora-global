@@ -5,7 +5,7 @@ import type { FormationRunDto, GuildDetailDto, TopicDto } from "@allora-global/s
 import { MINUTE, HOUR } from "../../src/platform/clock";
 import { profiles, templates, topicScores, topicWorkers } from "../../src/platform/db/schema";
 import { runSchedulerOnce } from "../../src/platform/scheduler";
-import { call, onboard, SEED_NOW, signUp, startHarness, type Harness, type Session } from "./harness";
+import { AUSTIN, call, onboard, SEED_NOW, signUp, startHarness, type Harness, type Session } from "./harness";
 
 /** Pin demo-participant behaviour so the lifecycle is deterministic: +10 always accepts, −10 always declines. */
 async function setDemoBias(h: Harness, bias: number) {
@@ -28,7 +28,7 @@ describe("guild lifecycle: formation → prediction → decision → consent →
   before(async () => {
     h = await startHarness();
     host = await signUp(h, "host@example.com");
-    await onboard(h, host, { handle: "host_ada", zoneId: "zone-om", roles: ["host", "player"] });
+    await onboard(h, host, { handle: "host_ada", roles: ["host", "player"] });
   });
   after(async () => {
     await h.close();
@@ -42,7 +42,7 @@ describe("guild lifecycle: formation → prediction → decision → consent →
         rolesOffered: ["host", "player"],
         windowStart: new Date(SEED_NOW.getTime() + 30 * MINUTE).toISOString(),
         windowEnd: new Date(SEED_NOW.getTime() + 30 * HOUR).toISOString(),
-        zoneId: "zone-om",
+        place: AUSTIN,
         radiusKm: 4,
         budget: { asset: "USDC_SIM", amount: "10" },
       },
@@ -72,50 +72,70 @@ describe("guild lifecycle: formation → prediction → decision → consent →
     await exposeEverything(h, "tabletop-night");
     await setDemoBias(h, 10);
     const start = new Date(SEED_NOW.getTime() + 3 * HOUR);
-    const proposal = await call<FormationRunDto>(h, "POST", "/api/guilds/propose", {
-      session: host,
+
+    // A second real member asks to play in the same city, so the engine can invite them too.
+    const guest = await signUp(h, "guest@example.com");
+    await onboard(h, guest, { handle: "guest_bo", roles: ["player"] });
+    const ask = await call(h, "POST", "/api/intents", {
+      session: guest,
       body: {
-        templateSlug: "tabletop-night",
-        startAt: start.toISOString(),
-        zoneId: "zone-om",
-        venueId: "venue-old-mill-community-room",
-        commitmentDeadline: new Date(SEED_NOW.getTime() + 9 * MINUTE).toISOString(),
-        proposerRole: "host",
+        mode: "play",
+        rolesOffered: ["player"],
+        windowStart: new Date(SEED_NOW.getTime() + 30 * MINUTE).toISOString(),
+        windowEnd: new Date(SEED_NOW.getTime() + 30 * HOUR).toISOString(),
+        place: AUSTIN,
+        radiusKm: 4,
       },
-      headers: { "idempotency-key": "propose-tabletop-0001" },
     });
+    assert.equal(ask.status, 201, JSON.stringify(ask.body));
+
+    const body = {
+      templateSlug: "tabletop-night",
+      startAt: start.toISOString(),
+      place: { ...AUSTIN, street: "Congress Ave" },
+      commitmentDeadline: new Date(SEED_NOW.getTime() + 9 * MINUTE).toISOString(),
+      proposerRole: "host",
+    };
+    const proposal = await call<FormationRunDto>(h, "POST", "/api/guilds/propose", { session: host, body, headers: { "idempotency-key": "propose-tabletop-0001" } });
     assert.equal(proposal.status, 201, JSON.stringify(proposal.body));
     const guildId = proposal.body.generated[0]!.id;
+    assert.equal(proposal.body.generated[0]!.placeLabel, "Austin, Texas", "cards only ever name the city");
 
-    const replay = await call<FormationRunDto>(h, "POST", "/api/guilds/propose", {
-      session: host,
-      body: {
-        templateSlug: "tabletop-night",
-        startAt: start.toISOString(),
-        zoneId: "zone-om",
-        venueId: "venue-old-mill-community-room",
-        commitmentDeadline: new Date(SEED_NOW.getTime() + 9 * MINUTE).toISOString(),
-        proposerRole: "host",
-      },
-      headers: { "idempotency-key": "propose-tabletop-0001" },
-    });
+    const replay = await call<FormationRunDto>(h, "POST", "/api/guilds/propose", { session: host, body, headers: { "idempotency-key": "propose-tabletop-0001" } });
     assert.equal(replay.headers["idempotent-replay"], "true");
     assert.equal(replay.body.generated[0]!.id, guildId, "a retried proposal does not create a second guild");
 
-    let guild = (await call<GuildDetailDto>(h, "GET", `/api/guilds/${guildId}`, { session: host })).body;
+    const view = async (session: Session) => (await call<GuildDetailDto>(h, "GET", `/api/guilds/${guildId}`, { session })).body;
+    let guild = await view(host);
     assert.equal(guild.status, "open");
-    assert.equal(guild.venue.meetingPoint, null, "meeting point hidden before formation");
+    assert.equal(guild.place.label, "Austin, Texas");
+    assert.equal(guild.place.meetingPoint, "Congress Ave, Austin, Texas", "the organiser sees the spot they chose");
+    let invited = await view(guest);
+    assert.equal(invited.mySlotStatus, "invited", "the nearby member was invited");
+    assert.equal(invited.place.meetingPoint, null, "the exact spot is hidden before the group forms");
+    assert.equal(invited.place.meetingPointSet, true, "but they can see that one has been chosen");
+
     const mySlot = guild.slots.find((s) => s.isMe)!;
     const committed = await call<GuildDetailDto>(h, "POST", `/api/guilds/${guildId}/commit`, { session: host, body: { slotId: mySlot.id } });
     assert.equal(committed.status, 200);
     assert.equal(committed.body.mySlotStatus, "accepted");
+    const joined = await call<GuildDetailDto>(h, "POST", `/api/guilds/${guildId}/commit`, { session: guest, body: { slotId: invited.slots.find((s) => s.isMe)!.id } });
+    assert.equal(joined.status, 200, JSON.stringify(joined.body));
 
     h.clock.advance(2 * MINUTE);
     await runSchedulerOnce(h.deps);
-    guild = (await call<GuildDetailDto>(h, "GET", `/api/guilds/${guildId}`, { session: host })).body;
+    guild = await view(host);
     assert.equal(guild.status, "formed", JSON.stringify(guild.slots.map((s) => [s.handle, s.status])));
     assert.ok(guild.slots.filter((s) => s.responseSource === "simulated_participant").length > 0, "demo responses are labelled simulated");
-    assert.ok(guild.venue.meetingPoint, "meeting point disclosed to committed participants after formation");
+    invited = await view(guest);
+    assert.equal(invited.place.meetingPoint, "Congress Ave, Austin, Texas", "the spot is shared with committed members once the group forms");
+
+    const spot = { meetingPoint: "Zilker Park, by the big oak near the kite field" };
+    const denied = await call(h, "PUT", `/api/guilds/${guildId}/meeting-point`, { session: guest, body: spot });
+    assert.equal(denied.status, 403, "only the organiser chooses where to meet");
+    const moved = await call<GuildDetailDto>(h, "PUT", `/api/guilds/${guildId}/meeting-point`, { session: host, body: spot });
+    assert.equal(moved.status, 200, JSON.stringify(moved.body));
+    assert.equal((await view(guest)).place.meetingPoint, spot.meetingPoint);
     assert.equal(guild.outcome?.value, 1);
     assert.equal(guild.outcome?.status, "provisional");
     assert.equal(guild.outcome?.containsSimulatedEvidence, true);
@@ -154,8 +174,7 @@ describe("guild lifecycle: formation → prediction → decision → consent →
       body: {
         templateSlug: "tabletop-night",
         startAt: new Date(now.getTime() + 4 * HOUR).toISOString(),
-        zoneId: "zone-om",
-        venueId: "venue-old-mill-community-room",
+        place: AUSTIN,
         commitmentDeadline: new Date(now.getTime() + 5 * MINUTE).toISOString(),
         proposerRole: "host",
       },

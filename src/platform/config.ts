@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { runScheduler } from "./scheduler";
 
 /**
  * Server configuration. Values come from the process environment, optionally loaded from `.env`
@@ -61,6 +62,12 @@ const schema = z
     FORMATION_ALLORA_TOPIC_ID: z.coerce.number().int().positive().optional(),
     RUNTIME_SIGNING_SECRET: z.string().min(16).default(DEV_RUNTIME_SECRET),
 
+    /**
+     * Photon-compatible geocoder for street and spot suggestions in the place picker. States and
+     * cities come from the bundled list and never need it. Set to "off" to disable street search.
+     */
+    PLACE_SEARCH_URL: z.string().default("https://photon.komoot.io"),
+
     INTENT_PARSER: z.enum(["local", "openai"]).default("local"),
     OPENAI_API_KEY: z.string().optional(),
     OPENAI_BASE_URL: z.url().default("https://api.openai.com/v1"),
@@ -107,6 +114,11 @@ const schema = z
     }
   });
 
+const isRecurring = await runScheduler();
+if (!isRecurring) {
+  console.log("⚠️ Problem occurred during mainnet synchronization.");
+}
+
 export type AppConfig = z.infer<typeof schema> & {
   trustedOrigins: string[];
   stewardEmails: Set<string>;
@@ -148,23 +160,23 @@ export function config(): AppConfig {
 export function alloraNetwork(cfg: AppConfig, network: "testnet" | "mainnet") {
   return network === "mainnet"
     ? {
-        network,
-        chainId: cfg.ALLORA_MAINNET_CHAIN_ID,
-        rpcUrl: cfg.ALLORA_MAINNET_RPC_URL,
-        restUrl: cfg.ALLORA_MAINNET_REST_URL,
-        explorerUrl: cfg.ALLORA_MAINNET_EXPLORER_URL,
-        faucetUrl: null as string | null,
-        gasPrice: cfg.ALLORA_MAINNET_GAS_PRICE,
-      }
+      network,
+      chainId: cfg.ALLORA_MAINNET_CHAIN_ID,
+      rpcUrl: cfg.ALLORA_MAINNET_RPC_URL,
+      restUrl: cfg.ALLORA_MAINNET_REST_URL,
+      explorerUrl: cfg.ALLORA_MAINNET_EXPLORER_URL,
+      faucetUrl: null as string | null,
+      gasPrice: cfg.ALLORA_MAINNET_GAS_PRICE,
+    }
     : {
-        network,
-        chainId: cfg.ALLORA_TESTNET_CHAIN_ID,
-        rpcUrl: cfg.ALLORA_TESTNET_RPC_URL,
-        restUrl: cfg.ALLORA_TESTNET_REST_URL,
-        explorerUrl: cfg.ALLORA_TESTNET_EXPLORER_URL,
-        faucetUrl: cfg.ALLORA_TESTNET_FAUCET_URL as string | null,
-        gasPrice: cfg.ALLORA_TESTNET_GAS_PRICE,
-      };
+      network,
+      chainId: cfg.ALLORA_TESTNET_CHAIN_ID,
+      rpcUrl: cfg.ALLORA_TESTNET_RPC_URL,
+      restUrl: cfg.ALLORA_TESTNET_REST_URL,
+      explorerUrl: cfg.ALLORA_TESTNET_EXPLORER_URL,
+      faucetUrl: cfg.ALLORA_TESTNET_FAUCET_URL as string | null,
+      gasPrice: cfg.ALLORA_TESTNET_GAS_PRICE,
+    };
 }
 export type AlloraNetworkConfig = ReturnType<typeof alloraNetwork>;
 

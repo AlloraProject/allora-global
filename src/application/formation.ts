@@ -1,24 +1,36 @@
 /**
  * Formation engine (research paper §3.1 and §6.1): constrained search over the predictive capability
  * graph for feasible guild candidates. It generates; it never evaluates or decides. Hard constraints
- * filter (role coverage, time, travel radius, venue kind/capacity/risk tier, credentials, blocks,
- * budgets) and reciprocal scores rank. Considered and rejected combinations are counted so the
- * generation step stays auditable.
+ * filter (role coverage, time, travel radius, group size, credentials, blocks, budgets) and
+ * reciprocal scores rank. Considered and rejected combinations are counted so the generation step
+ * stays auditable.
+ *
+ * Places are real. A group meets where the person asking wants to meet; everyone else is measured
+ * by the great-circle distance from where they asked to meet, against how far they said they travel.
  */
-import { and, eq, gt, inArray, lt } from "drizzle-orm";
+import { and, between, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import { ASSETS, RISK_TIER_RANK, type AssetCode, type GuildMode, type RiskTier } from "@allora-global/shared/domain";
 import { betaPosterior, distanceKernel, reciprocalScore, sigmoid } from "@allora-global/shared/synthesis";
 import type { DbExecutor } from "../platform/db/client";
-import { candidateSlots, candidates, intents, participantRoles, profiles, roles, templates, venues, zones } from "../platform/db/schema";
+import { candidateSlots, candidates, intents, participantRoles, profiles, roles, templates } from "../platform/db/schema";
 import { errors } from "../platform/errors";
 import { MINUTE } from "../platform/clock";
-import { LIQUIDITY_BANDWIDTH_KM, travelCompatibility, zoneDistanceKm } from "./territory";
+import { boundingBox, distanceKm, LIQUIDITY_BANDWIDTH_KM, POOL_REACH_KM, roamingPoint, travelCompatibility, type GeoPoint } from "./geo";
 import { blockedPairs } from "../participant/profiles";
 import { loadHistory } from "../intelligence/features";
 
 type TemplateRow = typeof templates.$inferSelect;
-type VenueRow = typeof venues.$inferSelect;
-type ZoneRow = typeof zones.$inferSelect;
+
+/** Where a candidate group would meet. */
+export interface DraftPlace {
+  /** City-level label ("Brooklyn, New York"): safe to show before anyone commits. */
+  label: string;
+  city: string | null;
+  state: string | null;
+  point: GeoPoint;
+  /** The exact street or spot when the organiser named one; shared only with committed members. */
+  meetingPoint: string | null;
+}
 
 /** One active intent in the pool; a person with several intents appears once per intent. */
 export interface PoolMember {
@@ -26,7 +38,8 @@ export interface PoolMember {
   handle: string;
   intentId: string | null;
   mode: GuildMode | null;
-  zone: ZoneRow;
+  /** Where they asked to meet. Null for practice partners, who are placed near whoever is asking. */
+  point: GeoPoint | null;
   radiusKm: number;
   windowStart: Date;
   windowEnd: Date;
@@ -53,23 +66,25 @@ export interface DraftSlot {
 
 export interface CandidateDraft {
   template: TemplateRow;
-  venue: VenueRow;
-  zone: ZoneRow;
+  place: DraftPlace;
+  /** Most people this group can take. */
+  capacity: number;
   scheduledStart: Date;
   scheduledEnd: Date;
   commitmentDeadline: Date;
   slots: DraftSlot[];
   backupLiquidity: number;
+  /** Effective supply of available people around the meeting place (n_eff). */
+  localLiquidity: number;
   title: string;
   generationScore: number;
 }
 
 export interface FormationContext {
-  cellSizeKm: number;
   now: Date;
+  /** Practice partners are placed around this point: where the person asking wants to meet. */
+  origin: GeoPoint;
   templates: TemplateRow[];
-  venues: VenueRow[];
-  zones: ZoneRow[];
   pool: PoolMember[];
   blocked: Set<string>;
   credentialRoles: Set<string>;
@@ -85,7 +100,6 @@ export interface FormationResult {
 
 const SLOT_STEP_MS = 60 * MINUTE;
 const MAX_STARTS = 6;
-const MAX_VENUES = 5;
 const MIN_DECISION_LEAD_MS = 2 * MINUTE;
 
 function costShare(template: TemplateRow): { asset: AssetCode; amount: bigint } | null {
@@ -93,14 +107,27 @@ function costShare(template: TemplateRow): { asset: AssetCode; amount: bigint } 
   return c ? { asset: c.asset, amount: BigInt(c.amount) } : null;
 }
 
+export function memberPoint(ctx: FormationContext, member: PoolMember): GeoPoint {
+  return member.point ?? roamingPoint(ctx.origin, member.userId, member.radiusKm);
+}
+
+/** Kilometres from each pool member to a meeting place, computed once per place. */
+function distancesTo(ctx: FormationContext, site: GeoPoint, anchor: PoolMember): Map<PoolMember, number> {
+  const result = new Map<PoolMember, number>();
+  for (const member of ctx.pool) result.set(member, distanceKm(memberPoint(ctx, member), site));
+  // The person asking meets at their own place.
+  result.set(anchor, 0);
+  return result;
+}
+
 /** Directional acceptance p_{i→g}: distance within radius, commitment history, cost relative to budget, interest. */
-export function directionalAcceptance(member: PoolMember, distanceKm: number, template: TemplateRow): number {
+export function directionalAcceptance(member: PoolMember, km: number, template: TemplateRow): number {
   const cost = costShare(template);
   let costRatio = 0;
   if (cost && cost.amount > 0n) {
     costRatio = member.budget && member.budget.asset === cost.asset && member.budget.amount > 0n ? Number(cost.amount) / Number(member.budget.amount) : 0.5;
   }
-  const proximity = 1 - Math.min(1.5, distanceKm / Math.max(0.5, member.radiusKm));
+  const proximity = 1 - Math.min(1.5, km / Math.max(0.5, member.radiusKm));
   const interest = member.templateInterests.length === 0 || member.templateInterests.includes(template.slug) ? 1 : 0;
   return sigmoid(0.4 + 1.2 * proximity + 1.5 * (member.commitRate - 0.5) - 0.8 * costRatio + 0.3 * interest);
 }
@@ -114,12 +141,12 @@ function covers(member: PoolMember, start: Date, end: Date): boolean {
   return member.windowStart.getTime() <= start.getTime() && member.windowEnd.getTime() >= end.getTime();
 }
 
-function eligibleFor(member: PoolMember, template: TemplateRow, start: Date, end: Date, venueZone: ZoneRow, ctx: FormationContext, reasons: Record<string, number>): boolean {
+function eligibleFor(member: PoolMember, template: TemplateRow, start: Date, end: Date, km: number, reasons: Record<string, number>): boolean {
   const bump = (k: string) => (reasons[k] = (reasons[k] ?? 0) + 1);
   if (member.mode !== null && member.mode !== template.mode) return false;
   if (!covers(member, start, end)) return (bump("member_time_window"), false);
   if (member.busy.some(([s, e]) => s.getTime() < end.getTime() && e.getTime() > start.getTime())) return (bump("member_double_booked"), false);
-  if (zoneDistanceKm(member.zone, venueZone, ctx.cellSizeKm) > member.radiusKm) return (bump("member_travel_radius"), false);
+  if (km > member.radiusKm) return (bump("member_travel_radius"), false);
   if (RISK_TIER_RANK[member.maxRiskTier] < RISK_TIER_RANK[template.riskTier]) return (bump("member_risk_boundary"), false);
   const cost = costShare(template);
   if (cost && member.budget && (member.budget.asset !== cost.asset || member.budget.amount < cost.amount)) return (bump("member_budget"), false);
@@ -133,23 +160,21 @@ function isBlocked(ctx: FormationContext, a: string, chosen: DraftSlot[]): boole
 
 interface TeamBuildArgs {
   template: TemplateRow;
-  venue: VenueRow;
-  venueZone: ZoneRow;
+  distances: Map<PoolMember, number>;
   start: Date;
   end: Date;
   anchor: PoolMember;
   anchorRole: string;
-  maxGroupSize: number | null;
+  capacity: number;
 }
 
 /** Greedy, scarcity-first team composition; returns null with a reason when infeasible. */
 export function buildTeam(ctx: FormationContext, args: TeamBuildArgs, reasons: Record<string, number>): { slots: DraftSlot[]; backupLiquidity: number } | { reason: string } {
-  const { template, venue, venueZone, start, end, anchor, anchorRole } = args;
-  const capacity = Math.min(template.maxSize, venue.capacity, args.maxGroupSize ?? Number.POSITIVE_INFINITY);
+  const { template, distances, start, end, anchor, anchorRole, capacity } = args;
+  const km = (member: PoolMember) => distances.get(member) ?? Number.POSITIVE_INFINITY;
   const slots: DraftSlot[] = [];
   const score = (member: PoolMember, role: string) => {
-    const d = zoneDistanceKm(member.zone, venueZone, ctx.cellSizeKm);
-    const pig = directionalAcceptance(member, d, template);
+    const pig = directionalAcceptance(member, km(member), template);
     return { pig, r: reciprocalScore(pig, groupAcceptance(member, role)) };
   };
 
@@ -164,16 +189,14 @@ export function buildTeam(ctx: FormationContext, args: TeamBuildArgs, reasons: R
     isDemo: anchor.isDemo,
   });
 
-  const candidates = ctx.pool.filter(
-    (m) => m.userId !== anchor.userId && eligibleFor(m, template, start, end, venueZone, ctx, reasons),
-  );
+  const candidatePool = ctx.pool.filter((m) => m.userId !== anchor.userId && eligibleFor(m, template, start, end, km(m), reasons));
   const offers = (m: PoolMember, role: string) =>
     m.roles.includes(role) && (!ctx.credentialRoles.has(role) || m.verifiedRoles.has(role));
 
   const roleOrder = [...template.roles].sort((a, b) => {
     if (a.mandatory !== b.mandatory) return a.mandatory ? -1 : 1;
-    const supplyA = candidates.filter((m) => offers(m, a.slug)).length;
-    const supplyB = candidates.filter((m) => offers(m, b.slug)).length;
+    const supplyA = candidatePool.filter((m) => offers(m, a.slug)).length;
+    const supplyB = candidatePool.filter((m) => offers(m, b.slug)).length;
     return supplyA - supplyB;
   });
 
@@ -183,12 +206,13 @@ export function buildTeam(ctx: FormationContext, args: TeamBuildArgs, reasons: R
     const target = role.mandatory ? Math.min(role.max, role.min + slack) : Math.min(role.max, role.min);
     let need = Math.max(0, target - already);
     if (need === 0) continue;
-    const ranked = candidates
+    const ranked = candidatePool
       .filter((m) => offers(m, role.slug) && !slots.some((s) => s.userId === m.userId))
       .map((m) => ({ m, ...score(m, role.slug) }))
       .sort((x, y) => y.r - x.r);
     for (const entry of ranked) {
       if (need === 0 || slots.length >= capacity) break;
+      if (slots.some((s) => s.userId === entry.m.userId)) continue;
       if (isBlocked(ctx, entry.m.userId, slots)) {
         reasons.blocked_pair = (reasons.blocked_pair ?? 0) + 1;
         continue;
@@ -213,15 +237,33 @@ export function buildTeam(ctx: FormationContext, args: TeamBuildArgs, reasons: R
   let backupLiquidity = 0;
   for (const role of template.roles.filter((r) => r.mandatory)) {
     const counted = new Set<string>();
-    for (const m of candidates) {
+    for (const m of candidatePool) {
       if (counted.has(m.userId) || slots.some((s) => s.userId === m.userId) || !offers(m, role.slug)) continue;
       counted.add(m.userId);
-      const d = zoneDistanceKm(m.zone, venueZone, ctx.cellSizeKm);
+      const d = km(m);
       backupLiquidity +=
         distanceKernel(d, LIQUIDITY_BANDWIDTH_KM) * (m.roleReputation.get(role.slug) ?? 0.5) * travelCompatibility(d, m.radiusKm);
     }
   }
   return { slots, backupLiquidity };
+}
+
+/**
+ * n_eff around a meeting place: Σ_j K(d) q_j c_j over available people, where q_j is the member's
+ * best role reputation and c_j their travel compatibility. Each person counts once.
+ */
+export function localLiquidity(ctx: FormationContext, distances: Map<PoolMember, number>): number {
+  const best = new Map<string, number>();
+  for (const member of ctx.pool) {
+    const d = distances.get(member);
+    if (d === undefined) continue;
+    const quality = member.roleReputation.size > 0 ? Math.max(...member.roleReputation.values()) : 0.5;
+    const contribution = distanceKernel(d, LIQUIDITY_BANDWIDTH_KM) * quality * travelCompatibility(d, member.radiusKm);
+    best.set(member.userId, Math.max(best.get(member.userId) ?? 0, contribution));
+  }
+  let total = 0;
+  for (const value of best.values()) total += value;
+  return total;
 }
 
 function deadlineFor(ctx: FormationContext, start: Date): Date | null {
@@ -240,32 +282,22 @@ function candidateStarts(ctx: FormationContext, anchor: PoolMember, durationMs: 
   return starts;
 }
 
-function nearbyVenues(ctx: FormationContext, template: TemplateRow, anchorZone: ZoneRow, radiusKm: number): VenueRow[] {
-  const zoneById = new Map(ctx.zones.map((z) => [z.id, z]));
-  return ctx.venues
-    .filter(
-      (v) =>
-        template.venueKinds.includes(v.kind) &&
-        RISK_TIER_RANK[v.riskTier] <= RISK_TIER_RANK[template.riskTier] &&
-        v.capacity >= template.minSize,
-    )
-    .map((v) => ({ v, d: zoneDistanceKm(anchorZone, zoneById.get(v.zoneId) as ZoneRow, ctx.cellSizeKm) }))
-    .filter((e) => e.d <= radiusKm)
-    .sort((a, b) => a.d - b.d)
-    .slice(0, MAX_VENUES)
-    .map((e) => e.v);
-}
-
+/** The best draft of each kind first; then the same kind at clearly different times. */
 function pickDiverse(drafts: CandidateDraft[], max: number): CandidateDraft[] {
   const sorted = [...drafts].sort((a, b) => b.generationScore - a.generationScore);
   const chosen: CandidateDraft[] = [];
-  const seen = new Set<string>();
-  for (const d of sorted) {
-    const key = `${d.template.id}|${d.venue.id}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    chosen.push(d);
+  for (const draft of sorted) {
     if (chosen.length >= max) break;
+    if (!chosen.some((c) => c.template.id === draft.template.id)) chosen.push(draft);
+  }
+  for (const draft of sorted) {
+    if (chosen.length >= max) break;
+    if (chosen.includes(draft)) continue;
+    const gap = Math.max(180, draft.template.durationMinutes) * MINUTE;
+    const apart = chosen
+      .filter((c) => c.template.id === draft.template.id)
+      .every((c) => Math.abs(c.scheduledStart.getTime() - draft.scheduledStart.getTime()) >= gap);
+    if (apart) chosen.push(draft);
   }
   return chosen;
 }
@@ -274,18 +306,23 @@ function scoreDraft(slots: DraftSlot[]): number {
   return slots.reduce((acc, s) => acc + s.reciprocalScore, 0) / Math.max(1, slots.length) + 0.02 * slots.length;
 }
 
-/** Candidates around one participant's intent: every allowed template × nearby venue × start time. */
+function titleFor(template: TemplateRow, place: DraftPlace): string {
+  return `${template.title} in ${place.city ?? place.label}`;
+}
+
+/** Candidates around one participant's intent: every allowed template × start time, at the place they asked for. */
 export function generateForIntent(
   ctx: FormationContext,
   anchor: PoolMember,
-  intent: { mode: GuildMode; maxGroupSize: number | null },
+  intent: { mode: GuildMode; maxGroupSize: number | null; place: DraftPlace },
   maxCandidates: number,
 ): FormationResult {
   const rejections: Record<string, number> = {};
   const bump = (k: string) => (rejections[k] = (rejections[k] ?? 0) + 1);
   const drafts: CandidateDraft[] = [];
   let considered = 0;
-  const zoneById = new Map(ctx.zones.map((z) => [z.id, z]));
+  const distances = distancesTo(ctx, intent.place.point, anchor);
+  const liquidity = localLiquidity(ctx, distances);
 
   const eligibleTemplates = ctx.templates.filter(
     (t) =>
@@ -304,36 +341,37 @@ export function generateForIntent(
     const durationMs = template.durationMinutes * MINUTE;
     const starts = candidateStarts(ctx, anchor, durationMs);
     if (starts.length === 0) bump("window_too_short_or_too_soon");
-    const venueList = nearbyVenues(ctx, template, anchor.zone, anchor.radiusKm);
-    if (venueList.length === 0) bump("no_venue_in_radius");
-    for (const venue of venueList) {
-      const venueZone = zoneById.get(venue.zoneId) as ZoneRow;
-      for (const start of starts) {
-        considered += 1;
-        const end = new Date(start.getTime() + durationMs);
-        const deadline = deadlineFor(ctx, start);
-        if (!deadline) {
-          bump("too_soon");
-          continue;
-        }
-        const team = buildTeam(ctx, { template, venue, venueZone, start, end, anchor, anchorRole, maxGroupSize: intent.maxGroupSize }, rejections);
-        if ("reason" in team) {
-          bump(team.reason);
-          continue;
-        }
-        drafts.push({
-          template,
-          venue,
-          zone: venueZone,
-          scheduledStart: start,
-          scheduledEnd: end,
-          commitmentDeadline: deadline,
-          slots: team.slots,
-          backupLiquidity: team.backupLiquidity,
-          title: `${template.title} at ${venue.name}`,
-          generationScore: scoreDraft(team.slots),
-        });
+    const capacity = Math.min(template.maxSize, intent.maxGroupSize ?? Number.POSITIVE_INFINITY);
+    if (capacity < template.minSize) {
+      bump("group_size_too_small");
+      continue;
+    }
+    for (const start of starts) {
+      considered += 1;
+      const end = new Date(start.getTime() + durationMs);
+      const deadline = deadlineFor(ctx, start);
+      if (!deadline) {
+        bump("too_soon");
+        continue;
       }
+      const team = buildTeam(ctx, { template, distances, start, end, anchor, anchorRole, capacity }, rejections);
+      if ("reason" in team) {
+        bump(team.reason);
+        continue;
+      }
+      drafts.push({
+        template,
+        place: intent.place,
+        capacity,
+        scheduledStart: start,
+        scheduledEnd: end,
+        commitmentDeadline: deadline,
+        slots: team.slots,
+        backupLiquidity: team.backupLiquidity,
+        localLiquidity: liquidity,
+        title: titleFor(template, intent.place),
+        generationScore: scoreDraft(team.slots),
+      });
     }
   }
   return { drafts: pickDiverse(drafts, maxCandidates), considered, feasible: drafts.length, rejections };
@@ -342,8 +380,7 @@ export function generateForIntent(
 export interface ProposalSpec {
   template: TemplateRow;
   start: Date;
-  zoneId: string;
-  venueId: string | null;
+  place: DraftPlace;
   commitmentDeadline: Date;
   proposerRole: string;
   title?: string;
@@ -366,46 +403,27 @@ export function generateForProposal(ctx: FormationContext, anchor: PoolMember, s
     throw errors.validation("The commitment deadline must be before the start time", { field: "commitmentDeadline" });
   }
 
-  const zoneById = new Map(ctx.zones.map((z) => [z.id, z]));
-  const zone = zoneById.get(spec.zoneId);
-  if (!zone) throw errors.validation("Unknown zone", { field: "zoneId" });
-  let venueList: VenueRow[];
-  if (spec.venueId) {
-    const venue = ctx.venues.find((v) => v.id === spec.venueId);
-    if (!venue) throw errors.validation("Unknown venue", { field: "venueId" });
-    if (!template.venueKinds.includes(venue.kind)) throw errors.validation("This venue does not suit the template", { field: "venueId" });
-    venueList = [venue];
-  } else {
-    venueList = nearbyVenues(ctx, template, zone, Math.max(anchor.radiusKm, ctx.cellSizeKm));
-    if (venueList.length === 0) throw errors.unprocessable("NO_VENUE", "No suitable venue near that zone");
-  }
-
+  const distances = distancesTo(ctx, spec.place.point, anchor);
   const drafts: CandidateDraft[] = [];
-  for (const venue of venueList) {
-    const venueZone = zoneById.get(venue.zoneId) as ZoneRow;
-    const team = buildTeam(
-      ctx,
-      { template, venue, venueZone, start: spec.start, end, anchor, anchorRole: spec.proposerRole, maxGroupSize: null },
-      rejections,
-    );
-    if ("reason" in team) {
-      rejections[team.reason] = (rejections[team.reason] ?? 0) + 1;
-      continue;
-    }
+  const team = buildTeam(ctx, { template, distances, start: spec.start, end, anchor, anchorRole: spec.proposerRole, capacity: template.maxSize }, rejections);
+  if ("reason" in team) {
+    rejections[team.reason] = (rejections[team.reason] ?? 0) + 1;
+  } else {
     drafts.push({
       template,
-      venue,
-      zone: venueZone,
+      place: spec.place,
+      capacity: template.maxSize,
       scheduledStart: spec.start,
       scheduledEnd: end,
       commitmentDeadline: spec.commitmentDeadline,
       slots: team.slots,
       backupLiquidity: team.backupLiquidity,
-      title: spec.title ?? `${template.title} at ${venue.name}`,
+      localLiquidity: localLiquidity(ctx, distances),
+      title: spec.title ?? titleFor(template, spec.place),
       generationScore: scoreDraft(team.slots),
     });
   }
-  return { drafts: pickDiverse(drafts, 1), considered: venueList.length, feasible: drafts.length, rejections };
+  return { drafts, considered: 1, feasible: drafts.length, rejections };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -413,35 +431,34 @@ export function generateForProposal(ctx: FormationContext, anchor: PoolMember, s
 
 export async function loadFormationContext(
   db: DbExecutor,
-  args: { territoryId: string; cellSizeKm: number; mode: GuildMode | null; now: Date; commitmentWindowMs: number },
+  args: { origin: GeoPoint; mode: GuildMode | null; now: Date; commitmentWindowMs: number },
 ): Promise<FormationContext> {
-  const [templateRows, venueRows, zoneRows, credentialRows] = await Promise.all([
+  const [templateRows, credentialRows] = await Promise.all([
     db.select().from(templates).where(and(eq(templates.status, "active"), args.mode ? eq(templates.mode, args.mode) : undefined)),
-    db.select().from(venues).where(eq(venues.territoryId, args.territoryId)),
-    db.select().from(zones).where(eq(zones.territoryId, args.territoryId)),
     db.select({ slug: roles.slug }).from(roles).where(eq(roles.credentialRequired, true)),
   ]);
-  const zoneById = new Map(zoneRows.map((z) => [z.id, z]));
 
+  // Asks within reach of the asker, plus practice partners (no coordinates: they are placed nearby).
+  const box = boundingBox(args.origin, POOL_REACH_KM);
   const poolRows = await db
     .select({ intent: intents, profile: profiles })
     .from(intents)
     .innerJoin(profiles, eq(profiles.userId, intents.userId))
     .where(
       and(
-        eq(intents.territoryId, args.territoryId),
         eq(intents.status, "active"),
         gt(intents.windowEnd, args.now),
         lt(intents.windowStart, new Date(args.now.getTime() + 31 * 86_400_000)),
         args.mode ? eq(intents.mode, args.mode) : undefined,
+        or(isNull(intents.lat), and(between(intents.lat, box.minLat, box.maxLat), between(intents.lon, box.minLon, box.maxLon))),
       ),
     );
-  const eligibleRows = poolRows.filter((r) => r.profile.ageConfirmedAt && r.profile.onboardedAt);
+  const eligibleRows = poolRows.filter((r) => r.profile.ageConfirmedAt && r.profile.onboardedAt && (r.profile.isDemo || r.intent.lat !== null));
   const userIds = [...new Set(eligibleRows.map((r) => r.intent.userId))];
   const roleRows = userIds.length
     ? await db.select().from(participantRoles).where(inArray(participantRoles.userId, userIds))
     : [];
-  const history = await loadHistory(db, { templateSlug: "", proposerUserId: null, mode: args.mode ?? "work", zoneId: "", participantIds: userIds });
+  const history = await loadHistory(db, { templateSlug: "", proposerUserId: null, mode: args.mode ?? "work", area: null, participantIds: userIds });
   const busyRows = await busyIntervals(db, userIds, args.now);
 
   const pool: PoolMember[] = eligibleRows.map(({ intent, profile }) => {
@@ -452,7 +469,7 @@ export async function loadFormationContext(
       handle: profile.handle,
       intentId: intent.id,
       mode: intent.mode,
-      zone: zoneById.get(intent.zoneId) as ZoneRow,
+      point: intent.lat !== null && intent.lon !== null ? { lat: intent.lat, lon: intent.lon } : null,
       radiusKm: Math.min(intent.radiusKm, profile.travelRadiusKm * 1.5),
       windowStart: intent.windowStart,
       windowEnd: intent.windowEnd,
@@ -469,11 +486,9 @@ export async function loadFormationContext(
   });
 
   return {
-    cellSizeKm: args.cellSizeKm,
     now: args.now,
+    origin: args.origin,
     templates: templateRows,
-    venues: venueRows,
-    zones: zoneRows,
     pool,
     blocked: await blockedPairs(db, userIds),
     credentialRoles: new Set(credentialRows.map((r) => r.slug)),
@@ -481,25 +496,24 @@ export async function loadFormationContext(
   };
 }
 
-/** Build a pool entry for a proposer from their profile when they have no matching active intent. */
+/** Build a pool entry for a proposer from their profile; they meet at the place they proposed. */
 export async function proposerAsMember(
   db: DbExecutor,
   ctx: FormationContext,
   userId: string,
   window: { start: Date; end: Date },
+  point: GeoPoint,
 ): Promise<PoolMember> {
   const existing = ctx.pool.find((m) => m.userId === userId);
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
-  if (!profile || !profile.homeZoneId || !profile.onboardedAt) throw errors.onboardingRequired();
+  if (!profile || !profile.onboardedAt) throw errors.onboardingRequired();
   const declared = await db.select().from(participantRoles).where(eq(participantRoles.userId, userId));
-  const zone = ctx.zones.find((z) => z.id === profile.homeZoneId);
-  if (!zone) throw errors.onboardingRequired();
   return {
     userId,
     handle: profile.handle,
     intentId: existing?.intentId ?? null,
     mode: null,
-    zone,
+    point,
     radiusKm: profile.travelRadiusKm,
     windowStart: window.start,
     windowEnd: window.end,

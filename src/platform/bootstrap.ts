@@ -7,6 +7,7 @@ import { AlloraRestClient } from "../intelligence/allora/client";
 import { AlloraNetworkProvider } from "../intelligence/allora/provider";
 import { SimulatedTopicRuntime, type FormationInferenceProvider } from "../intelligence/runtime";
 import { LocalIntentParser, OpenAiIntentParser, type IntentParser } from "../participant/intentParser";
+import { createStreetSearch } from "../places/streets";
 
 export interface BuiltDeps {
   deps: AppDeps;
@@ -43,6 +44,7 @@ export function buildDeps(config: AppConfig, log: Logger, overrides: Partial<App
     signer: createRecordSigner(config.RUNTIME_SIGNING_SECRET),
     inference,
     intentParser,
+    streets: createStreetSearch({ baseUrl: config.NODE_ENV === "test" || config.PLACE_SEARCH_URL === "off" ? null : config.PLACE_SEARCH_URL }),
     chain,
     showcase,
     log,

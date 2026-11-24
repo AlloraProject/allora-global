@@ -122,7 +122,7 @@ export class SimulatedTopicRuntime implements FormationInferenceProvider {
     const support = contextSupport(
       input.features.templateHistoryN + input.features.hostHistoryN,
       input.features.modeHistoryN,
-      input.features.zoneHistoryN,
+      input.features.areaHistoryN,
     );
     const pool = contextPool(
       infererRows.map(({ row }) => ({

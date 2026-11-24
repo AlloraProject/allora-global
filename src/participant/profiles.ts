@@ -1,13 +1,14 @@
-import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import type { MeDto, ProfileDto, ReputationDto, RoleDto } from "@allora-global/shared/contracts";
-import type { SavePlaceInput, UpdateProfileInput } from "@allora-global/shared/contracts";
+import type { SavePlaceInput } from "@allora-global/shared/contracts";
 import { resolvePortrait } from "@allora-global/shared/field";
-import { DEFAULT_NOTIFICATIONS, DEFAULT_PRIVACY, imageSrc } from "@allora-global/shared/social";
+import { DEFAULT_NOTIFICATIONS, DEFAULT_PRIVACY, imageSrc, placeLabel } from "@allora-global/shared/social";
 import { betaPosterior } from "@allora-global/shared/synthesis";
 import type { DbExecutor } from "../platform/db/client";
-import { blocks, fieldPeople, participantRoles, profiles, roles, user, walletLinks, zones } from "../platform/db/schema";
+import { blocks, participantRoles, profiles, roles, user, walletLinks } from "../platform/db/schema";
 import { errors } from "../platform/errors";
 import { recordActivity } from "../application/activity";
+import { resolvePlace } from "../places/resolve";
 
 type ProfileRow = typeof profiles.$inferSelect;
 
@@ -17,12 +18,14 @@ export function toProfileDto(p: ProfileRow): ProfileDto {
     handle: p.handle,
     bio: p.bio,
     portrait: resolvePortrait(p.handle, p.avatarKey),
-    homeZoneId: p.homeZoneId,
     travelRadiusKm: p.travelRadiusKm,
     maxRiskTier: p.maxRiskTier,
     ageConfirmed: p.ageConfirmedAt !== null,
     onboardedAt: p.onboardedAt?.toISOString() ?? null,
-    place: p.placeLat !== null && p.placeLon !== null && p.placeLabel ? { lat: p.placeLat, lon: p.placeLon, label: p.placeLabel } : null,
+    place:
+      p.placeLat !== null && p.placeLon !== null && p.placeLabel
+        ? { lat: p.placeLat, lon: p.placeLon, label: p.placeLabel, city: p.placeCity, state: p.placeState, street: p.placeStreet }
+        : null,
     headline: p.headline,
     pronouns: p.pronouns,
     interests: p.interests,
@@ -45,9 +48,9 @@ export function isOnboarded(p: ProfileRow | undefined): boolean {
   return Boolean(p && p.onboardedAt && p.ageConfirmedAt);
 }
 
-/** AI matching also needs a home zone and at least one role. */
+/** AI matching also needs a saved location and at least one role. */
 export function isMatchingReady(p: ProfileRow | undefined, roleCount: number): boolean {
-  return Boolean(isOnboarded(p) && p?.homeZoneId && roleCount > 0);
+  return Boolean(isOnboarded(p) && p?.placeLat !== null && p?.placeLat !== undefined && p.placeCity && roleCount > 0);
 }
 
 export async function getMe(db: DbExecutor, userId: string): Promise<MeDto> {
@@ -77,52 +80,27 @@ export async function listRoles(db: DbExecutor): Promise<RoleDto[]> {
   return rows.map((r) => ({ slug: r.slug, name: r.name, description: r.description, modes: r.modes, credentialRequired: r.credentialRequired }));
 }
 
-export async function upsertProfile(db: DbExecutor, userId: string, input: UpdateProfileInput, now: Date): Promise<ProfileDto> {
-  const [zone] = await db.select({ id: zones.id }).from(zones).where(eq(zones.id, input.homeZoneId)).limit(1);
-  if (!zone) throw errors.validation("Unknown home zone", { field: "homeZoneId" });
-  const [taken] = await db
-    .select({ userId: profiles.userId })
-    .from(profiles)
-    .where(and(eq(profiles.handle, input.handle), ne(profiles.userId, userId)))
-    .limit(1);
-  if (taken) throw errors.conflict("HANDLE_TAKEN", "That handle is already in use");
-  const [reserved] = await db.select({ id: fieldPeople.id }).from(fieldPeople).where(eq(fieldPeople.handle, input.handle)).limit(1);
-  if (reserved) throw errors.conflict("HANDLE_TAKEN", "That handle is already in use");
-
-  const values = {
-    displayName: input.displayName,
-    handle: input.handle,
-    bio: input.bio,
-    homeZoneId: input.homeZoneId,
-    travelRadiusKm: input.travelRadiusKm,
-    maxRiskTier: input.maxRiskTier,
-    ageConfirmedAt: now,
-    updatedAt: now,
-  };
-  const [row] = await db
-    .insert(profiles)
-    .values({ userId, ...values, onboardedAt: now })
-    .onConflictDoUpdate({ target: profiles.userId, set: values })
-    .returning();
-  await recordActivity(db, { userId, type: "profile.updated", subjectType: "profile", subjectId: userId });
-  return toProfileDto(row!);
-}
-
+/**
+ * One real location per member: a state, a city in it, and optionally a street. The public label
+ * stays at city level ("Brooklyn, New York"); the street is only ever shown back to the member.
+ */
 export async function savePlace(db: DbExecutor, userId: string, input: SavePlaceInput, now: Date): Promise<ProfileDto> {
+  const place = resolvePlace(input);
+  const label = placeLabel(place, "city");
   const [row] = await db
     .update(profiles)
-    .set({ placeLat: input.lat, placeLon: input.lon, placeLabel: input.label, updatedAt: now })
+    .set({ placeLat: place.lat, placeLon: place.lon, placeLabel: label, placeCity: place.city, placeState: place.state, placeStreet: place.street, updatedAt: now })
     .where(eq(profiles.userId, userId))
     .returning();
   if (!row) throw errors.unprocessable("PROFILE_REQUIRED", "Save your profile before setting a location");
-  await recordActivity(db, { userId, type: "profile.updated", subjectType: "profile", subjectId: userId, payload: { place: input.label } });
+  await recordActivity(db, { userId, type: "profile.updated", subjectType: "profile", subjectId: userId, payload: { place: label } });
   return toProfileDto(row);
 }
 
 export async function clearPlace(db: DbExecutor, userId: string, now: Date): Promise<ProfileDto> {
   const [row] = await db
     .update(profiles)
-    .set({ placeLat: null, placeLon: null, placeLabel: null, updatedAt: now })
+    .set({ placeLat: null, placeLon: null, placeLabel: null, placeCity: null, placeState: null, placeStreet: null, updatedAt: now })
     .where(eq(profiles.userId, userId))
     .returning();
   if (!row) throw errors.unprocessable("PROFILE_REQUIRED", "Save your profile before setting a location");

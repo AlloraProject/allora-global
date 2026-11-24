@@ -104,6 +104,7 @@ export const ACTIVITY_TYPES = [
   "guild.failed",
   "guild.cancelled",
   "guild.completed",
+  "guild.meeting_point",
   "vault.transition",
   "vault.deposit",
   "outcome.recorded",

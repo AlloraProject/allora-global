@@ -2,7 +2,6 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { PersonCardDto, PersonMiniDto } from "@allora-global/shared/contracts";
 import { resolvePortrait } from "@allora-global/shared/field";
 import { DEFAULT_NOTIFICATIONS, DEFAULT_PRIVACY, levelForXp, type NotificationSettings, type PrivacySettings } from "@allora-global/shared/social";
-import { placeParts } from "../../participant/place";
 import type { DbExecutor } from "../../platform/db/client";
 import { follows, profiles } from "../../platform/db/schema";
 
@@ -21,13 +20,12 @@ export function mini(row: Pick<ProfileRow, "userId" | "handle" | "displayName" |
 }
 
 /** City and state as the member allows them to be shown. */
-export function shownPlace(row: Pick<ProfileRow, "placeLabel" | "privacy">, self = false): { city: string | null; state: string | null } {
-  if (!row.placeLabel) return { city: null, state: null };
-  const place = placeParts(row.placeLabel);
+export function shownPlace(row: Pick<ProfileRow, "placeCity" | "placeState" | "privacy">, self = false): { city: string | null; state: string | null } {
+  if (!row.placeState) return { city: null, state: null };
   const precision = self ? "exact" : privacyOf(row).location;
   if (precision === "hidden") return { city: null, state: null };
-  if (precision === "state") return { city: null, state: place.state };
-  return place;
+  if (precision === "state") return { city: null, state: row.placeState };
+  return { city: row.placeCity, state: row.placeState };
 }
 
 export function card(row: ProfileRow, followers: number, following: boolean, followsYou: boolean, self = false): PersonCardDto {

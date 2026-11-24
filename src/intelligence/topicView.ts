@@ -9,6 +9,15 @@ import { getFormationTopic, loadWorkers } from "./topic";
 
 export type ScoreScope = "all" | "participant" | "simulated";
 
+/**
+ * Topics registered before matching moved to real places describe their place input in the old
+ * words. The stored spec (and the hash that covers it) is left untouched; this is what the
+ * forecasters are actually given today.
+ */
+const PLACE_CONTEXT_LINES: Record<string, string> = {
+  "coarse zone and its density quartile, venue kind": "city-level place and its local density, kind of setting",
+};
+
 /** Public, aggregate view of the formation topic: spec, worker state, and out-of-sample scoreboard. */
 export async function topicDto(deps: AppDeps, scope: ScoreScope): Promise<TopicDto> {
   const db = deps.db;
@@ -67,12 +76,12 @@ export async function topicDto(deps: AppDeps, scope: ScoreScope): Promise<TopicD
     id: topic.id,
     key: topic.key,
     version: topic.version,
-    name: topic.name,
+    name: topic.name.replace(/\s*\(Meridian pilot\)$/, ""),
     target: topic.target,
     unit: topic.unit,
     loss: topic.loss,
     truthLagRule: topic.truthLagRule,
-    contextSchema: topic.contextSchema,
+    contextSchema: topic.contextSchema.map((line) => PLACE_CONTEXT_LINES[line] ?? line),
     prohibitedInputs: topic.prohibitedInputs,
     evidenceRule: topic.evidenceRule,
     decisionUse: topic.decisionUse,

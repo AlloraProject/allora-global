@@ -4,7 +4,7 @@
  * members are labelled everywhere, never receive messages, and nobody can sign in as them.
  */
 import { and, count, eq, gt, isNotNull, sql } from "drizzle-orm";
-import { BANNERS, callPoints, forecastMeetup, zoneForState, zoneOffsetMinutes, type WorkerForecast } from "@allora-global/shared/social";
+import { BANNERS, callPoints, zoneForState, zoneOffsetMinutes, type WorkerForecast } from "@allora-global/shared/social";
 import type { GuildMode } from "@allora-global/shared/domain";
 import { createRng, normalDraw, type Rng } from "@allora-global/shared/synthesis";
 import { FIELD_PROFILES, type FieldProfile } from "../field/directory";
@@ -484,6 +484,8 @@ async function seedMembers(db: DbExecutor) {
         placeLat: person.lat,
         placeLon: person.lon,
         placeLabel: `${person.city}, ${person.state}`,
+        placeCity: person.city,
+        placeState: person.state,
         ageConfirmedAt: JOINED,
         onboardedAt: JOINED,
         isShowcase: true,
