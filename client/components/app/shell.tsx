@@ -20,7 +20,7 @@ import {
   MessageCircle,
   MessagesSquare,
   Plus,
-  Radio,
+  Search,
   Settings,
   Sparkles,
   Target,
@@ -37,7 +37,7 @@ import { BrandLoader } from "@/components/brand/loader";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/api";
 import { relative, shortAddress } from "@/lib/format";
-import { useConfig, useGuilds, useMe } from "@/lib/queries";
+import { useGuilds, useMe } from "@/lib/queries";
 import { socialKeys, useNotifications, useProgress, useSearch, useUnreadCount } from "@/lib/social";
 import { Avatar } from "@/components/social/avatar";
 import { Popover } from "@/components/social/menu";
@@ -109,36 +109,6 @@ function isActive(pathname: string, href: string) {
   return href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function SandboxChip() {
-  const config = useConfig();
-  if (!config.data) return null;
-  const simulated = config.data.executionMode === "simulation";
-  return (
-    <Popover
-      label="What runs live and what is simulated"
-      align="right"
-      className="w-80"
-      trigger={() => (
-        <span className={clsx("hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider md:flex", simulated ? "sim-stripes border-ember-500/40 text-ember-200" : "border-pulse-500/40 bg-pulse-500/10 text-pulse-300")}>
-          <Radio className="size-3" /> {simulated ? "Sandbox" : config.data.chain.network}
-        </span>
-      )}
-    >
-      {() => (
-        <div className="space-y-2 p-3 text-xs leading-relaxed text-fog-200">
-          <p className="font-semibold text-fog-50">{simulated ? "Sandbox mode" : `${config.data!.chain.chainName}`}</p>
-          <p>{simulated ? "ALLO balances and vault deposits are simulated; nothing is sent to a blockchain." : `ALLO fees are real ${config.data!.chain.chainId} transactions.`}</p>
-          <p>Chain reads (block height, network inferences) come live from {config.data!.chain.chainId}.</p>
-          {config.data!.features.demoParticipants && <p>Showcase members and plans are seeded so the platform is never empty. They are labelled.</p>}
-          <Link href="/network" className="link">
-            Allora network status
-          </Link>
-        </div>
-      )}
-    </Popover>
-  );
-}
-
 function GlobalSearch() {
   const router = useRouter();
   const [q, setQ] = useState("");
@@ -152,6 +122,7 @@ function GlobalSearch() {
   };
   return (
     <div className="relative hidden w-full max-w-md md:block">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fog-400" aria-hidden="true" />
       <input
         value={q}
         onChange={(event) => setQ(event.target.value)}
@@ -162,7 +133,7 @@ function GlobalSearch() {
         }}
         placeholder="Search people, groups and meetups"
         aria-label="Search"
-        className="h-10 w-full rounded-full border border-ink-600 bg-ink-900/80 px-4 text-sm text-fog-100 placeholder:text-fog-500 focus:border-signal-500 focus:outline-none focus:ring-4 focus:ring-signal-500/15"
+        className="h-10 w-full rounded-full border border-line bg-fog-50/[0.04] pl-10 pr-4 text-sm text-fog-100 placeholder:text-fog-500 transition-colors focus:border-fog-300 focus:bg-fog-50/[0.07] focus:outline-none focus:ring-4 focus:ring-accent/15"
       />
       {show && (
         <div className="glass absolute left-0 right-0 top-12 z-50 max-h-[70vh] overflow-auto rounded-[18px] p-2 shadow-2xl">
@@ -178,7 +149,7 @@ function GlobalSearch() {
                     <span className="block truncate text-sm font-medium text-fog-50">{meetup.title}</span>
                     <span className="block truncate text-xs text-fog-400">{meetup.placeLabel}</span>
                   </span>
-                  <span className="num text-xs text-signal-300">{Math.round(meetup.chance * 100)}%</span>
+                  <span className="num text-xs text-accent">{Math.round(meetup.chance * 100)}%</span>
                 </button>
               ))}
             </div>
@@ -231,7 +202,7 @@ function CreateMenu() {
       label="Create"
       className="w-80"
       trigger={() => (
-        <span className="flex h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-ember-300 to-ember-500 px-4 text-sm font-semibold text-ink-950 shadow-[0_10px_30px_-12px_rgb(255_165_58/0.8)]">
+        <span className="flex h-10 items-center gap-1.5 rounded-full bg-cream px-4 text-sm font-medium text-ink-950 transition-colors hover:bg-white">
           <Plus className="size-4" /> <span className="hidden sm:inline">Create</span>
         </span>
       )}
@@ -281,7 +252,7 @@ function NotificationsBell({ enabled }: { enabled: boolean }) {
       trigger={() => (
         <span className="relative grid size-10 place-items-center rounded-full text-fog-200 hover:bg-ink-800 hover:text-fog-50">
           <Bell className="size-5" />
-          {count > 0 && <span className="num absolute right-1 top-1 min-w-4 rounded-full bg-ember-400 px-1 text-center text-[10px] font-bold leading-4 text-ink-950">{count > 9 ? "9+" : count}</span>}
+          {count > 0 && <span className="num absolute right-1 top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-bold leading-4 text-ink-950">{count > 9 ? "9+" : count}</span>}
         </span>
       )}
     >
@@ -290,7 +261,7 @@ function NotificationsBell({ enabled }: { enabled: boolean }) {
           <div className="flex items-center justify-between px-2.5 py-2">
             <p className="font-semibold text-fog-50">Notifications</p>
             {count > 0 && (
-              <button type="button" className="text-xs text-signal-300 hover:underline" onClick={() => markAll.mutate()}>
+              <button type="button" className="text-xs text-fog-200 underline decoration-accent underline-offset-4 hover:text-fog-50" onClick={() => markAll.mutate()}>
                 Mark all read
               </button>
             )}
@@ -314,11 +285,11 @@ function NotificationsBell({ enabled }: { enabled: boolean }) {
                   {item.body && <span className="line-clamp-2 block text-xs text-fog-400">{item.body}</span>}
                   <span className="block text-[11px] text-fog-500">{relative(item.createdAt)}</span>
                 </span>
-                {!item.readAt && <span className="mt-2 size-2 shrink-0 rounded-full bg-ember-400" aria-label="Unread" />}
+                {!item.readAt && <span className="mt-2 size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
               </button>
             ))}
           </div>
-          <Link href="/app/notifications" onClick={close} className="block rounded-[12px] p-2.5 text-center text-sm text-signal-300 hover:bg-ink-800">
+          <Link href="/app/notifications" onClick={close} className="block rounded-[12px] p-2.5 text-center text-sm text-fog-200 hover:bg-fog-50/[0.06] hover:text-fog-50">
             See all notifications
           </Link>
         </div>
@@ -369,30 +340,29 @@ export function AppShell({ children }: { children: ReactNode }) {
   const profile = me.data.profile;
   const badge = (kind?: NavItem["badge"]) => {
     const value = kind === "messages" ? unread : kind === "invitations" ? inviteCount : 0;
-    return value > 0 ? <span className="num ml-auto rounded-full bg-ember-400 px-1.5 text-[11px] font-bold text-ink-950">{value}</span> : null;
+    return value > 0 ? <span className="num ml-auto rounded-full bg-accent px-1.5 text-[11px] font-bold text-ink-950">{value}</span> : null;
   };
 
   return (
     <div className="min-h-dvh pb-20 lg:pb-0">
-      <header className="sticky top-0 z-40 border-b border-ink-750/80 bg-ink-950/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-line bg-ink-950/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-4 md:px-6">
           <Link href="/app" aria-label="Allora Global home" className="shrink-0 lg:w-56">
             <Wordmark />
           </Link>
           <GlobalSearch />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <SandboxChip />
             <CreateMenu />
             <NotificationsBell enabled={signedIn} />
             <Link href="/app/messages" className="relative hidden size-10 place-items-center rounded-full text-fog-200 hover:bg-ink-800 hover:text-fog-50 sm:grid" aria-label={`Messages${unread ? `, ${unread} unread` : ""}`}>
               <MessageCircle className="size-5" />
-              {unread > 0 && <span className="num absolute right-1 top-1 min-w-4 rounded-full bg-ember-400 px-1 text-center text-[10px] font-bold leading-4 text-ink-950">{unread}</span>}
+              {unread > 0 && <span className="num absolute right-1 top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-bold leading-4 text-ink-950">{unread}</span>}
             </Link>
             <Popover
               label="Your account"
               className="w-72"
               trigger={() => (
-                <span className="flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900/70 p-1 pr-1 sm:pr-3">
+                <span className="flex items-center gap-2 rounded-full border border-line bg-fog-50/[0.04] p-1 pr-1 transition-colors hover:border-line-strong sm:pr-3">
                   <Avatar src={profile?.portrait} name={profile?.displayName ?? me.data!.user.name} size="sm" />
                   <span className="hidden text-left sm:block">
                     <span className="block text-xs font-semibold leading-4 text-fog-50">{profile?.displayName ?? me.data!.user.name}</span>
@@ -410,7 +380,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <p className="truncate text-xs text-fog-400">@{profile?.handle}</p>
                       {progress.data && (
                         <div className="mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-ink-700">
-                          <div className="h-full rounded-full bg-gradient-to-r from-signal-400 to-pulse-400" style={{ width: `${progress.data.ratio * 100}%` }} />
+                          <div className="h-full rounded-full bg-accent" style={{ width: `${progress.data.ratio * 100}%` }} />
                         </div>
                       )}
                     </div>
@@ -448,11 +418,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                         href={item.href}
                         aria-current={active ? "page" : undefined}
                         className={clsx(
-                          "group flex items-center gap-3 rounded-[12px] px-3 py-2 text-[15px] transition-colors",
-                          active ? "bg-gradient-to-r from-ink-750 to-ink-800 font-semibold text-fog-50 shadow-[inset_3px_0_0_var(--color-signal-400)]" : "text-fog-300 hover:bg-ink-850 hover:text-fog-50",
+                          "group relative flex items-center gap-3 rounded-full px-3.5 py-2 text-[15px] transition-colors duration-200",
+                          active ? "bg-fog-50/[0.07] font-medium text-fog-50" : "text-fog-300 hover:bg-fog-50/[0.04] hover:text-fog-50",
                         )}
                       >
-                        <item.icon className={clsx("size-[18px]", active ? "text-signal-300" : "text-fog-400 group-hover:text-fog-200")} />
+                        <item.icon className={clsx("size-[18px]", active ? "text-accent" : "text-fog-400 group-hover:text-fog-200")} strokeWidth={1.75} />
                         <span className="truncate">{item.label}</span>
                         {badge(item.badge)}
                       </Link>
@@ -471,10 +441,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         {MOBILE.map((item) => {
           const active = isActive(pathname, item.href);
           return (
-            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={clsx("relative flex flex-col items-center gap-0.5 rounded-[14px] px-3 py-1.5 text-[11px]", active ? "text-signal-300" : "text-fog-300")}>
+            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={clsx("relative flex flex-col items-center gap-0.5 rounded-[14px] px-3 py-1.5 text-[11px]", active ? "text-accent" : "text-fog-300")}>
               <item.icon className="size-5" />
               {item.label}
-              {item.badge === "messages" && unread > 0 && <span className="absolute right-2 top-1 size-2 rounded-full bg-ember-400" />}
+              {item.badge === "messages" && unread > 0 && <span className="absolute right-2 top-1 size-2 rounded-full bg-accent" />}
             </Link>
           );
         })}
