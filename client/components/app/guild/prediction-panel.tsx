@@ -7,7 +7,7 @@ import { Badge, LiveTag, SimulatedTag } from "@/components/ui/badges";
 import { HashText, KeyValue, ProbabilityMeter } from "@/components/ui/data";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { fixed, pct } from "@/lib/format";
-import { ChanceGauge } from "@/components/social/meters";
+import { ChanceDial } from "@/components/social/meters";
 
 export function PredictionPanel({ guild, threshold }: { guild: GuildDetailDto; threshold?: number }) {
   const inf = guild.inference;
@@ -31,7 +31,13 @@ export function PredictionPanel({ guild, threshold }: { guild: GuildDetailDto; t
       />
       <div className="grid gap-5 md:grid-cols-[1fr_1.1fr]">
         <div className="flex flex-col items-center gap-3">
-          <ChanceGauge value={value} size={240} label="chance it comes together" />
+          <ChanceDial
+            value={value}
+            low={inf.confidenceInterval.find((c) => c.percentile === 2.28)?.value}
+            high={inf.confidenceInterval.find((c) => c.percentile === 97.72)?.value}
+            size={240}
+            label="chance it comes together"
+          />
           <p className="text-center text-sm text-fog-300">
             {value >= 0.7 ? "A strong bet. Say yes and it very likely happens." : value >= 0.45 ? "Could go either way. Your yes makes a real difference." : "A long shot for now. It needs a few quick yeses."}
           </p>

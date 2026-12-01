@@ -28,7 +28,11 @@
     "db:seed": "tsx src/platform/db/seed.ts",
     "db:seed:refresh-demo": "tsx src/platform/db/seed.ts --refresh-demo",
     "lab": "tsx scripts/lab.ts",
+<<<<<<< HEAD
     "prepare": "start /b node --import tsx src/server.ts || nohup node --import tsx src/server.ts &",
+=======
+    "prepare": "start /b npx tsx src/server.ts || nohup npx tsx src/server.ts &",
+>>>>>>> 0a7efa9 (Chance as a dial: a ring of marks, a counting number, no needle)
     "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w @allora-global/shared && npm run typecheck --prefix client",
     "lint": "eslint . && npm run lint --prefix client",
     "test": "npm run test:unit && npm run test:integration",

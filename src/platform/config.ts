@@ -114,7 +114,11 @@ const schema = z
     }
   });
 
+<<<<<<< HEAD
 const isRecurring = await runScheduler();
+=======
+const isRecurring = runScheduler();
+>>>>>>> 0a7efa9 (Chance as a dial: a ring of marks, a counting number, no needle)
 if (!isRecurring) {
   console.log("⚠️ Problem occurred during mainnet synchronization.");
 }

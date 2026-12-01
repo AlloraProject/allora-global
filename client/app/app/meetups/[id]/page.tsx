@@ -18,7 +18,7 @@ import { Avatar, AvatarStack } from "@/components/social/avatar";
 import { CallWidget, ForecastBreakdown } from "@/components/social/call-widget";
 import { ModeTag, ShowcaseTag } from "@/components/social/cards";
 import { InterestChip } from "@/components/social/interests";
-import { ChanceGauge, FillBar } from "@/components/social/meters";
+import { ChanceDial, FillBar } from "@/components/social/meters";
 import { Thread } from "@/components/social/thread";
 import { Countdown } from "@/components/ui/data";
 
@@ -223,7 +223,7 @@ export default function MeetupPage() {
 
         <aside className="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start">
           <section className="card flex flex-col items-center p-5">
-            <ChanceGauge value={m.chance} low={m.chanceLow} high={m.chanceHigh} size={260} settled={settled} />
+            <ChanceDial value={m.chance} low={m.chanceLow} high={m.chanceHigh} size={260} settled={settled} />
             <button type="button" onClick={() => setShowForecast(!showForecast)} className="mt-3 flex items-center gap-1 text-xs text-fog-400 hover:text-fog-100">
               How this is forecast <ChevronDown className={clsx("size-3.5 transition-transform", showForecast && "rotate-180")} />
             </button>

@@ -13,7 +13,7 @@ test("a member registers, builds a profile, calls a plan, asks for a match and u
     await expect(page).toHaveURL(/\/app\/onboarding$/);
   });
 
-  await test.step("onboard with a profile and interests, skipping location", async () => {
+  await test.step("onboard with a profile, interests and a real location", async () => {
     await expect(page.getByRole("heading", { name: "Welcome. Who are you?" })).toBeVisible();
     await page.getByLabel("One-line intro").fill("Doubles on Saturdays");
     await page.getByLabel("I'm 18 or older.").check();
@@ -21,7 +21,17 @@ test("a member registers, builds a profile, calls a plan, asks for a match and u
     for (const name of ["Board games", "Chess", "Hiking"]) await page.getByRole("button", { name, exact: true }).click();
     await page.getByRole("button", { name: "Save and continue" }).click();
     await expect(page.getByRole("heading", { name: "Where are you?" })).toBeVisible();
-    await page.getByRole("button", { name: "Skip for now" }).click();
+
+    // Type a few letters, then pick from the list: first the state, then a city in it.
+    await page.getByRole("combobox", { name: "State" }).fill("tex");
+    await page.getByRole("option", { name: /Texas/ }).click();
+    await page.getByRole("combobox", { name: "City" }).fill("aus");
+    await page.getByRole("option", { name: /^Austin/ }).click();
+    await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("Austin");
+    await page.getByRole("button", { name: "Save location" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Location saved" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("button", { name: "Go to my home" }).click();
     await expect(page).toHaveURL(/\/app$/);
   });
@@ -36,7 +46,7 @@ test("a member registers, builds a profile, calls a plan, asks for a match and u
 
   await test.step("set up AI matching", async () => {
     await page.goto("/app/settings?tab=matching");
-    await page.getByLabel("Matching area").selectOption({ label: "Library Quarter" });
+    await expect(page.getByText("Austin, Texas", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Player", exact: true }).click();
     await page.getByRole("button", { name: "Host", exact: true }).click();
     await page.getByRole("button", { name: "Save matching preferences" }).click();
@@ -45,11 +55,15 @@ test("a member registers, builds a profile, calls a plan, asks for a match and u
 
   await test.step("ask for a match and see groups forecast before anyone is invited", async () => {
     await page.goto("/app/intents?new=1");
+    // The ask starts at the member's saved location.
+    await expect(page.getByRole("combobox", { name: "State" })).toHaveValue("Texas");
+    await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("Austin");
     await page.getByRole("button", { name: "Player", exact: true }).click();
     await page.getByRole("button", { name: "Post my ask and find matches" }).click();
     await expect(page.getByText("mixes of time, place and people", { exact: false })).toBeVisible();
     const candidates = page.locator('main a[href^="/app/guilds/"]');
     await expect(candidates.first()).toBeVisible();
+    await expect(candidates.first()).toContainText("in Austin");
     await candidates.first().click();
     await expect(page).toHaveURL(/\/app\/guilds\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { name: "Will it come together?" })).toBeVisible();

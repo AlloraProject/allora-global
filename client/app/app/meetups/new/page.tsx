@@ -18,7 +18,7 @@ import { SkeletonList } from "@/components/ui/feedback";
 import { PlacePicker, type PlaceValue } from "@/components/ui/place-picker";
 import { ImagePicker } from "@/components/social/image-picker";
 import { InterestChip } from "@/components/social/interests";
-import { ChanceGauge } from "@/components/social/meters";
+import { ChanceDial } from "@/components/social/meters";
 import { ModeTag } from "@/components/social/cards";
 
 const HOUR = 3_600_000;
@@ -246,7 +246,7 @@ function NewMeetup() {
               </div>
             </div>
             <div className="flex flex-col items-center gap-2 p-5">
-              <ChanceGauge value={preview.probability} low={preview.low} high={preview.high} size={220} label="starting chance" />
+              <ChanceDial value={preview.probability} low={preview.low} high={preview.high} size={220} label="starting chance" />
               <p className="text-center text-xs text-fog-400">You count as the first person going. The chance rises as people commit and falls as the deadline gets close without them.</p>
             </div>
           </div>

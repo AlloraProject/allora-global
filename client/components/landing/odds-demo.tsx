@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { forecastMeetup } from "@allora-global/shared/social";
-import { ChanceGauge } from "@/components/social/meters";
+import { ChanceDial } from "@/components/social/meters";
 
 function Slider({ label, value, min, max, step = 1, onChange, format }: { label: string; value: number; min: number; max: number; step?: number; onChange: (value: number) => void; format: (value: number) => string }) {
   return (
@@ -39,7 +39,7 @@ export function OddsDemo() {
   return (
     <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
       <div className="card flex flex-col items-center gap-4 p-8">
-        <ChanceGauge value={forecast.probability} low={forecast.low} high={forecast.high} size={300} />
+        <ChanceDial value={forecast.probability} low={forecast.low} high={forecast.high} size={300} />
         <p className="text-center text-sm text-fog-300">{need === 0 ? "Minimum met. This one's on." : `${need} more ${need === 1 ? "person" : "people"} needed before RSVPs close.`}</p>
         <div className="grid w-full grid-cols-2 gap-2 text-xs">
           {forecast.workers.map((worker) => (

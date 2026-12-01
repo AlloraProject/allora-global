@@ -260,6 +260,31 @@
     background: var(--color-ink-850);
     color: var(--color-fog-100);
   }
+  /* Chance dial: a ring of marks that light up to the value. */
+  .dial-tick {
+    stroke: rgb(242 229 215 / 0.14);
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    transition: stroke 320ms ease;
+  }
+  .dial-tick.is-lit {
+    stroke: var(--color-accent);
+    animation: dial-on 460ms var(--ease-out-soft) both;
+  }
+  .dial-tick.is-won {
+    stroke: var(--color-ok);
+    animation: dial-on 460ms var(--ease-out-soft) both;
+  }
+  .dial-tick.is-head {
+    stroke: var(--color-cream);
+    stroke-width: 2.8;
+  }
+  .dial-scale {
+    fill: var(--color-fog-500);
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.06em;
+  }
   /* Typeahead field: looks like `.field`, holds an input, an icon and a chevron. */
   .combo {
     display: flex;
@@ -742,6 +767,12 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes dial-on {
+  from {
+    stroke: rgb(242 229 215 / 0.14);
   }
 }
 
