@@ -40,7 +40,7 @@ export function GuildCard({ guild }: { guild: GuildSummaryDto }) {
         </div>
         <div className="flex flex-col gap-1.5 text-xs text-fog-300">
           <span className="flex items-center gap-1.5">
-            <MapPin className="size-3.5 text-fog-500" /> {guild.zoneName}
+            <MapPin className="size-3.5 text-fog-500" /> {guild.placeLabel}
           </span>
           <span className="flex items-center gap-1.5">
             <CalendarClock className="size-3.5 text-fog-500" /> {guild.templateTitle}

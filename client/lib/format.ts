@@ -73,6 +73,16 @@ export function eventTime(iso: string, place: { state: string | null; online: bo
   return { day: dayText, clock: clockText, zone: zoneText };
 }
 
+const KM_PER_MILE = 1.609344;
+export const kmToMiles = (km: number) => km / KM_PER_MILE;
+export const milesToKm = (mi: number) => Math.round(mi * KM_PER_MILE * 100) / 100;
+
+/** Distances are stored in kilometres and shown in miles: "0.5 mi", "3 mi", "25 mi". */
+export function miles(km: number): string {
+  const mi = kmToMiles(km);
+  return `${mi < 10 ? Math.round(mi * 2) / 2 : Math.round(mi)} mi`;
+}
+
 export const compact = (n: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 export const signed = (n: number) => `${n > 0 ? "+" : ""}${n}`;

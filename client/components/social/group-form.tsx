@@ -5,10 +5,11 @@ import { Globe2, Lock, UserCheck, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { CreateGroupInput, GroupCardDto } from "@allora-global/shared/contracts";
 import { GUILD_MODES, MODE_LABELS, type GuildMode } from "@allora-global/shared/domain";
-import { BANNERS, imageSrc, levelForXp, US_STATES } from "@allora-global/shared/social";
+import { BANNERS, imageSrc, levelForXp } from "@allora-global/shared/social";
 import { useMe } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
-import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
+import { Field, FormError, Input, Textarea } from "@/components/ui/form";
+import { PlacePicker } from "@/components/ui/place-picker";
 import { GroupCard } from "./cards";
 import { ImagePicker } from "./image-picker";
 import { InterestPicker } from "./interests";
@@ -25,9 +26,11 @@ export interface GroupFormValues {
   avatarKey: string | null;
   city: string;
   state: string;
+  /** Set when a city is picked; an existing group keeps the point it already has. */
+  point: { lat: number; lon: number } | null;
 }
 
-export const emptyGroup = (place: { city?: string; state?: string } = {}): GroupFormValues => ({
+export const emptyGroup = (place: { city?: string | null; state?: string | null; lat?: number; lon?: number } = {}): GroupFormValues => ({
   name: "",
   tagline: "",
   description: "",
@@ -39,13 +42,15 @@ export const emptyGroup = (place: { city?: string; state?: string } = {}): Group
   avatarKey: null,
   city: place.city ?? "",
   state: place.state ?? "",
+  point: place.city && place.lat !== undefined && place.lon !== undefined ? { lat: place.lat, lon: place.lon } : null,
 });
 
-export const toGroupInput = (values: GroupFormValues): CreateGroupInput => ({
+export const toGroupInput = ({ point, ...values }: GroupFormValues): CreateGroupInput => ({
   ...values,
   name: values.name.trim(),
-  city: values.city.trim() || null,
+  city: values.city || null,
   state: values.state || null,
+  ...(values.city ? (point ? { lat: point.lat, lon: point.lon } : {}) : { lat: null, lon: null }),
 });
 
 function Choice({ selected, onClick, icon, title, text }: { selected: boolean; onClick: () => void; icon: ReactNode; title: string; text: string }) {
@@ -84,6 +89,7 @@ export function GroupForm({
 }) {
   const me = useMe();
   const [form, setForm] = useState(initial);
+  const [online, setOnline] = useState(!initial.city && Boolean(initial.name));
   const set = <K extends keyof GroupFormValues>(key: K, value: GroupFormValues[K]) => setForm((current) => ({ ...current, [key]: value }));
   const profile = me.data?.profile;
   const preview: GroupCardDto = {
@@ -146,22 +152,36 @@ export function GroupForm({
         </section>
 
         <section className="card flex flex-col gap-4 p-5">
-          <h2 className="font-display text-lg font-semibold text-fog-50">Where</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="City" hint="Leave empty for an online group.">{(a) => <Input {...a} value={form.city} maxLength={80} onChange={(e) => set("city", e.target.value)} placeholder="Brooklyn" />}</Field>
-            <Field label="State">
-              {(a) => (
-                <Select {...a} value={form.state} onChange={(e) => set("state", e.target.value)}>
-                  <option value="">Online or anywhere</option>
-                  {US_STATES.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-semibold text-fog-50">Where</h2>
+            <div className="flex rounded-full border border-line p-1 text-sm" role="radiogroup" aria-label="Where the group meets">
+              <button type="button" role="radio" aria-checked={!online} onClick={() => setOnline(false)} className={clsx("rounded-full px-3.5 py-1 transition-colors", !online ? "bg-cream text-abyss" : "text-fog-300 hover:text-fog-50")}>
+                In a city
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={online}
+                onClick={() => {
+                  setOnline(true);
+                  setForm((current) => ({ ...current, city: "", state: "", point: null }));
+                }}
+                className={clsx("rounded-full px-3.5 py-1 transition-colors", online ? "bg-cream text-abyss" : "text-fog-300 hover:text-fog-50")}
+              >
+                Online or anywhere
+              </button>
+            </div>
           </div>
+          {online ? (
+            <p className="text-sm text-fog-400">This group isn&apos;t tied to a place. It shows up for members everywhere.</p>
+          ) : (
+            <PlacePicker
+              street={false}
+              device={false}
+              value={form.city && form.state ? { state: form.state, city: form.city, street: null, lat: form.point?.lat ?? 0, lon: form.point?.lon ?? 0 } : null}
+              onChange={(place) => setForm((current) => ({ ...current, city: place?.city ?? "", state: place?.state ?? "", point: place ? { lat: place.lat, lon: place.lon } : null }))}
+            />
+          )}
         </section>
 
         <section className="card flex flex-col gap-4 p-5">

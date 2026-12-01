@@ -20,12 +20,12 @@ export default function NewGroupPage() {
     },
   });
   if (me.isLoading) return <SkeletonList rows={4} />;
-  const [city, state] = (me.data?.profile?.place?.label ?? "").split(",").map((part) => part.trim());
+  const home = me.data?.profile?.place;
   return (
     <div className="mx-auto max-w-6xl">
       <h1 className="font-display text-3xl font-bold text-fog-50 md:text-4xl">Start a group</h1>
       <p className="mb-8 mt-1 text-fog-400">A home for the people you keep making plans with. You&apos;ll be the owner and can add admins later.</p>
-      <GroupForm initial={emptyGroup({ city, state })} submitLabel="Create group" pending={create.isPending} error={create.error ? errorMessage(create.error) : null} onSubmit={(values) => create.mutate(values)} />
+      <GroupForm initial={emptyGroup(home ? { city: home.city, state: home.state, lat: home.lat, lon: home.lon } : {})} submitLabel="Create group" pending={create.isPending} error={create.error ? errorMessage(create.error) : null} onSubmit={(values) => create.mutate(values)} />
     </div>
   );
 }

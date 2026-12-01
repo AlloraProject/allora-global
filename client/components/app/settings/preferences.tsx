@@ -38,7 +38,10 @@ function Choice<T extends string>({ label, hint, value, options, onChange }: { l
             type="button"
             aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
-            className={clsx("rounded-full border px-3 py-1.5 text-xs", value === option.value ? "border-signal-400 bg-signal-400/15 text-signal-200" : "border-ink-600 text-fog-300 hover:text-fog-100")}
+            className={clsx(
+              "rounded-full border px-3.5 py-1.5 text-[13px] transition-colors duration-200",
+              value === option.value ? "border-cream bg-cream text-abyss" : "border-line text-fog-300 hover:border-line-strong hover:text-fog-50",
+            )}
           >
             {option.label}
           </button>
@@ -76,11 +79,13 @@ export function LocationSettings({ me }: { me: MeDto }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="card flex flex-col gap-4 p-5">
-        <h2 className="font-display text-lg font-semibold text-fog-50">Your location</h2>
-        <p className="text-sm text-fog-400">Taken from this device, never typed into a fake zone. It powers People on Earth and nearby suggestions.</p>
+        <div>
+          <h2 className="font-display text-xl text-fog-50">Your location</h2>
+          <p className="mt-1 text-sm text-fog-400">Your state and city, and a street if you like. It is used for AI matching, nearby suggestions and People on Earth.</p>
+        </div>
         <PlaceForm place={me.profile!.place} />
       </section>
-      <Section title="Who sees where you are" description="Coordinates are rounded before anyone else sees them.">
+      <Section title="Who sees where you are" description="Other members never see your street. Coordinates are rounded to the precision you choose here.">
         <Choice
           label="Precision"
           value={privacy.location}

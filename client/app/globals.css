@@ -260,6 +260,81 @@
     background: var(--color-ink-850);
     color: var(--color-fog-100);
   }
+  /* Typeahead field: looks like `.field`, holds an input, an icon and a chevron. */
+  .combo {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.55rem;
+    border-radius: 13px;
+    border: 1px solid var(--color-line);
+    background: rgb(242 229 215 / 0.04);
+    padding: 0 0.75rem;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  }
+  .combo:hover {
+    border-color: var(--color-line-strong);
+  }
+  .combo:focus-within {
+    border-color: var(--color-fog-300);
+    background: rgb(242 229 215 / 0.06);
+    box-shadow: 0 0 0 3px rgb(255 98 0 / 0.16);
+  }
+  .combo[data-invalid="true"] {
+    border-color: var(--color-bad);
+  }
+  .combo.is-disabled {
+    opacity: 0.5;
+  }
+  .combo input {
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    padding: 0.65rem 0;
+    font-size: 0.92rem;
+    color: var(--color-fog-100);
+    outline: none;
+    text-overflow: ellipsis;
+  }
+  .combo input::placeholder {
+    color: var(--color-fog-500);
+  }
+  .combo-spinner {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    border: 2px solid var(--color-line-strong);
+    border-top-color: var(--color-accent);
+    animation: spin 700ms linear infinite;
+  }
+  .combo-list {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    overflow-y: auto;
+    border-radius: 16px;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-ink-850);
+    padding: 6px;
+    color: var(--color-fog-100);
+    box-shadow: 0 30px 80px -24px rgb(0 0 0 / 0.9);
+  }
+  .combo-list:popover-open {
+    animation: combo-in 140ms var(--ease-out-soft) both;
+  }
+  .combo-option {
+    display: flex;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 10px;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.9rem;
+  }
+  .combo-option.is-active {
+    background: rgb(242 229 215 / 0.08);
+  }
   .link {
     color: var(--color-fog-50);
     text-decoration: underline;
@@ -657,6 +732,23 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes combo-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;

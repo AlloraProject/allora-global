@@ -1,92 +1,60 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { MapPin } from "lucide-react";
 import { useState } from "react";
-import { api, errorMessage } from "@/lib/api";
 import type { ProfileDto } from "@allora-global/shared/contracts";
+import { api, errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Field, FormError, Input } from "@/components/ui/form";
+import { FormError } from "@/components/ui/form";
+import { PlacePicker, type PlaceValue } from "@/components/ui/place-picker";
 import { useToast } from "@/components/ui/toast";
 
-export function PlaceForm({ place }: { place: ProfileDto["place"] }) {
+function fromProfile(place: ProfileDto["place"]): PlaceValue | null {
+  return place && place.city && place.state ? { state: place.state, city: place.city, street: place.street, lat: place.lat, lon: place.lon } : null;
+}
+
+const same = (a: PlaceValue | null, b: PlaceValue | null) => a?.state === b?.state && a?.city === b?.city && a?.street === b?.street && a?.lat === b?.lat && a?.lon === b?.lon;
+
+/** The member's one real location: state, city and, if they like, a street. */
+export function PlaceForm({ place, onSaved }: { place: ProfileDto["place"]; onSaved?: () => void }) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [label, setLabel] = useState(place?.label ?? "");
-  const [fix, setFix] = useState<{ lat: number; lon: number } | null>(place ? { lat: place.lat, lon: place.lon } : null);
-  const [locating, setLocating] = useState(false);
-  const [locateError, setLocateError] = useState<string | null>(null);
+  const saved = fromProfile(place);
+  const [value, setValue] = useState<PlaceValue | null>(saved);
 
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["me"] });
+    await queryClient.invalidateQueries({ queryKey: ["field", "earth"] });
+  };
   const save = useMutation({
-    mutationFn: () => api<ProfileDto>("/api/me/place", { method: "PUT", body: { lat: fix!.lat, lon: fix!.lon, label: label.trim() } }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["me"] });
-      await queryClient.invalidateQueries({ queryKey: ["field", "earth"] });
-      toast.push({ tone: "success", title: "Location saved", description: "You now stand on Earth at this fix." });
+    mutationFn: () => api<ProfileDto>("/api/me/place", { method: "PUT", body: value }),
+    onSuccess: async (profile) => {
+      await refresh();
+      toast.push({ tone: "success", title: "Location saved", description: profile.place?.label ?? undefined });
+      onSaved?.();
     },
   });
   const clear = useMutation({
     mutationFn: () => api<ProfileDto>("/api/me/place", { method: "DELETE" }),
     onSuccess: async () => {
-      setFix(null);
-      setLabel("");
-      await queryClient.invalidateQueries({ queryKey: ["me"] });
-      await queryClient.invalidateQueries({ queryKey: ["field", "earth"] });
+      setValue(null);
+      await refresh();
     },
   });
 
-  function locate() {
-    setLocateError(null);
-    if (!navigator.geolocation) {
-      setLocateError("This browser has no location service.");
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const next = { lat: position.coords.latitude, lon: position.coords.longitude };
-        setFix(next);
-        try {
-          const suggested = await api<{ label: string | null }>(`/api/me/place/suggest?lat=${next.lat}&lon=${next.lon}`);
-          if (suggested.label) setLabel(suggested.label);
-        } catch {
-          // The member can type the place name.
-        } finally {
-          setLocating(false);
-        }
-      },
-      () => {
-        setLocating(false);
-        setLocateError("Location was blocked. Allow it for this site, then try again.");
-      },
-      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 },
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
+      <PlacePicker value={value} onChange={setValue} streetHint="Only you see the street. Everyone else sees your city, or less if you choose so in Privacy." />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="secondary" onClick={locate} loading={locating} icon={<MapPin className="size-4" />}>
-          Use this device
-        </Button>
-        {fix && (
-          <span className="num text-xs text-fog-400">
-            {fix.lat.toFixed(4)}, {fix.lon.toFixed(4)}
-          </span>
-        )}
-      </div>
-      <Field label="Place" hint="City and state, as you want them shown. This is not a virtual zone." error={locateError}>
-        {(attrs) => <Input {...attrs} value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Brooklyn, New York" />}
-      </Field>
-      <div className="flex gap-2">
-        <Button type="button" onClick={() => save.mutate()} loading={save.isPending} disabled={!fix || label.trim().length < 2}>
-          Save location
+        <Button type="button" onClick={() => save.mutate()} loading={save.isPending} disabled={!value || same(value, saved)}>
+          {saved ? "Update location" : "Save location"}
         </Button>
         {place && (
           <Button type="button" variant="ghost" onClick={() => clear.mutate()} loading={clear.isPending}>
             Remove
           </Button>
         )}
+        {saved && same(value, saved) && <span className="text-xs text-fog-400">Saved: {[saved.street, saved.city, saved.state].filter(Boolean).join(", ")}</span>}
       </div>
       <FormError message={save.error ? errorMessage(save.error) : clear.error ? errorMessage(clear.error) : null} />
     </div>

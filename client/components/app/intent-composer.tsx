@@ -6,11 +6,13 @@ import { useMemo, useRef, useState } from "react";
 import { createIntentSchema, type FormationRunDto, type IntentDraftDto, type IntentDto, type MeDto } from "@allora-global/shared/contracts";
 import { GUILD_MODES, MODE_LABELS, type AssetCode, type GuildMode } from "@allora-global/shared/domain";
 import { api, errorMessage, newIdempotencyKey } from "@/lib/api";
-import { keys, useRoles, useTemplates, useTerritory } from "@/lib/queries";
+import { kmToMiles, milesToKm } from "@/lib/format";
+import { keys, useRoles, useTemplates } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badges";
 import { Chip, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { Notice } from "@/components/ui/feedback";
+import { PlacePicker, type PlaceValue } from "@/components/ui/place-picker";
 import { useToast } from "@/components/ui/toast";
 import { FormationResult } from "./formation-result";
 
@@ -20,13 +22,15 @@ function toLocalInput(date: Date): string {
 }
 
 const EXAMPLES = [
-  "I can play football this weekend near Riverside, up to $10",
-  "I'd like to learn Spanish tomorrow evening around the library",
+  "Five-a-side football this weekend, within 5 miles, up to $10",
+  "I'd like to practise Spanish tomorrow evening",
   "I can design for a prototype sprint on Saturday afternoon for 6 hours",
 ];
 
+/** What the drafting step could not work out, in the form's own words. */
+const UNRESOLVED: Record<string, string> = { mode: "kind of plan", rolesOffered: "what you're up for", window: "when", place: "where" };
+
 export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void }) {
-  const territory = useTerritory();
   const roles = useRoles();
   const templates = useTemplates();
   const queryClient = useQueryClient();
@@ -42,8 +46,10 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
     templateInterests: [] as string[],
     windowStart: toLocalInput(new Date(now.getTime() + 30 * 60_000)),
     windowEnd: toLocalInput(new Date(now.getTime() + 26 * 3_600_000)),
-    zoneId: me.profile?.homeZoneId ?? "",
-    radiusKm: me.profile?.travelRadiusKm ?? 3,
+    place: (me.profile?.place?.city && me.profile.place.state
+      ? { state: me.profile.place.state, city: me.profile.place.city, street: null, lat: me.profile.place.lat, lon: me.profile.place.lon }
+      : null) as PlaceValue | null,
+    radiusKm: me.profile?.travelRadiusKm ?? 5,
     budgetAsset: "USDC_SIM" as AssetCode,
     budgetAmount: "",
     maxGroupSize: "",
@@ -67,7 +73,7 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
         templateInterests: d.templateInterests,
         windowStart: d.windowStart ? toLocalInput(new Date(d.windowStart)) : f.windowStart,
         windowEnd: d.windowEnd ? toLocalInput(new Date(d.windowEnd)) : f.windowEnd,
-        zoneId: d.zoneId ?? f.zoneId,
+        place: d.place ?? f.place,
         radiusKm: d.radiusKm ?? f.radiusKm,
         budgetAsset: d.budget?.asset ?? f.budgetAsset,
         budgetAmount: d.budget?.amount ?? f.budgetAmount,
@@ -83,7 +89,7 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
         templateInterests: form.templateInterests,
         windowStart: new Date(form.windowStart).toISOString(),
         windowEnd: new Date(form.windowEnd).toISOString(),
-        zoneId: form.zoneId,
+        place: form.place,
         radiusKm: form.radiusKm,
         budget: form.budgetAmount.trim() ? { asset: form.budgetAsset, amount: form.budgetAmount.trim() } : null,
         maxGroupSize: form.maxGroupSize ? Number(form.maxGroupSize) : null,
@@ -160,40 +166,38 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
                   {m}
                 </Badge>
               ))}
-              {draft.unresolved.map((u) => (
-                <Badge key={u} tone="warn">
-                  fill in: {u}
-                </Badge>
-              ))}
+              {draft.unresolved
+                .filter((u) => u !== "place" || !form.place)
+                .map((u) => (
+                  <Badge key={u} tone="warn">
+                    fill in: {UNRESOLVED[u] ?? u}
+                  </Badge>
+                ))}
             </div>
           </div>
         )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Kind of plan" error={errors.mode}>
-          {(a) => (
-            <Select {...a} value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value as GuildMode, rolesOffered: [], templateInterests: [] })}>
-              {GUILD_MODES.map((m) => (
-                <option key={m} value={m}>
-                  {MODE_LABELS[m]}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="Area" error={errors.zoneId}>
-          {(a) => (
-            <Select {...a} value={form.zoneId} onChange={(e) => setForm({ ...form, zoneId: e.target.value })}>
-              <option value="">Choose…</option>
-              {territory.data?.zones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+      <div>
+        <p className="mb-2 text-[13px] font-medium text-fog-200">Kind of plan</p>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Kind of plan">
+          {GUILD_MODES.map((m) => (
+            <Chip key={m} selected={form.mode === m} onClick={() => setForm({ ...form, mode: m, rolesOffered: [], templateInterests: [] })}>
+              {MODE_LABELS[m]}
+            </Chip>
+          ))}
+        </div>
+        {errors.mode && <p className="mt-1 text-xs text-bad">{errors.mode}</p>}
+      </div>
+
+      <div>
+        <p className="mb-2 text-[13px] font-medium text-fog-200">Where</p>
+        <PlacePicker
+          value={form.place}
+          onChange={(place) => setForm({ ...form, place })}
+          streetHint="Others only see the city. A street or spot is shared with people who say yes, once the group is confirmed."
+          error={errors.place ? "Choose a state and a city" : null}
+        />
       </div>
 
       <div>
@@ -233,8 +237,19 @@ export function IntentComposer({ me, onDone }: { me: MeDto; onDone?: () => void 
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Field label={`Radius: ${form.radiusKm.toFixed(1)} km`} error={errors.radiusKm}>
-          {(a) => <input {...a} type="range" min={0.5} max={15} step={0.5} value={form.radiusKm} onChange={(e) => setForm({ ...form, radiusKm: Number(e.target.value) })} className="accent-ember-400" />}
+        <Field label={`How far you'll go: ${Math.round(kmToMiles(form.radiusKm))} mi`} error={errors.radiusKm}>
+          {(a) => (
+            <input
+              {...a}
+              type="range"
+              min={1}
+              max={30}
+              step={1}
+              value={Math.min(30, Math.max(1, Math.round(kmToMiles(form.radiusKm))))}
+              onChange={(e) => setForm({ ...form, radiusKm: milesToKm(Number(e.target.value)) })}
+              className="mt-3 accent-ember-400"
+            />
+          )}
         </Field>
         <Field label="Budget per plan (optional)" error={errors.budget} hint="Plans that cost more are never offered to you.">
           {(a) => (

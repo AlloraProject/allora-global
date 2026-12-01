@@ -19,16 +19,15 @@ export function OfferDialog({ open, onClose, toHandle, toName }: { open: boolean
   const me = useMe();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const place = me.data?.profile?.place?.label ?? "";
+  const home = me.data?.profile?.place;
+  const place = home?.label ?? "";
   const [form, setForm] = useState({ kind: "offer" as "offer" | "request", title: "", body: "", mode: "social" as GuildMode, whenText: "", price: "", interests: [] as string[] });
   const save = useMutation({
-    mutationFn: () => {
-      const [city, state] = place.split(",").map((part) => part.trim());
-      return api<OfferDto>("/api/offers", {
+    mutationFn: () =>
+      api<OfferDto>("/api/offers", {
         method: "POST",
-        body: { ...form, placeLabel: place, city: city || null, state: state || null, toHandle: toHandle ?? null },
-      });
-    },
+        body: { ...form, placeLabel: place, city: home?.city ?? null, state: home?.state ?? null, toHandle: toHandle ?? null },
+      }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["offers"] });
       toast.push({ tone: "success", title: toHandle ? `Sent to ${toName ?? toHandle}` : "Posted to the board", description: toHandle ? "They'll get a notification and can accept it." : "People nearby can answer it in chat." });

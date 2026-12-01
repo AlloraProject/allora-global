@@ -8,7 +8,7 @@ import type { FormationRunDto } from "@allora-global/shared/contracts";
 import { api, errorMessage, newIdempotencyKey } from "@/lib/api";
 import { keys, useIntents, useMe } from "@/lib/queries";
 import { COVERS, coverFor, SCENES } from "@allora-global/shared/social";
-import { amount, titleCase, when } from "@/lib/format";
+import { amount, miles, titleCase, when } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge, ModeBadge } from "@/components/ui/badges";
 import { ErrorState, SkeletonList } from "@/components/ui/feedback";
@@ -108,7 +108,7 @@ function IntentsView() {
                 </div>
                 <p className="font-semibold text-fog-50">Up for: {intent.rolesOffered.map(titleCase).join(", ")}</p>
                 <p className="text-sm text-fog-300">
-                  {when(intent.windowStart)} to {when(intent.windowEnd)} · around {intent.zoneName}, up to {intent.radiusKm} km
+                  {when(intent.windowStart)} to {when(intent.windowEnd)} · {intent.place.label}, within {miles(intent.radiusKm)}
                   {intent.budget ? ` · up to ${amount(intent.budget.amount, intent.budget.asset, 2)}` : ""}
                 </p>
                 <p className="text-xs text-fog-500">{intent.candidateCount === 0 ? "No groups found yet" : `${intent.candidateCount} possible ${intent.candidateCount === 1 ? "group" : "groups"} found`}</p>

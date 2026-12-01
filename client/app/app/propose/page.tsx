@@ -7,11 +7,12 @@ import { proposeGuildSchema, type FormationRunDto, type TemplateDto } from "@all
 import { api, errorMessage, newIdempotencyKey } from "@/lib/api";
 import { COVERS, coverFor, SCENES } from "@allora-global/shared/social";
 import { amount } from "@/lib/format";
-import { useMe, useTemplates, useTerritory } from "@/lib/queries";
+import { useMe, useTemplates } from "@/lib/queries";
 import { Badge } from "@/components/ui/badges";
 import { ModeTag } from "@/components/social/cards";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select } from "@/components/ui/form";
+import { PlacePicker, type PlaceValue } from "@/components/ui/place-picker";
 import { SkeletonList } from "@/components/ui/feedback";
 import { PageHeader, Panel, PanelHeader } from "@/components/ui/panel";
 import { FormationResult } from "@/components/app/formation-result";
@@ -26,8 +27,6 @@ function initialForm() {
   return {
     startAt: toLocalInput(new Date(Date.now() + 3 * 3_600_000)),
     deadlineMinutes: 10,
-    zoneId: "",
-    venueId: "",
     proposerRole: "",
     title: "",
   };
@@ -52,7 +51,6 @@ function terms(t: TemplateDto) {
 export default function ProposePage() {
   const me = useMe();
   const templates = useTemplates();
-  const territory = useTerritory();
   const queryClient = useQueryClient();
   const key = useRef(newIdempotencyKey());
   const [slug, setSlug] = useState<string | null>(null);
@@ -60,15 +58,10 @@ export default function ProposePage() {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [run, setRun] = useState<FormationRunDto | null>(null);
-  const zoneId = form.zoneId || me.data?.profile?.homeZoneId || "";
-
-  const venues = useMemo(
-    () =>
-      (territory.data?.venues ?? [])
-        .filter((v) => !template || template.venueKinds.includes(v.kind))
-        .sort((a, b) => Number(b.zoneId === zoneId) - Number(a.zoneId === zoneId)),
-    [territory.data, template, zoneId],
-  );
+  // Starts at the member's own city; they can move it anywhere.
+  const home = me.data?.profile?.place;
+  const [picked, setPicked] = useState<PlaceValue | null | undefined>(undefined);
+  const place: PlaceValue | null = picked !== undefined ? picked : home?.city && home.state ? { state: home.state, city: home.city, street: null, lat: home.lat, lon: home.lon } : null;
   const myRoles = useMemo(() => (template ? template.roles.filter((r) => me.data?.roles.includes(r.slug)) : []), [template, me.data]);
 
   const propose = useMutation({
@@ -78,8 +71,7 @@ export default function ProposePage() {
       const payload = {
         templateSlug: slug,
         startAt: start.toISOString(),
-        zoneId,
-        venueId: form.venueId || null,
+        place,
         commitmentDeadline: deadline.toISOString(),
         proposerRole: form.proposerRole,
         ...(form.title.trim() ? { title: form.title.trim() } : {}),
@@ -120,7 +112,7 @@ export default function ProposePage() {
             aria-checked={slug === t.slug}
             onClick={() => {
               setSlug(t.slug);
-              setForm((f) => ({ ...f, venueId: "", proposerRole: t.roles.find((r) => me.data?.roles.includes(r.slug))?.slug ?? "" }));
+              setForm((f) => ({ ...f, proposerRole: t.roles.find((r) => me.data?.roles.includes(r.slug))?.slug ?? "" }));
               setRun(null);
             }}
             className={clsx("card card-hover flex flex-col text-left", slug === t.slug && "ring-2 ring-ember-400")}
@@ -165,30 +157,16 @@ export default function ProposePage() {
                 </Select>
               )}
             </Field>
-            <Field label="Zone" error={errors.zoneId}>
-              {(a) => (
-                <Select {...a} value={zoneId} onChange={(e) => setForm({ ...form, zoneId: e.target.value, venueId: "" })}>
-                  <option value="">Choose…</option>
-                  {territory.data?.zones.map((z) => (
-                    <option key={z.id} value={z.id}>
-                      {z.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Venue" hint="Leave on automatic to let the engine pick the closest suitable venue." error={errors.venueId}>
-              {(a) => (
-                <Select {...a} value={form.venueId} onChange={(e) => setForm({ ...form, venueId: e.target.value })}>
-                  <option value="">Automatic (nearest suitable)</option>
-                  {venues.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} · cap {v.capacity}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
+            <div className="md:col-span-2">
+              <p className="mb-2 text-[13px] font-medium text-fog-200">Where</p>
+              <PlacePicker
+                value={place}
+                onChange={setPicked}
+                streetLabel="Meeting spot"
+                streetHint="Everyone invited sees the city. The exact spot is shared only with people who say yes, once the group is confirmed. You can also set it later."
+                error={errors.place ? "Choose a state and a city" : null}
+              />
+            </div>
             <Field label="Your role" error={errors.proposerRole}>
               {(a) => (
                 <Select {...a} value={form.proposerRole} onChange={(e) => setForm({ ...form, proposerRole: e.target.value })}>

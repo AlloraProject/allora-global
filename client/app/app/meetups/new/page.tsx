@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import type { MeetupDetailDto } from "@allora-global/shared/contracts";
 import { GUILD_MODES, MODE_LABELS, type GuildMode } from "@allora-global/shared/domain";
-import { COVERS, coverFor, forecastMeetup, imageSrc, INTERESTS } from "@allora-global/shared/social";
+import { COVERS, coverFor, forecastMeetup, imageSrc, INTERESTS, placeShort } from "@allora-global/shared/social";
 import { api, errorMessage } from "@/lib/api";
 import { useMe } from "@/lib/queries";
 import { useGroups } from "@/lib/social";
@@ -15,6 +15,7 @@ import { day, clock } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { SkeletonList } from "@/components/ui/feedback";
+import { PlacePicker, type PlaceValue } from "@/components/ui/place-picker";
 import { ImagePicker } from "@/components/social/image-picker";
 import { InterestChip } from "@/components/social/interests";
 import { ChanceGauge } from "@/components/social/meters";
@@ -34,8 +35,11 @@ function NewMeetup() {
   const queryClient = useQueryClient();
   const myGroups = useGroups({ mine: true });
   const tomorrow = new Date(Date.now() + 26 * HOUR);
-  const place = me.data?.profile?.place;
-  const [city, state] = (place?.label ?? "").split(",").map((part) => part.trim());
+  // Starts at the host's own city; they can hold it anywhere.
+  const home = me.data?.profile?.place;
+  const [picked, setPicked] = useState<PlaceValue | null | undefined>(undefined);
+  const place: PlaceValue | null = picked !== undefined ? picked : home?.city && home.state ? { state: home.state, city: home.city, street: null, lat: home.lat, lon: home.lon } : null;
+  const placeLabel = place ? (place.street ? `${place.street}, ${place.city}` : placeShort(place)) : "";
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -48,7 +52,6 @@ function NewMeetup() {
     hours: 2,
     closeHours: 2,
     online: false,
-    placeLabel: place?.label ?? "",
     address: "",
     onlineUrl: "",
     capacity: 10,
@@ -83,9 +86,9 @@ function NewMeetup() {
           startsAt: startsAt.toISOString(),
           endsAt: new Date(startsAt.getTime() + form.hours * HOUR).toISOString(),
           rsvpDeadline: deadline.toISOString(),
-          placeLabel: form.online ? "Online" : form.placeLabel,
-          city: form.online ? null : city || null,
-          state: form.online ? null : state || null,
+          placeLabel: form.online ? "Online" : placeLabel.slice(0, 120),
+          city: form.online ? null : (place?.city ?? null),
+          state: form.online ? null : (place?.state ?? null),
           lat: form.online ? null : (place?.lat ?? null),
           lon: form.online ? null : (place?.lon ?? null),
           address: form.online ? null : form.address || null,
@@ -100,7 +103,7 @@ function NewMeetup() {
     },
   });
   const suggestions = INTERESTS.filter((interest) => interest.mode === form.mode);
-  const valid = form.title.trim().length >= 3 && (form.online || form.placeLabel.trim().length >= 2) && startsAt.getTime() > Date.now() + 15 * 60_000 && deadline.getTime() > Date.now() + 5 * 60_000;
+  const valid = form.title.trim().length >= 3 && (form.online || place !== null) && startsAt.getTime() > Date.now() + 15 * 60_000 && deadline.getTime() > Date.now() + 5 * 60_000;
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -195,8 +198,20 @@ function NewMeetup() {
               <Field label="Video link" hint="Only people who are going see it.">{(a) => <Input {...a} value={form.onlineUrl} onChange={(e) => setForm({ ...form, onlineUrl: e.target.value })} placeholder="https://…" />}</Field>
             ) : (
               <>
-                <Field label="Place name" hint="Shown to everyone, for example a park or cafe and the city.">{(a) => <Input {...a} value={form.placeLabel} maxLength={120} onChange={(e) => setForm({ ...form, placeLabel: e.target.value })} placeholder="Riverside courts, Austin" />}</Field>
-                <Field label="Exact address (private)" hint="Revealed only to people who are going.">{(a) => <Input {...a} value={form.address} maxLength={200} onChange={(e) => setForm({ ...form, address: e.target.value })} />}</Field>
+                <PlacePicker
+                  value={place}
+                  onChange={setPicked}
+                  streetLabel="Venue, street or spot"
+                  streetHint="Search for the park, café, court or street. Everyone sees this."
+                />
+                {place && (
+                  <p className="flex items-center gap-2 rounded-[12px] bg-fog-50/[0.04] px-3.5 py-2.5 text-sm text-fog-200">
+                    <MapPin className="size-4 shrink-0 text-accent" /> Shown to everyone as <span className="text-fog-50">{placeLabel}</span>
+                  </p>
+                )}
+                <Field label="Directions for people who are going" hint="Private: only people who RSVP as going see this. A unit number, which court, where to park.">
+                  {(a) => <Input {...a} value={form.address} maxLength={200} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Court 3, by the north gate" />}
+                </Field>
               </>
             )}
           </section>

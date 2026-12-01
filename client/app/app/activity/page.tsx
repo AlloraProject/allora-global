@@ -27,6 +27,7 @@ const LABELS: Partial<Record<ActivityDto["type"], string>> = {
   "guild.failed": "A group didn't fill",
   "guild.cancelled": "A group was cancelled",
   "guild.completed": "A group was confirmed as done",
+  "guild.meeting_point": "The meeting spot was set",
   "vault.deposit": "Deposit recorded (simulated custody)",
   "outcome.recorded": "Outcome recorded",
   "outcome.finalized": "Outcome final and scored",

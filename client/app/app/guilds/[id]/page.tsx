@@ -52,7 +52,7 @@ export default function GuildPage({ params }: { params: Promise<{ id: string }> 
                   <CalendarClock className="size-4 text-ember-300" /> {when(g.scheduledStart)} – {when(g.scheduledEnd)}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <MapPin className="size-4 text-ember-300" /> {g.zoneName}
+                  <MapPin className="size-4 text-ember-300" /> {g.placeLabel}
                 </span>
               </p>
             </div>

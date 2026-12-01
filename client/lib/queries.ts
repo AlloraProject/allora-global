@@ -16,7 +16,6 @@ import type {
   ReputationDto,
   RoleDto,
   TemplateDto,
-  TerritoryDto,
   TopicDto,
   WalletDto,
 } from "@allora-global/shared/contracts";
@@ -25,7 +24,6 @@ import { api, ApiError } from "./api";
 export const keys = {
   config: ["config"] as const,
   me: ["me"] as const,
-  territory: ["territory"] as const,
   templates: ["templates"] as const,
   roles: ["roles"] as const,
   intents: ["intents"] as const,
@@ -59,10 +57,6 @@ export function useMe() {
     },
     staleTime: 30_000,
   });
-}
-
-export function useTerritory() {
-  return useQuery({ queryKey: keys.territory, queryFn: () => api<TerritoryDto>("/api/territory"), refetchInterval: 30_000 });
 }
 
 export function useTemplates() {

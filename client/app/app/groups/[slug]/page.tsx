@@ -425,6 +425,7 @@ function GroupPage() {
                 avatarKey: g.avatarKey,
                 city: g.city ?? "",
                 state: g.state ?? "",
+                point: null,
               }}
               submitLabel="Save changes"
               pending={save.isPending}

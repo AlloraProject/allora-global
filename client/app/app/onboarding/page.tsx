@@ -124,7 +124,8 @@ export default function OnboardingPage() {
                   <div>
                     <h1 className="font-display text-3xl font-bold text-fog-50">Where are you?</h1>
                     <p className="mt-2 text-fog-300">
-                      Your device location puts you on People on Earth and finds plans nearby. Others only see the precision you allow (city by default). You can skip this.
+                      Type or pick your state and city, or fill them in from this device. It finds plans and people near you. Others see your city at most, never your street. You can skip
+                      this.
                     </p>
                   </div>
                   <div className="card p-5">
