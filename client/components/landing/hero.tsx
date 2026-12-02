@@ -8,7 +8,7 @@ import { useMe } from "@/lib/queries";
 import { useLeaderboard, useMeetups, usePublicStats } from "@/lib/social";
 import { Earth } from "@/components/three/Earth";
 import { ButtonLink } from "@/components/ui/button";
-import { AvatarStack } from "@/components/social/avatar";
+import { Avatar, AvatarStack } from "@/components/social/avatar";
 import { chanceColor } from "@/components/social/meters";
 
 function Floating({ className, delay = 0, children }: { className: string; delay?: number; children: ReactNode }) {
@@ -107,7 +107,7 @@ export function Hero() {
             <Floating className="-right-1 bottom-[14%] sm:-right-4" delay={0.6}>
               <div className="glass flex items-center gap-3 rounded-[18px] px-4 py-3 shadow-2xl">
                 <span className="relative">
-                  <img src={leader.person.portrait} alt="" className="size-10 rounded-full object-cover" />
+                  <Avatar src={leader.person.portrait} name={leader.person.name} size="md" />
                   <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-pulse-500 text-white">
                     <Target className="size-3" />
                   </span>

@@ -4,7 +4,6 @@ import clsx from "clsx";
 import { Check, ImagePlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { BANNERS, COVERS, imageSrc } from "@allora-global/shared/social";
-import { PORTRAIT_FILES, portraitUrl } from "@allora-global/shared/field";
 import { uploadImage } from "@/lib/image";
 import { errorMessage } from "@/lib/api";
 import { Spinner } from "@/components/ui/button";
@@ -14,7 +13,8 @@ type Kind = "banner" | "cover" | "avatar";
 function presets(kind: Kind): Array<{ key: string; src: string; label: string }> {
   if (kind === "banner") return BANNERS.map((banner) => ({ key: banner.key, src: banner.src, label: `${banner.label} banner` }));
   if (kind === "cover") return Object.entries(COVERS).map(([key, src]) => ({ key, src, label: `${key} cover` }));
-  return PORTRAIT_FILES.map((file, index) => ({ key: file, src: portraitUrl(file), label: `Photo ${index + 1}` }));
+  // A profile photo is the member's own upload. Nobody is handed a picture of a stranger.
+  return [];
 }
 
 /** Pick a preset image or upload your own. Stores the key (`media:<id>` for uploads). */
@@ -41,6 +41,17 @@ export function ImagePicker({ kind, value, onChange, label }: { kind: Kind; valu
     <div>
       <p className="mb-2 text-xs font-medium text-fog-200">{label}</p>
       <div className={clsx("grid gap-2", round ? "grid-cols-6 sm:grid-cols-9 lg:grid-cols-12" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4")}>
+        {round && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            aria-pressed={!value}
+            aria-label="Use your initials"
+            className={clsx("grid aspect-square place-items-center rounded-full border-2 bg-ink-800 font-display text-lg text-fog-200", !value ? "border-accent" : "border-transparent opacity-80 hover:opacity-100")}
+          >
+            Aa
+          </button>
+        )}
         <button
           type="button"
           onClick={() => input.current?.click()}

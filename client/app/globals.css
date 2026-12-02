@@ -536,7 +536,8 @@
   .field-cluster-faces {
     display: flex;
   }
-  .field-cluster-faces img {
+  .field-cluster-faces img,
+  .field-cluster-face {
     width: 22px;
     height: 22px;
     margin-left: -6px;
@@ -544,7 +545,16 @@
     border: 1px solid #f5ece2;
     object-fit: cover;
   }
-  .field-cluster-faces img:first-child {
+  span.field-pin-avatar,
+  span.field-cluster-face {
+    display: grid;
+    place-items: center;
+    background: #231e18;
+    color: #e8c060;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  .field-cluster-faces img:first-child,
+  .field-cluster-face:first-child {
     margin-left: 0;
   }
   .field-cluster strong {

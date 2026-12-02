@@ -18,7 +18,7 @@ import { FollowButton } from "@/components/social/follow-button";
 import { InterestChip } from "@/components/social/interests";
 import { EmptyArt, Segmented, StatTile } from "@/components/social/layout";
 import { BadgeMedal } from "@/components/social/medal";
-import { LevelRing } from "@/components/social/meters";
+import { LevelProgress, LevelRing } from "@/components/social/meters";
 import { OfferDialog } from "@/components/social/offer-dialog";
 import { signed } from "@/lib/format";
 
@@ -119,12 +119,7 @@ function Profile() {
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-6">
             <LevelRing level={p.progress.level} ratio={p.progress.ratio} size={76} title={`${p.progress.intoLevel} of ${p.progress.forNext} XP to the next level`} />
-            <div>
-              <p className="font-display text-lg font-semibold text-fog-50">{p.progress.title}</p>
-              <p className="text-sm text-fog-400">
-                {p.progress.xp} XP · {p.progress.forNext - p.progress.intoLevel} to level {p.progress.level + 1}
-              </p>
-            </div>
+            <LevelProgress progress={p.progress} />
             <div className="flex gap-6 text-sm">
               <button type="button" onClick={() => setTab("followers")} className="text-left">
                 <span className="num block text-xl font-bold text-fog-50">{p.stats.followers}</span>

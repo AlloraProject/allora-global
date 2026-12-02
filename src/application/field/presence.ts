@@ -123,7 +123,7 @@ async function membersHere(db: DbExecutor, box: PresenceQuery, viewerId: string 
       id: `member:${row.userId}`,
       handle: row.handle,
       name: row.displayName,
-      portrait: resolvePortrait(row.handle, row.avatarKey),
+      portrait: resolvePortrait(row.handle, row.avatarKey) ?? "",
       bio: row.bio,
       skill: row.headline || (self ? "You" : "Member"),
       level: levelForXp(row.xp),

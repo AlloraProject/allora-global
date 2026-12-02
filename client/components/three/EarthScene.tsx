@@ -129,20 +129,68 @@ function Spinner({ reducedMotion }: { reducedMotion: boolean }) {
 /** Circular portrait with a dark outer ring and a light inner ring, so it reads on land and ocean. */
 function Face({
   url,
+  letter = "?",
   position,
   onClick,
   highlighted = false,
   reducedMotion = false,
 }: {
   url: string;
+  /** Shown when there is no photograph. */
+  letter?: string;
   position: [number, number, number];
   onClick?: () => void;
   highlighted?: boolean;
   reducedMotion?: boolean;
 }) {
+  if (!url) return <LetterFace letter={letter} position={position} onClick={onClick} highlighted={highlighted} reducedMotion={reducedMotion} />;
+  return <PhotoFace url={url} position={position} onClick={onClick} highlighted={highlighted} reducedMotion={reducedMotion} />;
+}
+
+/** Initials, for a member who has not added a photo. */
+function LetterFace(props: { letter: string; position: [number, number, number]; onClick?: () => void; highlighted?: boolean; reducedMotion?: boolean }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const context = canvas.getContext("2d");
+    const result = new THREE.CanvasTexture(canvas);
+    if (context) {
+      context.fillStyle = "#231e18";
+      context.fillRect(0, 0, 128, 128);
+      context.fillStyle = "#e8c060";
+      context.font = "600 72px 'Helvetica Neue', Helvetica, Arial, sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(props.letter, 64, 70);
+    }
+    result.colorSpace = THREE.SRGBColorSpace;
+    result.needsUpdate = true;
+    return result;
+  }, [props.letter]);
+  return <FaceMesh {...props} texture={texture} />;
+}
+
+function PhotoFace({ url, ...props }: { url: string; position: [number, number, number]; onClick?: () => void; highlighted?: boolean; reducedMotion?: boolean }) {
   const texture = useTexture(url);
-  const rig = useRef<THREE.Group>(null);
   texture.colorSpace = THREE.SRGBColorSpace;
+  return <FaceMesh {...props} texture={texture} />;
+}
+
+function FaceMesh({
+  texture,
+  position,
+  onClick,
+  highlighted = false,
+  reducedMotion = false,
+}: {
+  texture: THREE.Texture;
+  position: [number, number, number];
+  onClick?: () => void;
+  highlighted?: boolean;
+  reducedMotion?: boolean;
+}) {
+  const rig = useRef<THREE.Group>(null);
   useFrame(({ camera }) => {
     const node = rig.current;
     if (!node) return;
@@ -250,6 +298,7 @@ function People({ people, onSelect, highlightId, reducedMotion }: { people: Eart
           <Face
             key={person.id}
             url={person.portrait}
+            letter={person.name.trim().slice(0, 1).toUpperCase() || "?"}
             position={[x, y, z]}
             highlighted={featured?.id === highlightId}
             reducedMotion={reducedMotion}

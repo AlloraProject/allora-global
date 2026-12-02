@@ -50,15 +50,16 @@ export function portraitUrl(file: string): string {
   return `/portraits/${file}`;
 }
 
-/** Stable portrait for an account that has not chosen one. */
-export function portraitFileForSeed(seed: string): PortraitFile {
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i += 1) hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619);
-  return PORTRAIT_FILES[(hash >>> 0) % PORTRAIT_FILES.length]!;
-}
-
-export function resolvePortrait(seed: string, chosen: string | null | undefined): string {
-  if (chosen && /^media:[0-9a-f-]{36}$/.test(chosen)) return `/api/media/${chosen.slice(6)}`;
-  if (chosen && isPortraitFile(chosen)) return portraitUrl(chosen);
-  return portraitUrl(portraitFileForSeed(seed));
+/**
+ * The picture to show for a member. An upload, a portrait they chose, or one of the credited
+ * showcase photographs (`person:<handle>`). Anyone else gets no picture, and the interface shows
+ * their initials: a member is never given a photograph of a stranger.
+ */
+export function resolvePortrait(_seed: string, chosen: string | null | undefined): string | null {
+  if (!chosen) return null;
+  if (/^media:[0-9a-f-]{36}$/.test(chosen)) return `/api/media/${chosen.slice(6)}`;
+  const showcase = /^person:([a-z0-9_]{2,40})$/.exec(chosen);
+  if (showcase) return `/photos/people/${showcase[1]}.jpg`;
+  if (isPortraitFile(chosen)) return portraitUrl(chosen);
+  return null;
 }

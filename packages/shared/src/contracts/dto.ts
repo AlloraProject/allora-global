@@ -74,7 +74,8 @@ export interface ProfileDto {
   displayName: string;
   handle: string;
   bio: string;
-  portrait: string;
+  /** A photo, or null when the member has not added one. */
+  portrait: string | null;
   travelRadiusKm: number;
   maxRiskTier: RiskTier;
   ageConfirmed: boolean;

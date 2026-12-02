@@ -101,7 +101,7 @@ export async function listConversations(db: DbExecutor, userId: string): Promise
       other: {
         handle: other.handle,
         name: other.displayName,
-        portrait: resolvePortrait(other.handle, other.avatarKey),
+        portrait: resolvePortrait(other.handle, other.avatarKey) ?? "",
       },
       last: last && lastAt
         ? { body: last.body.length > 160 ? `${last.body.slice(0, 157)}…` : last.body, createdAt: lastAt.toISOString(), mine: last.sender_id === userId }
@@ -150,7 +150,7 @@ export async function openDirect(db: DbExecutor, userId: string, handle: string,
     id: conversation.id,
     updatedAt: conversation.updatedAt.toISOString(),
     unread: false,
-    other: { handle: other.handle, name: other.displayName, portrait: resolvePortrait(other.handle, other.avatarKey) },
+    other: { handle: other.handle, name: other.displayName, portrait: resolvePortrait(other.handle, other.avatarKey) ?? "" },
     last: null,
   };
 }
@@ -213,7 +213,7 @@ export async function listMessages(
         mine: row.senderId === userId,
         senderHandle: handle,
         senderName: row.displayName || row.userName,
-        portrait: resolvePortrait(handle, row.avatarKey),
+        portrait: resolvePortrait(handle, row.avatarKey) ?? "",
       };
     }),
     nextCursor: rows.length > PAGE && oldest ? `${oldest.createdAt.toISOString()}${SEP}${oldest.id}` : null,
@@ -247,7 +247,7 @@ export async function sendMessage(db: DbExecutor, userId: string, conversationId
     mine: true,
     senderHandle: handle,
     senderName: profile?.displayName || account.name,
-    portrait: resolvePortrait(handle, profile?.avatarKey),
+    portrait: resolvePortrait(handle, profile?.avatarKey) ?? "",
   };
 }
 

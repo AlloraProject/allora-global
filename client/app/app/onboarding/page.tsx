@@ -16,7 +16,7 @@ import { ImagePicker } from "@/components/social/image-picker";
 import { InterestPicker } from "@/components/social/interests";
 import { Avatar } from "@/components/social/avatar";
 import { imageSrc } from "@allora-global/shared/social";
-import { PORTRAIT_FILES, portraitUrl } from "@allora-global/shared/field";
+import { portraitUrl } from "@allora-global/shared/field";
 
 const STEPS = ["You", "Interests", "Location", "Ready"] as const;
 
@@ -36,7 +36,7 @@ export default function OnboardingPage() {
             displayName: profile?.displayName ?? me.data!.user.name,
             handle: profile?.handle ?? me.data!.user.email.split("@")[0]!.toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 24),
             headline: profile?.headline ?? "",
-            avatarKey: profile?.avatarKey ?? PORTRAIT_FILES[Math.floor(Math.random() * PORTRAIT_FILES.length)]!,
+            avatarKey: profile?.avatarKey ?? null,
             bannerKey: profile?.bannerKey ?? BANNERS[Math.floor(Math.random() * BANNERS.length)]!.key,
             interests: profile?.interests ?? [],
             ageConfirmed: profile?.ageConfirmed ?? false,
@@ -102,7 +102,7 @@ export default function OnboardingPage() {
                     </Field>
                   </div>
                   <Field label="One-line intro">{(a) => <Input {...a} value={form.headline} maxLength={100} onChange={(e) => setForm({ ...form, headline: e.target.value })} placeholder="Weekend climber, weekday coder" />}</Field>
-                  <ImagePicker kind="avatar" value={form.avatarKey} onChange={(avatarKey) => setForm({ ...form, avatarKey })} label="Photo: upload yours or pick one" />
+                  <ImagePicker kind="avatar" value={form.avatarKey} onChange={(avatarKey) => setForm({ ...form, avatarKey })} label="Your photo (optional): upload one, or keep your initials" />
                   <label className="flex items-start gap-2 text-sm text-fog-200">
                     <input type="checkbox" checked={form.ageConfirmed} onChange={(e) => setForm({ ...form, ageConfirmed: e.target.checked })} className="mt-0.5 accent-signal-400" />
                     I&apos;m 18 or older.

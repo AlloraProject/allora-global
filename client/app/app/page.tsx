@@ -14,7 +14,7 @@ import { Avatar } from "@/components/social/avatar";
 import { MeetupCard, PersonCard } from "@/components/social/cards";
 import { SectionTitle } from "@/components/social/layout";
 import { BadgeMedal } from "@/components/social/medal";
-import { LevelRing } from "@/components/social/meters";
+import { LevelProgress, LevelRing } from "@/components/social/meters";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -65,16 +65,15 @@ export default function HomePage() {
             {p && (
               <div className="mt-6 flex flex-wrap items-center gap-5">
                 <LevelRing level={p.level} ratio={p.ratio} size={84} title={`${p.intoLevel} of ${p.forNext} XP to the next level`} />
-                <div>
-                  <p className="font-display text-xl font-semibold text-fog-50">{p.title}</p>
-                  <p className="text-sm text-fog-300">
-                    {p.xp} XP · {p.forNext - p.intoLevel} to level {p.level + 1}
-                  </p>
-                  <p className="mt-1 text-sm text-fog-400">
-                    <span className={clsx("font-semibold", p.foresight >= 0 ? "text-signal-300" : "text-bad")}>{signed(p.foresight)}</span> Foresight
-                    {p.foresightRank && ` · #${p.foresightRank}`} · <span className="text-ember-200">+{p.weeklyXp}</span> XP this week
-                  </p>
-                </div>
+                <LevelProgress
+                  progress={p}
+                  foresight={
+                    <>
+                      <span className={clsx("font-semibold", p.foresight >= 0 ? "text-fog-50" : "text-bad")}>{signed(p.foresight)}</span> Foresight
+                      {p.foresightRank && ` · #${p.foresightRank}`} · <span className="text-accent">+{p.weeklyXp}</span> XP this week
+                    </>
+                  }
+                />
               </div>
             )}
           </div>

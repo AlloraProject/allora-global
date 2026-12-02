@@ -4,13 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, MessageCircle, Trash2 } from "lucide-react";
-import { PORTRAIT_FILES, portraitUrl } from "@allora-global/shared/field";
 import { api, errorMessage } from "@/lib/api";
 import { relative } from "@/lib/format";
 import { useMe } from "@/lib/queries";
 import { Portrait } from "@/components/field/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Field, Textarea } from "@/components/ui/form";
 import { Tabs } from "@/components/ui/tabs";
@@ -53,7 +51,6 @@ export function Feed({ embedded = false }: { embedded?: boolean }) {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [pages, setPages] = useState<FeedItem[]>([]);
   const [body, setBody] = useState("");
-  const [picking, setPicking] = useState(false);
   const feed = useQuery({
     queryKey: ["feed", sort, cursor ?? ""],
     queryFn: () => {
@@ -71,15 +68,6 @@ export function Feed({ embedded = false }: { embedded?: boolean }) {
       setBody("");
       setCursor(undefined);
       setPages([]);
-      await queryClient.invalidateQueries({ queryKey: ["feed"] });
-    },
-  });
-
-  const choosePortrait = useMutation({
-    mutationFn: (file: string) => api<{ portrait: string }>("/api/me/portrait", { method: "PUT", body: { file } }),
-    onSuccess: async () => {
-      setPicking(false);
-      await queryClient.invalidateQueries({ queryKey: ["me"] });
       await queryClient.invalidateQueries({ queryKey: ["feed"] });
     },
   });
@@ -112,9 +100,9 @@ export function Feed({ embedded = false }: { embedded?: boolean }) {
       {me.data ? (
         <section className="social-card panel p-4">
           <div className="flex gap-3">
-            <button type="button" className="shrink-0 rounded-full" onClick={() => setPicking(true)} aria-label="Choose your portrait">
+            <Link href="/app/settings" className="shrink-0 rounded-full" aria-label="Your photo, changed in settings">
               <Portrait src={viewerPortrait ?? ""} name={me.data.profile?.displayName ?? me.data.user.name} />
-            </button>
+            </Link>
             <div className="min-w-0 flex-1">
               <Field label="Post">
                 {(props) => (
@@ -168,16 +156,6 @@ export function Feed({ embedded = false }: { embedded?: boolean }) {
           More posts
         </Button>
       )}
-      <Dialog open={picking} onClose={() => setPicking(false)} title="Choose a portrait" description="These are photographs from the portrait library. Pick the one you want on your posts.">
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-          {PORTRAIT_FILES.map((file) => (
-            <button key={file} type="button" className="overflow-hidden rounded-full ring-1 ring-white/10 hover:ring-signal-300" onClick={() => choosePortrait.mutate(file)}>
-              <img src={portraitUrl(file)} alt="" className="size-full aspect-square object-cover" />
-            </button>
-          ))}
-        </div>
-        {choosePortrait.isError && <p className="mt-3 text-xs text-bad">{errorMessage(choosePortrait.error)}</p>}
-      </Dialog>
     </div>
   );
 }

@@ -92,18 +92,28 @@ function brandMark(): HTMLImageElement {
   return logo;
 }
 
+/** A photo, or the person's initial when they have not added one. */
+function faceNode(person: PresencePerson, className: string): HTMLElement {
+  if (!person.portrait) {
+    const letter = document.createElement("span");
+    letter.className = className;
+    letter.textContent = person.name.trim().slice(0, 1).toUpperCase() || "?";
+    return letter;
+  }
+  const img = document.createElement("img");
+  img.alt = "";
+  img.src = person.portrait;
+  img.className = className;
+  return img;
+}
+
 function pinElement(person: PresencePerson): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = person.opening ? "field-pin is-opening" : "field-pin";
   const logo = brandMark();
   if (person.opening) logo.classList.add("is-live");
-  const img = document.createElement("img");
-  img.alt = "";
-  img.src = person.portrait;
-  img.width = 38;
-  img.height = 38;
-  img.className = "field-pin-avatar";
+  const img = faceNode(person, "field-pin-avatar");
   const stem = document.createElement("span");
   stem.className = "field-pin-stem";
   const dot = document.createElement("span");
@@ -132,10 +142,7 @@ function clusterElement(members: PresencePerson[]): HTMLButtonElement {
   const faces = document.createElement("span");
   faces.className = "field-cluster-faces";
   for (const person of members.slice(0, 3)) {
-    const img = document.createElement("img");
-    img.src = person.portrait;
-    img.alt = "";
-    faces.append(img);
+    faces.append(faceNode(person, "field-cluster-face"));
   }
   const count = document.createElement("strong");
   count.textContent = String(members.length);

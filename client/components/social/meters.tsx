@@ -2,8 +2,8 @@
 
 import clsx from "clsx";
 import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { useEffect } from "react";
-import { levelTier } from "@allora-global/shared/social";
+import { useEffect, type ReactNode } from "react";
+import { levelTier, nextTier, type LevelProgress } from "@allora-global/shared/social";
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -40,6 +40,30 @@ export function LevelRing({ level, ratio, size = 64, title }: { level: number; r
         </span>
       </span>
     </span>
+  );
+}
+
+/** Level name, tier and the XP still to go, beside a level ring. */
+export function LevelProgress({ progress, foresight }: { progress: LevelProgress; foresight?: ReactNode }) {
+  const tier = levelTier(progress.level);
+  const upcoming = nextTier(progress.level);
+  return (
+    <div className="min-w-56">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="font-display text-xl text-fog-50">{progress.title}</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em]" style={{ color: tier.color }}>
+          {tier.name}
+        </p>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-fog-50/10" role="img" aria-label={`${progress.intoLevel} of ${progress.forNext} XP to level ${progress.level + 1}`}>
+        <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.round(progress.ratio * 100)}%`, background: tier.color }} />
+      </div>
+      <p className="mt-1.5 text-xs text-fog-400">
+        {progress.intoLevel} of {progress.forNext} XP to level {progress.level + 1}
+        {upcoming ? ` · ${upcoming.name} starts at level ${upcoming.from}` : " · highest tier"}
+      </p>
+      {foresight && <p className="mt-1 text-sm text-fog-300">{foresight}</p>}
+    </div>
   );
 }
 

@@ -7,7 +7,8 @@ export interface PersonMiniDto {
   id: string;
   handle: string;
   name: string;
-  portrait: string;
+  /** A photo, or null when the member has not added one (shown as their initials). */
+  portrait: string | null;
   level: number;
 }
 
