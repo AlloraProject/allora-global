@@ -3,7 +3,7 @@
  * OpenStreetMap, via the public OSRM service, stored here so the running product does not
  * call that service. Only a few people have a route. Everyone else stays put.
  */
-import { CYCLE_MPS, DRIVE_MPS, WALK_MPS, type LngLat, type MotionMode, type PortraitFile } from "@allora-global/shared/field";
+import { CYCLE_MPS, DRIVE_MPS, WALK_MPS, type LngLat, type MotionMode } from "@allora-global/shared/field";
 import roadsJson from "./roads.json" with { type: "json" };
 
 export interface FieldProfile {
@@ -68,38 +68,38 @@ interface SeedPerson {
 }
 
 const SEED: SeedPerson[] = [
-  { id: "field-mina", handle: "mina", name: "Mina Cho", portrait: "w12.jpg", bio: "Hosts pickup games and keeps the list honest.", skill: "Match host", level: 6, score: 840, badges: ["Host", "Play"], state: "California", city: "San Francisco", lon: -122.4194, lat: 37.7749, motion: "walk", speedMps: WALK_MPS },
-  { id: "field-andre", handle: "andre", name: "Andre Blake", portrait: "m16.jpg", bio: "Rides to games and will bring a second ball.", skill: "Pickup player", level: 4, score: 610, badges: ["Play"], state: "Texas", city: "Austin", lon: -97.7431, lat: 30.2672, motion: "cycle", speedMps: CYCLE_MPS },
-  { id: "field-leila", handle: "leila", name: "Leila Haddad", portrait: "w26.jpg", bio: "Runs a small conversation hour for people learning English.", skill: "Language mentor", level: 7, score: 910, badges: ["Learn", "Mentor"], state: "New York", city: "Brooklyn", lon: -73.957, lat: 40.718, motion: "walk", speedMps: 1.34 },
-  { id: "field-priya", handle: "priya", name: "Priya Raman", portrait: "w46.jpg", bio: "Brings a prototype and expects a table, not a crowd.", skill: "Prototype designer", level: 8, score: 960, badges: ["Build", "Work"], state: "Washington", city: "Seattle", lon: -122.321, lat: 47.615, motion: "drive", speedMps: DRIVE_MPS },
-  { id: "field-samir", handle: "samir", name: "Samir Shah", portrait: "m31.jpg", bio: "Facilitates short planning rooms and writes the decisions down.", skill: "Sprint facilitator", level: 5, score: 720, badges: ["Work"], state: "Illinois", city: "Chicago", lon: -87.6298, lat: 41.8781 },
-  { id: "field-nora", handle: "nora", name: "Nora Ellis", portrait: "w36.jpg", bio: "Organizes dawn walks and posts the meeting corner the night before.", skill: "Trail organizer", level: 3, score: 480, badges: ["Social"], state: "Colorado", city: "Denver", lon: -104.9903, lat: 39.7392 },
-  { id: "field-joaquin", handle: "joaquin", name: "Joaquin Vega", portrait: "m41.jpg", bio: "Hosts tabletop nights and stops at six people.", skill: "Tabletop host", level: 5, score: 690, badges: ["Play", "Host"], state: "Florida", city: "Miami", lon: -80.1918, lat: 25.7617 },
-  { id: "field-helen", handle: "helen", name: "Helen Brooks", portrait: "w52.jpg", bio: "Joins study groups and would rather not host yet.", skill: "Study-group learner", level: 2, score: 340, badges: ["Learn"], state: "Massachusetts", city: "Boston", lon: -71.0589, lat: 42.3601 },
-  { id: "field-amina", handle: "amina", name: "Amina Diallo", portrait: "w63.jpg", bio: "Looks for weekend volunteer crews that publish the end time.", skill: "Crew lead", level: 5, score: 640, badges: ["Social"], state: "Georgia", city: "Atlanta", lon: -84.388, lat: 33.749 },
-  { id: "field-marcus", handle: "marcus", name: "Marcus Hale", portrait: "m52.jpg", bio: "Shoots evening runs and needs a pacer, not a club.", skill: "Runner", level: 4, score: 530, badges: ["Play"], state: "Arizona", city: "Phoenix", lon: -112.074, lat: 33.4484 },
-  { id: "field-sofia", handle: "sofia", name: "Sofia Nguyen", portrait: "w75.jpg", bio: "Designs small critiques and caps them at five.", skill: "Critique host", level: 6, score: 770, badges: ["Build"], state: "Oregon", city: "Portland", lon: -122.6784, lat: 45.5152 },
-  { id: "field-elias", handle: "elias", name: "Elias Berg", portrait: "m63.jpg", bio: "Teaches beginner chess in library meeting rooms.", skill: "Chess coach", level: 4, score: 455, badges: ["Learn"], state: "Minnesota", city: "Minneapolis", lon: -93.265, lat: 44.9778 },
-  { id: "field-hana", handle: "hana", name: "Hana Ito", portrait: "w08.jpg", bio: "Books practice rooms and shares them when a quartet is short.", skill: "Musician", level: 5, score: 588, badges: ["Play"], state: "Pennsylvania", city: "Philadelphia", lon: -75.1652, lat: 39.9526 },
-  { id: "field-owen", handle: "owen", name: "Owen Clarke", portrait: "m08.jpg", bio: "Mentors first-time founders for one afternoon a week.", skill: "Mentor", level: 7, score: 802, badges: ["Work", "Mentor"], state: "North Carolina", city: "Charlotte", lon: -80.8431, lat: 35.2271 },
-  { id: "field-ruth", handle: "ruth", name: "Ruth Adler", portrait: "w16.jpg", bio: "Organizes neighborhood meals and posts the dietary list first.", skill: "Meal host", level: 6, score: 701, badges: ["Host", "Social"], state: "Michigan", city: "Detroit", lon: -83.0458, lat: 42.3314 },
-  { id: "field-dev", handle: "dev", name: "Dev Patel", portrait: "m21.jpg", bio: "Pairs on side projects after work, two hours, cameras optional.", skill: "Developer", level: 5, score: 664, badges: ["Build"], state: "Ohio", city: "Columbus", lon: -82.9988, lat: 39.9612 },
-  { id: "field-lila", handle: "lila", name: "Lila Bennett", portrait: "w21.jpg", bio: "Reads with a group of four and keeps the chapter short.", skill: "Reading host", level: 3, score: 412, badges: ["Learn"], state: "Virginia", city: "Richmond", lon: -77.436, lat: 37.5407 },
-  { id: "field-nico", handle: "nico", name: "Nico Alvarez", portrait: "m26.jpg", bio: "Fills in on bass when a practice is one person short.", skill: "Musician", level: 4, score: 509, badges: ["Play"], state: "Tennessee", city: "Nashville", lon: -86.7816, lat: 36.1627 },
-  { id: "field-camille", handle: "camille", name: "Camille Broussard", portrait: "w31.jpg", bio: "Hosts porch concerts and stops at the noise curfew.", skill: "Host", level: 6, score: 733, badges: ["Host", "Social"], state: "Louisiana", city: "New Orleans", lon: -90.0715, lat: 29.9511 },
-  { id: "field-haruto", handle: "haruto", name: "Haruto Sato", portrait: "m36.jpg", bio: "Looks for early table-tennis and will book the court.", skill: "Player", level: 3, score: 388, badges: ["Play"], state: "Nevada", city: "Las Vegas", lon: -115.1398, lat: 36.1699 },
-  { id: "field-june", handle: "june", name: "June Carter", portrait: "w41.jpg", bio: "Leads a Saturday language exchange and rotates who speaks.", skill: "Language host", level: 5, score: 622, badges: ["Learn", "Host"], state: "Utah", city: "Salt Lake City", lon: -111.891, lat: 40.7608 },
-  { id: "field-rosa", handle: "rosa", name: "Rosa Medina", portrait: "w57.jpg", bio: "Maps accessible meeting spots and shares the step count.", skill: "Access guide", level: 6, score: 748, badges: ["Social"], state: "New Mexico", city: "Albuquerque", lon: -106.6504, lat: 35.0844 },
-  { id: "field-keoni", handle: "keoni", name: "Keoni Wright", portrait: "m46.jpg", bio: "Paddles at sunrise and takes two guests who can swim.", skill: "Paddle host", level: 4, score: 471, badges: ["Play", "Host"], state: "Hawaii", city: "Honolulu", lon: -157.8583, lat: 21.3069 },
-  { id: "field-sasha", handle: "sasha", name: "Sasha Petrov", portrait: "m57.jpg", bio: "Hosts cold-weather walks and posts the turnaround time.", skill: "Walk host", level: 3, score: 356, badges: ["Social"], state: "Alaska", city: "Anchorage", lon: -149.9003, lat: 61.2181 },
-  { id: "field-ibrahim", handle: "ibrahim", name: "Ibrahim Hassan", portrait: "m68.jpg", bio: "Facilitates civic workshops and publishes the agenda first.", skill: "Facilitator", level: 7, score: 865, badges: ["Work"], state: "District of Columbia", city: "Washington", lon: -77.0369, lat: 38.9072 },
-  { id: "field-grace", handle: "grace", name: "Grace Kim", portrait: "w68.jpg", bio: "Looks for a research reading pair on Thursday evenings.", skill: "Researcher", level: 5, score: 597, badges: ["Learn", "Work"], state: "Maryland", city: "Baltimore", lon: -76.6122, lat: 39.2904 },
-  { id: "field-theo", handle: "theo", name: "Theo Marsh", portrait: "m75.jpg", bio: "Plays recreational soccer and will sub for a missing keeper.", skill: "Player", level: 4, score: 544, badges: ["Play"], state: "Wisconsin", city: "Madison", lon: -89.4012, lat: 43.0731 },
-  { id: "field-paulina", handle: "paulina", name: "Paulina Nowak", portrait: "w04.jpg", bio: "Teaches beginner Polish and keeps the group under eight.", skill: "Tutor", level: 6, score: 681, badges: ["Learn", "Mentor"], state: "Missouri", city: "St. Louis", lon: -90.1994, lat: 38.627 },
-  { id: "field-wesley", handle: "wesley", name: "Wesley Grant", portrait: "m04.jpg", bio: "Builds with a hardware night and brings the soldering irons.", skill: "Builder", level: 5, score: 615, badges: ["Build"], state: "Indiana", city: "Indianapolis", lon: -86.1581, lat: 39.7684 },
-  { id: "field-ayesha", handle: "ayesha", name: "Ayesha Rahman", portrait: "w01.jpg", bio: "Coordinates clinic translation shifts and confirms them in writing.", skill: "Coordinator", level: 7, score: 889, badges: ["Work", "Social"], state: "Oklahoma", city: "Oklahoma City", lon: -97.5164, lat: 35.4676 },
-  { id: "field-lucia", handle: "lucia", name: "Lucia Ferrer", portrait: "w90.jpg", bio: "Hosts beach volleyball only when the court is already reserved.", skill: "Match host", level: 4, score: 498, badges: ["Play", "Host"], state: "California", city: "San Diego", lon: -117.1611, lat: 32.7157 },
-  { id: "field-bernard", handle: "bernard", name: "Bernard Cole", portrait: "m12.jpg", bio: "Looks for a Sunday brass section and will bring the charts.", skill: "Musician", level: 3, score: 367, badges: ["Play"], state: "Texas", city: "Houston", lon: -95.3698, lat: 29.7604 },
+  { id: "field-mina", handle: "mina", name: "Mina Cho", portrait: "person:mina", bio: "Hosts pickup games and keeps the list honest.", skill: "Match host", level: 6, score: 840, badges: ["Host", "Play"], state: "California", city: "San Francisco", lon: -122.4194, lat: 37.7749, motion: "walk", speedMps: WALK_MPS },
+  { id: "field-andre", handle: "andre", name: "Andre Blake", portrait: "person:andre", bio: "Rides to games and will bring a second ball.", skill: "Pickup player", level: 4, score: 610, badges: ["Play"], state: "Texas", city: "Austin", lon: -97.7431, lat: 30.2672, motion: "cycle", speedMps: CYCLE_MPS },
+  { id: "field-leila", handle: "leila", name: "Leila Haddad", portrait: "person:leila", bio: "Runs a small conversation hour for people learning English.", skill: "Language mentor", level: 7, score: 910, badges: ["Learn", "Mentor"], state: "New York", city: "Brooklyn", lon: -73.957, lat: 40.718, motion: "walk", speedMps: 1.34 },
+  { id: "field-priya", handle: "priya", name: "Priya Raman", portrait: "person:priya", bio: "Brings a prototype and expects a table, not a crowd.", skill: "Prototype designer", level: 8, score: 960, badges: ["Build", "Work"], state: "Washington", city: "Seattle", lon: -122.321, lat: 47.615, motion: "drive", speedMps: DRIVE_MPS },
+  { id: "field-samir", handle: "samir", name: "Samir Shah", portrait: "person:samir", bio: "Facilitates short planning rooms and writes the decisions down.", skill: "Sprint facilitator", level: 5, score: 720, badges: ["Work"], state: "Illinois", city: "Chicago", lon: -87.6298, lat: 41.8781 },
+  { id: "field-nora", handle: "nora", name: "Nora Ellis", portrait: "person:nora", bio: "Organizes dawn walks and posts the meeting corner the night before.", skill: "Trail organizer", level: 3, score: 480, badges: ["Social"], state: "Colorado", city: "Denver", lon: -104.9903, lat: 39.7392 },
+  { id: "field-joaquin", handle: "joaquin", name: "Joaquin Vega", portrait: "person:joaquin", bio: "Hosts tabletop nights and stops at six people.", skill: "Tabletop host", level: 5, score: 690, badges: ["Play", "Host"], state: "Florida", city: "Miami", lon: -80.1918, lat: 25.7617 },
+  { id: "field-helen", handle: "helen", name: "Helen Brooks", portrait: "person:helen", bio: "Joins study groups and would rather not host yet.", skill: "Study-group learner", level: 2, score: 340, badges: ["Learn"], state: "Massachusetts", city: "Boston", lon: -71.0589, lat: 42.3601 },
+  { id: "field-amina", handle: "amina", name: "Amina Diallo", portrait: "person:amina", bio: "Looks for weekend volunteer crews that publish the end time.", skill: "Crew lead", level: 5, score: 640, badges: ["Social"], state: "Georgia", city: "Atlanta", lon: -84.388, lat: 33.749 },
+  { id: "field-marcus", handle: "marcus", name: "Marcus Hale", portrait: "person:marcus", bio: "Shoots evening runs and needs a pacer, not a club.", skill: "Runner", level: 4, score: 530, badges: ["Play"], state: "Arizona", city: "Phoenix", lon: -112.074, lat: 33.4484 },
+  { id: "field-sofia", handle: "sofia", name: "Sofia Nguyen", portrait: "person:sofia", bio: "Designs small critiques and caps them at five.", skill: "Critique host", level: 6, score: 770, badges: ["Build"], state: "Oregon", city: "Portland", lon: -122.6784, lat: 45.5152 },
+  { id: "field-elias", handle: "elias", name: "Elias Berg", portrait: "person:elias", bio: "Teaches beginner chess in library meeting rooms.", skill: "Chess coach", level: 4, score: 455, badges: ["Learn"], state: "Minnesota", city: "Minneapolis", lon: -93.265, lat: 44.9778 },
+  { id: "field-hana", handle: "hana", name: "Hana Ito", portrait: "person:hana", bio: "Books practice rooms and shares them when a quartet is short.", skill: "Musician", level: 5, score: 588, badges: ["Play"], state: "Pennsylvania", city: "Philadelphia", lon: -75.1652, lat: 39.9526 },
+  { id: "field-owen", handle: "owen", name: "Owen Clarke", portrait: "person:owen", bio: "Mentors first-time founders for one afternoon a week.", skill: "Mentor", level: 7, score: 802, badges: ["Work", "Mentor"], state: "North Carolina", city: "Charlotte", lon: -80.8431, lat: 35.2271 },
+  { id: "field-ruth", handle: "ruth", name: "Ruth Adler", portrait: "person:ruth", bio: "Organizes neighborhood meals and posts the dietary list first.", skill: "Meal host", level: 6, score: 701, badges: ["Host", "Social"], state: "Michigan", city: "Detroit", lon: -83.0458, lat: 42.3314 },
+  { id: "field-dev", handle: "dev", name: "Dev Patel", portrait: "person:dev", bio: "Pairs on side projects after work, two hours, cameras optional.", skill: "Developer", level: 5, score: 664, badges: ["Build"], state: "Ohio", city: "Columbus", lon: -82.9988, lat: 39.9612 },
+  { id: "field-lila", handle: "lila", name: "Lila Bennett", portrait: "person:lila", bio: "Reads with a group of four and keeps the chapter short.", skill: "Reading host", level: 3, score: 412, badges: ["Learn"], state: "Virginia", city: "Richmond", lon: -77.436, lat: 37.5407 },
+  { id: "field-nico", handle: "nico", name: "Nico Alvarez", portrait: "person:nico", bio: "Fills in on bass when a practice is one person short.", skill: "Musician", level: 4, score: 509, badges: ["Play"], state: "Tennessee", city: "Nashville", lon: -86.7816, lat: 36.1627 },
+  { id: "field-camille", handle: "camille", name: "Camille Broussard", portrait: "person:camille", bio: "Hosts porch concerts and stops at the noise curfew.", skill: "Host", level: 6, score: 733, badges: ["Host", "Social"], state: "Louisiana", city: "New Orleans", lon: -90.0715, lat: 29.9511 },
+  { id: "field-haruto", handle: "haruto", name: "Haruto Sato", portrait: "person:haruto", bio: "Looks for early table-tennis and will book the court.", skill: "Player", level: 3, score: 388, badges: ["Play"], state: "Nevada", city: "Las Vegas", lon: -115.1398, lat: 36.1699 },
+  { id: "field-june", handle: "june", name: "June Carter", portrait: "person:june", bio: "Leads a Saturday language exchange and rotates who speaks.", skill: "Language host", level: 5, score: 622, badges: ["Learn", "Host"], state: "Utah", city: "Salt Lake City", lon: -111.891, lat: 40.7608 },
+  { id: "field-rosa", handle: "rosa", name: "Rosa Medina", portrait: "person:rosa", bio: "Maps accessible meeting spots and shares the step count.", skill: "Access guide", level: 6, score: 748, badges: ["Social"], state: "New Mexico", city: "Albuquerque", lon: -106.6504, lat: 35.0844 },
+  { id: "field-keoni", handle: "keoni", name: "Keoni Wright", portrait: "person:keoni", bio: "Paddles at sunrise and takes two guests who can swim.", skill: "Paddle host", level: 4, score: 471, badges: ["Play", "Host"], state: "Hawaii", city: "Honolulu", lon: -157.8583, lat: 21.3069 },
+  { id: "field-sasha", handle: "sasha", name: "Sasha Petrov", portrait: "person:sasha", bio: "Hosts cold-weather walks and posts the turnaround time.", skill: "Walk host", level: 3, score: 356, badges: ["Social"], state: "Alaska", city: "Anchorage", lon: -149.9003, lat: 61.2181 },
+  { id: "field-ibrahim", handle: "ibrahim", name: "Ibrahim Hassan", portrait: "person:ibrahim", bio: "Facilitates civic workshops and publishes the agenda first.", skill: "Facilitator", level: 7, score: 865, badges: ["Work"], state: "District of Columbia", city: "Washington", lon: -77.0369, lat: 38.9072 },
+  { id: "field-grace", handle: "grace", name: "Grace Kim", portrait: "person:grace", bio: "Looks for a research reading pair on Thursday evenings.", skill: "Researcher", level: 5, score: 597, badges: ["Learn", "Work"], state: "Maryland", city: "Baltimore", lon: -76.6122, lat: 39.2904 },
+  { id: "field-theo", handle: "theo", name: "Theo Marsh", portrait: "person:theo", bio: "Plays recreational soccer and will sub for a missing keeper.", skill: "Player", level: 4, score: 544, badges: ["Play"], state: "Wisconsin", city: "Madison", lon: -89.4012, lat: 43.0731 },
+  { id: "field-paulina", handle: "paulina", name: "Paulina Nowak", portrait: "person:paulina", bio: "Teaches beginner Polish and keeps the group under eight.", skill: "Tutor", level: 6, score: 681, badges: ["Learn", "Mentor"], state: "Missouri", city: "St. Louis", lon: -90.1994, lat: 38.627 },
+  { id: "field-wesley", handle: "wesley", name: "Wesley Grant", portrait: "person:wesley", bio: "Builds with a hardware night and brings the soldering irons.", skill: "Builder", level: 5, score: 615, badges: ["Build"], state: "Indiana", city: "Indianapolis", lon: -86.1581, lat: 39.7684 },
+  { id: "field-ayesha", handle: "ayesha", name: "Ayesha Rahman", portrait: "person:ayesha", bio: "Coordinates clinic translation shifts and confirms them in writing.", skill: "Coordinator", level: 7, score: 889, badges: ["Work", "Social"], state: "Oklahoma", city: "Oklahoma City", lon: -97.5164, lat: 35.4676 },
+  { id: "field-lucia", handle: "lucia", name: "Lucia Ferrer", portrait: "person:lucia", bio: "Hosts beach volleyball only when the court is already reserved.", skill: "Match host", level: 4, score: 498, badges: ["Play", "Host"], state: "California", city: "San Diego", lon: -117.1611, lat: 32.7157 },
+  { id: "field-bernard", handle: "bernard", name: "Bernard Cole", portrait: "person:bernard", bio: "Looks for a Sunday brass section and will bring the charts.", skill: "Musician", level: 3, score: 367, badges: ["Play"], state: "Texas", city: "Houston", lon: -95.3698, lat: 29.7604 },
 ];
 
 function publish(person: SeedPerson): FieldProfile {
@@ -126,19 +126,19 @@ function publish(person: SeedPerson): FieldProfile {
 }
 
 const SOMA_NAMES = [
-  ["Ava Cole", "avacole", "w04.jpg"],
-  ["Ben Ortiz", "benortiz", "m04.jpg"],
-  ["Chiara Bell", "chiarabell", "w08.jpg"],
-  ["Drew Patel", "drewpatel", "m08.jpg"],
-  ["Eden Brooks", "edenbrooks", "w16.jpg"],
-  ["Farid Nasser", "faridnasser", "m16.jpg"],
-  ["Gia Romero", "giaromero", "w21.jpg"],
-  ["Hugo Klein", "hugoklein", "m21.jpg"],
-  ["Iris Dalton", "irisdalton", "w26.jpg"],
-  ["Jules Park", "julespark", "w31.jpg"],
-  ["Kai Nguyen", "kainguyen", "m26.jpg"],
-  ["Lena Ortiz", "lenaortiz", "w36.jpg"],
-] as const satisfies ReadonlyArray<readonly [string, string, PortraitFile]>;
+  ["Ava Cole", "avacole", "person:avacole"],
+  ["Ben Ortiz", "benortiz", "person:benortiz"],
+  ["Chiara Bell", "chiarabell", "person:chiarabell"],
+  ["Drew Patel", "drewpatel", "person:drewpatel"],
+  ["Eden Brooks", "edenbrooks", "person:edenbrooks"],
+  ["Farid Nasser", "faridnasser", "person:faridnasser"],
+  ["Gia Romero", "giaromero", "person:giaromero"],
+  ["Hugo Klein", "hugoklein", "person:hugoklein"],
+  ["Iris Dalton", "irisdalton", "person:irisdalton"],
+  ["Jules Park", "julespark", "person:julespark"],
+  ["Kai Nguyen", "kainguyen", "person:kainguyen"],
+  ["Lena Ortiz", "lenaortiz", "person:lenaortiz"],
+] as const satisfies ReadonlyArray<readonly [string, string, string]>;
 
 /** Twelve neighbors on one Mission block, so a zoomed-out map has a point with more than ten people. */
 function somaCrowd(): FieldProfile[] {

@@ -47,6 +47,7 @@ export function isPortraitFile(value: string): value is PortraitFile {
 }
 
 export function portraitUrl(file: string): string {
+  if (file.startsWith("person:")) return `/photos/people/${file.slice("person:".length)}.jpg`;
   return `/portraits/${file}`;
 }
 

@@ -6,7 +6,7 @@ import { FIELD_INTROS, FIELD_PROFILES, fieldProfileById } from "../../applicatio
 /** Insert published field profiles and their introductions. Existing posts are left alone. */
 export async function seedField(db: Database, now: Date): Promise<void> {
   for (const person of FIELD_PROFILES) {
-    if (!isPortraitFile(person.portrait)) throw new Error(`Unknown portrait for ${person.handle}`);
+    if (!person.portrait.startsWith("person:") && !isPortraitFile(person.portrait)) throw new Error(`Unknown portrait for ${person.handle}`);
     const values = {
       id: person.id,
       handle: person.handle,
