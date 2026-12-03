@@ -6,6 +6,8 @@ import { useEffect, type ReactNode } from "react";
 import { levelTier, nextTier, type LevelProgress } from "@allora-global/shared/social";
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+/** Four decimals: Node and the browser disagree on the last digit of sin and cos, which breaks hydration. */
+const round4 = (value: number) => Math.round(value * 10000) / 10000;
 
 /** XP ring in the level's tier colour with the level in the middle. */
 export function LevelRing({ level, ratio, size = 64, title }: { level: number; ratio: number; size?: number; title?: string }) {
@@ -114,7 +116,13 @@ export function ChanceDial({
     const angle = ((START + (index / (TICKS - 1)) * SWEEP) * Math.PI) / 180;
     const outer = 94;
     const inner = index === head ? 74 : index % 10 === 0 ? 79 : 82;
-    return { index, x1: 100 + inner * Math.cos(angle), y1: 100 + inner * Math.sin(angle), x2: 100 + outer * Math.cos(angle), y2: 100 + outer * Math.sin(angle) };
+    return {
+      index,
+      x1: round4(100 + inner * Math.cos(angle)),
+      y1: round4(100 + inner * Math.sin(angle)),
+      x2: round4(100 + outer * Math.cos(angle)),
+      y2: round4(100 + outer * Math.sin(angle)),
+    };
   });
   const showRange = !done && low !== undefined && high !== undefined && high - low >= 0.04;
 
