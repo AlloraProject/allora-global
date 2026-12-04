@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
-import { MODELS } from "@allora-global/shared/social";
 import { Wordmark } from "@/components/brand/logo";
 import { useConfig } from "@/lib/queries";
 
@@ -24,7 +23,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
       ["Feed", "/community"],
       ["Field map", "/map"],
       ["Messages", "/messages"],
-      ["Connect a wallet", "/connect"],
+      ["Connect a wallet", "/app/wallet"],
     ],
   },
   {
@@ -89,12 +88,8 @@ export function SiteFooter() {
       <div className="border-t border-ink-800">
         <div className="mx-auto max-w-7xl space-y-2 px-4 py-6 text-[11px] leading-relaxed text-fog-500 md:px-6">
           <p>
-            Credits: portraits are photographs from randomuser.me. The field map is © OpenStreetMap contributors, via OpenFreeMap. Earth imagery: NASA Blue Marble. 3D models from the Khronos glTF sample
-            assets: {Object.values(MODELS).map((model) => model.credit).join("; ")}.
-          </p>
-          <p>
             Research basis: <em>Allora Global: Context-Aware Inference Synthesis for Real-World Coordination</em> (v1.0), and Kruijssen et al., “Allora: a Self-Improving, Decentralized Machine
-            Intelligence Network” (2024).
+            Intelligence Network”.
           </p>
         </div>
       </div>

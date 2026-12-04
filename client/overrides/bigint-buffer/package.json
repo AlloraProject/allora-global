@@ -1,0 +1,9 @@
+{
+  "name": "allora-bigint-buffer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pure-JS stand-in for bigint-buffer. The upstream package has no release that fixes the native toBigIntLE crash.",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "Apache-2.0"
+}

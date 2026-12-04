@@ -22,10 +22,11 @@ function contentSecurityPolicy(): string {
     // App Router hydration uses inline scripts; a nonce-based policy is a documented hardening step.
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://tiles.openfreemap.org",
+    "img-src 'self' data: blob: https://tiles.openfreemap.org https://explorer-api.walletconnect.com https://imagedelivery.net https://walletconnect.com https://api.web3modal.org",
     "font-src 'self'",
     "worker-src 'self' blob:",
-    `connect-src ${["'self'", ...connect, "https://tiles.openfreemap.org"].join(" ")}`,
+    `connect-src ${["'self'", ...connect, "https://tiles.openfreemap.org", "https://explorer-api.walletconnect.com", "https://verify.walletconnect.com", "https://verify.walletconnect.org", "https://rpc.walletconnect.com", "https://rpc.walletconnect.org", "https://pulse.walletconnect.org", "https://api.web3modal.org", "https://api.web3modal.com", "wss://relay.walletconnect.com", "wss://relay.walletconnect.org"].join(" ")}`,
+    "frame-src https://verify.walletconnect.com https://verify.walletconnect.org",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

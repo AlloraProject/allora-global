@@ -85,7 +85,12 @@ export const OPERATION_STATUSES = [
 ] as const;
 export type OperationStatus = (typeof OPERATION_STATUSES)[number];
 
-export const WALLET_PROVIDERS = ["keplr", "leap", "dev"] as const;
+/**
+ * Wallets that can sign an Allora address (`allo…`, coin type 118) with ADR-036.
+ * Ethereum and Solana wallets are not here: their signatures do not prove that address.
+ * `walletconnect` is the open door for every other Cosmos wallet, including mobile ones.
+ */
+export const WALLET_PROVIDERS = ["keplr", "leap", "cosmostation", "okx", "bitget", "ctrl", "coin98", "compass", "station", "walletconnect", "dev"] as const;
 export type WalletProvider = (typeof WALLET_PROVIDERS)[number];
 
 export const ACTIVITY_TYPES = [

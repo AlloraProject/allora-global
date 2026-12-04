@@ -36,6 +36,7 @@ export function publicConfig(cfg: AppConfig): PublicConfigDto {
       intentParser: cfg.INTENT_PARSER,
       embeddedDatabase: cfg.databaseDriver === "embedded",
     },
+    walletConnectProjectId: cfg.WALLETCONNECT_PROJECT_ID ?? null,
     links: {
       website: "https://www.allora.network/",
       docs: "https://docs.allora.network/",

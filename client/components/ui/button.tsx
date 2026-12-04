@@ -11,7 +11,7 @@ type Variant = "primary" | "accent" | "signal" | "pulse" | "secondary" | "ghost"
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,color,border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.7,0.2,1)] disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98]";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,color,border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.7,0.2,1)] disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98]";
 const accent = "bg-accent text-ink-950 hover:bg-accent-soft shadow-[0_10px_30px_-14px_rgb(255_98_0/0.9)]";
 const variants: Record<Variant, string> = {
   primary: "bg-cream text-ink-950 hover:bg-white",

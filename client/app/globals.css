@@ -179,6 +179,11 @@
   input[type="range"] {
     accent-color: var(--color-accent);
   }
+  /* Links already use a hand. Buttons keep the arrow unless we set it, which made the top bar feel dead. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 @layer components {

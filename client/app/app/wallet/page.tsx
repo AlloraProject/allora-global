@@ -1,14 +1,16 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Droplets, ExternalLink, Link2, Unlink } from "lucide-react";
-import { useRef, useState } from "react";
+import { Droplets, ExternalLink, Unlink } from "lucide-react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { OperationDto, WalletChallengeDto, WalletLinkDto } from "@allora-global/shared/contracts";
 import type { WalletProvider } from "@allora-global/shared/domain";
 import { api, ApiError, errorMessage, newIdempotencyKey } from "@/lib/api";
 import { amount, shortAddress, when } from "@/lib/format";
 import { keys, useConfig, useMe, useOperations, useWallet } from "@/lib/queries";
-import { connectWallet, detectProviders, providerLabel, signAndBroadcastFundTopic, signArbitrary, WalletError } from "@/lib/wallet";
+import { resolveWalletConnectProjectId } from "@/lib/appkit";
+import { WalletPicker } from "@/components/app/wallet-picker";
+import { connectWallet, disconnectProvider, providerLabel, signAndBroadcastFundTopic, signArbitrary, WalletError, type WalletChoice } from "@/lib/wallet";
 import { Badge, ExecutionBadge, LiveTag, OperationStatusBadge, SimulatedTag } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -37,7 +39,13 @@ export default function WalletPage() {
   const [liveStep, setLiveStep] = useState<string | null>(null);
   const fundKey = useRef(newIdempotencyKey());
   const chain = config.data?.chain;
-  const providers = detectProviders(config.data?.features.devWallet ?? false);
+  const browser = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const walletConnectProjectId = resolveWalletConnectProjectId(browser ? (config.data?.walletConnectProjectId ?? null) : null);
+  const session = { walletConnectProjectId };
 
   const invalidate = () =>
     Promise.all([
@@ -49,9 +57,9 @@ export default function WalletPage() {
   const link = useMutation({
     mutationFn: async (provider: WalletProvider) => {
       if (!chain) throw new Error("Configuration not loaded");
-      const connected = await connectWallet(provider, chain);
+      const connected = await connectWallet(provider, chain, session);
       const challenge = await api<WalletChallengeDto>("/api/wallet/challenge", { method: "POST", body: { address: connected.address, provider } });
-      const signed = await signArbitrary(provider, chain, connected.address, challenge.message);
+      const signed = await signArbitrary(provider, chain, connected.address, challenge.message, session);
       return api<WalletLinkDto>("/api/wallet/verify", { method: "POST", body: { challengeId: challenge.challengeId, ...signed } });
     },
     onSuccess: async (linked) => {
@@ -61,7 +69,10 @@ export default function WalletPage() {
   });
 
   const unlink = useMutation({
-    mutationFn: (id: string) => api(`/api/wallet/${id}`, { method: "DELETE" }),
+    mutationFn: async (link: { id: string; provider: WalletChoice["provider"] }) => {
+      await api(`/api/wallet/${link.id}`, { method: "DELETE" });
+      await disconnectProvider(link.provider, session).catch(() => undefined);
+    },
     onSuccess: async () => {
       await invalidate();
       toast.push({ tone: "info", title: "Wallet unlinked" });
@@ -86,7 +97,7 @@ export default function WalletPage() {
       await api(`/api/operations/${op.id}/signing`, { method: "POST" });
       let txHash: string;
       try {
-        txHash = await signAndBroadcastFundTopic(me.data.wallet.provider, chain, op);
+        txHash = await signAndBroadcastFundTopic(me.data.wallet.provider, chain, op, session);
       } catch (error) {
         const reason = error instanceof WalletError && error.reason === "user_rejected" ? "user_rejected" : error instanceof WalletError && error.reason === "wrong_network" ? "wrong_network" : "broadcast_failed";
         await api(`/api/operations/${op.id}/rejected`, { method: "POST", body: { reason, message: (error as Error).message.slice(0, 280) } });
@@ -123,13 +134,14 @@ export default function WalletPage() {
       <PageHeader
         eyebrow="Execution plane"
         title="Wallet and ALLO operations"
-        description="Your account and your wallet are separate: signing in proves who you are to Allora Global, and a verified wallet proves you control an Allora address."
+        description="Connect with WalletConnect. The list includes the extensions in this browser and the rest of the directory: MetaMask, Phantom, Rabby, Coinbase, Trust, Keplr, OKX, Bitget, Solflare, Unisat, Xverse, TronLink, and more."
         actions={<ExecutionBadge mode={w.executionMode} />}
       />
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel>
-          <PanelHeader title="Linked wallet" description="Verification signs a one-time, five-minute challenge (ADR-036). It sends no transaction and spends no gas." />
+          <PanelHeader title="Wallet" description="WalletConnect opens the wallet you pick. An installed extension connects directly. Everything else pairs from the list." />
+          {browser && walletConnectProjectId ? <WalletPicker projectId={walletConnectProjectId} /> : <p className="text-sm text-fog-400">WalletConnect needs a project id on this deployment.</p>}
           {w.link ? (
             <div className="flex flex-col gap-4">
               <KeyValue
@@ -142,26 +154,24 @@ export default function WalletPage() {
               />
               {w.link.provider === "dev" && <Notice tone="warn">Development wallet: a throwaway key stored in this browser. Never send real funds to it.</Notice>}
               <div>
-                <Button variant="ghost" size="sm" onClick={() => unlink.mutate(w.link!.id)} loading={unlink.isPending} icon={<Unlink className="size-3.5" />}>
+                <Button variant="ghost" size="sm" onClick={() => unlink.mutate(w.link!)} loading={unlink.isPending} icon={<Unlink className="size-3.5" />}>
                   Unlink wallet
                 </Button>
               </div>
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              {providers.map((p) => (
-                <div key={p.provider} role="group" aria-label={providerLabel[p.provider]} className="flex items-center justify-between gap-3 rounded-[12px] border border-ink-750 p-3">
+              {config.data?.features.devWallet && (
+                <div role="group" aria-label="Development wallet" className="flex items-center justify-between gap-3 rounded-[12px] border border-ink-750 p-3">
                   <div>
-                    <p className="text-sm font-medium text-fog-100">{providerLabel[p.provider]}</p>
-                    <p className="text-xs text-fog-400">
-                      {p.provider === "dev" ? "In-browser throwaway key for local testing" : p.installed ? `Detected · will add ${chain?.chainName ?? "Allora"} if needed` : "Not detected in this browser"}
-                    </p>
+                    <p className="text-sm font-medium text-fog-100">Development wallet</p>
+                    <p className="text-xs text-fog-400">A throwaway key kept in this browser. Real signatures, never real funds.</p>
                   </div>
-                  <Button size="sm" variant={p.provider === "dev" ? "secondary" : "pulse"} disabled={!p.installed} loading={link.isPending && link.variables === p.provider} onClick={() => link.mutate(p.provider)} icon={<Link2 className="size-3.5" />}>
+                  <Button size="sm" variant="secondary" loading={link.isPending && link.variables === "dev"} onClick={() => link.mutate("dev")}>
                     Connect and verify
                   </Button>
                 </div>
-              ))}
+              )}
               <FormError message={link.error ? walletErrorText(link.error) : null} />
             </div>
           )}

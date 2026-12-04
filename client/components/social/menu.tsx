@@ -25,7 +25,7 @@ export function Popover({ trigger, children, align = "right", className, label }
   }, [open]);
   return (
     <div ref={root} className="relative">
-      <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={label} onClick={() => setOpen((value) => !value)} className="block">
+      <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={label} onClick={() => setOpen((value) => !value)} className="block cursor-pointer">
         {trigger(open)}
       </button>
       <AnimatePresence>

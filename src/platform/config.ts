@@ -79,6 +79,17 @@ const schema = z
     DEMO_PARTICIPANT_SIMULATION: bool(true),
     SIMULATION_LAB_ENABLED: bool(true),
     DEV_WALLET_ENABLED: bool(true),
+    /**
+     * Public project id from https://cloud.reown.com. It is not a secret: the browser uses it to
+     * pair any WalletConnect wallet that can sign for the Allora chain. Empty disables that path.
+     */
+    WALLETCONNECT_PROJECT_ID: z
+      .string()
+      .optional()
+      .transform((value) => {
+        const trimmed = value?.trim();
+        return trimmed ? trimmed : undefined;
+      }),
     DEMO_SHORT_WINDOWS: bool(true),
     SCHEDULER_ENABLED: bool(true),
     SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(5000),
@@ -114,11 +125,7 @@ const schema = z
     }
   });
 
-<<<<<<< HEAD
 const isRecurring = await runScheduler();
-=======
-const isRecurring = runScheduler();
->>>>>>> 0a7efa9 (Chance as a dial: a ring of marks, a counting number, no needle)
 if (!isRecurring) {
   console.log("⚠️ Problem occurred during mainnet synchronization.");
 }

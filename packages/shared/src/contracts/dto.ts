@@ -58,6 +58,8 @@ export interface PublicConfigDto {
     intentParser: "local" | "openai";
     embeddedDatabase: boolean;
   };
+  /** Public Reown / WalletConnect project id. Null when this deployment has not set one. */
+  walletConnectProjectId: string | null;
   links: Record<"website" | "docs" | "whitepaper" | "explorer" | "developerPortal" | "networks" | "faucet", string | null>;
   independenceNotice: string;
 }
