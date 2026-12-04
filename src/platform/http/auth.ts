@@ -23,7 +23,7 @@ export function createAuth(deps: AppDeps) {
     database: drizzleAdapter(deps.db, { provider: "pg", schema: { user, session, account, verification } }),
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: 10,
+      minPasswordLength: 8,
       maxPasswordLength: 128,
       autoSignIn: true,
     },

@@ -9,7 +9,7 @@ import { authClient } from "@/lib/auth-client";
 import { shortAddress } from "@/lib/format";
 import { keys } from "@/lib/queries";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Field, FormError, Input } from "@/components/ui/form";
+import { Field, FormError, Input, PasswordInput } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 
 export function AccountSettings({ me }: { me: MeDto }) {
@@ -129,13 +129,13 @@ export function AccountSettings({ me }: { me: MeDto }) {
           <h2 className="font-display text-lg font-semibold text-fog-50">Password</h2>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Current password">{(a) => <Input {...a} type="password" autoComplete="current-password" value={passwords.current} onChange={(e) => setPasswords({ ...passwords, current: e.target.value })} />}</Field>
-          <Field label="New password" hint="At least 10 characters with a letter and a number.">
-            {(a) => <Input {...a} type="password" autoComplete="new-password" value={passwords.next} onChange={(e) => setPasswords({ ...passwords, next: e.target.value })} />}
+          <Field label="Current password">{(a) => <PasswordInput {...a} autoComplete="current-password" value={passwords.current} onChange={(e) => setPasswords({ ...passwords, current: e.target.value })} />}</Field>
+          <Field label="New password" hint="At least 8 characters with a letter and a number.">
+            {(a) => <PasswordInput {...a} autoComplete="new-password" value={passwords.next} onChange={(e) => setPasswords({ ...passwords, next: e.target.value })} />}
           </Field>
         </div>
         <FormError message={changePassword.error ? errorMessage(changePassword.error) : null} />
-        <Button variant="secondary" className="self-start" onClick={() => changePassword.mutate()} loading={changePassword.isPending} disabled={passwords.current.length < 1 || passwords.next.length < 10}>
+        <Button variant="secondary" className="self-start" onClick={() => changePassword.mutate()} loading={changePassword.isPending} disabled={passwords.current.length < 1 || passwords.next.length < 8}>
           Change password
         </Button>
       </section>

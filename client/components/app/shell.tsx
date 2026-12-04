@@ -323,6 +323,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [me.isLoading, me.data, pathname, router]);
 
   async function signOut() {
+    if (process.env.NODE_ENV === "development") {
+      await api("/api/dev/entry", { method: "DELETE" }).catch(() => undefined);
+    }
     await authClient.signOut();
     queryClient.clear();
     router.replace("/");

@@ -9,6 +9,7 @@ test("a member registers, builds a profile, calls a plan, asks for a match and u
     await page.getByLabel("Name").fill("E2E Player");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/app\/onboarding$/);
   });

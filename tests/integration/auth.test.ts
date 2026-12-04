@@ -26,6 +26,20 @@ describe("authentication and protected access", () => {
       payload: JSON.stringify({ name: "Letters", email: "letters@example.com", password: "onlyletterspassword" }),
     });
     assert.equal(noDigit.statusCode, 400);
+    const tooShort = await h.app.inject({
+      method: "POST",
+      url: "/api/auth/sign-up/email",
+      headers: { origin: APP_ORIGIN, "content-type": "application/json" },
+      payload: JSON.stringify({ name: "Seven", email: "seven@example.com", password: "abc1234" }),
+    });
+    assert.equal(tooShort.statusCode, 400);
+    const eight = await h.app.inject({
+      method: "POST",
+      url: "/api/auth/sign-up/email",
+      headers: { origin: APP_ORIGIN, "content-type": "application/json" },
+      payload: JSON.stringify({ name: "Eight", email: "eight@example.com", password: "abc12345" }),
+    });
+    assert.equal(eight.statusCode, 200);
   });
 
   it("registers, keeps a session, and returns the account on /api/me", async () => {

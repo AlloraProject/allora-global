@@ -8,7 +8,7 @@ import { loginSchema, registerSchema } from "@allora-global/shared/contracts";
 import { authClient } from "@/lib/auth-client";
 import { keys } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
-import { Field, FormError, Input } from "@/components/ui/form";
+import { Field, FormError, Input, PasswordInput } from "@/components/ui/form";
 import { LogoMark } from "@/components/brand/logo";
 
 /** Only same-site paths are honoured for post-login redirects (no open redirects). */
@@ -21,7 +21,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const params = useSearchParams();
   const queryClient = useQueryClient();
-  const [values, setValues] = useState({ name: "", email: "", password: "" });
+  const [values, setValues] = useState({ name: "", email: "", password: "", confirmPassword: "" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -32,9 +32,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     event.preventDefault();
     setFormError(null);
     const parsed = mode === "register" ? registerSchema.safeParse(values) : loginSchema.safeParse(values);
+    const errs: Record<string, string> = {};
     if (!parsed.success) {
-      const errs: Record<string, string> = {};
       for (const issue of parsed.error.issues) errs[String(issue.path[0])] ??= issue.message;
+    }
+    if (mode === "register" && values.password !== values.confirmPassword) {
+      errs.confirmPassword = "Those passwords do not match";
+    }
+    if (!parsed.success || errs.confirmPassword) {
       setFieldErrors(errs);
       return;
     }
@@ -78,9 +83,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <Field label="Email" error={fieldErrors.email}>
             {(p) => <Input {...p} type="email" autoComplete="email" value={values.email} onChange={set("email")} />}
           </Field>
-          <Field label="Password" error={fieldErrors.password} hint={mode === "register" ? "At least 10 characters with a letter and a number." : undefined}>
-            {(p) => <Input {...p} type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} value={values.password} onChange={set("password")} />}
+          <Field label="Password" error={fieldErrors.password} hint={mode === "register" ? "At least 8 characters with a letter and a number." : undefined}>
+            {(p) => <PasswordInput {...p} autoComplete={mode === "register" ? "new-password" : "current-password"} value={values.password} onChange={set("password")} />}
           </Field>
+          {mode === "register" && (
+            <Field label="Confirm password" error={fieldErrors.confirmPassword}>
+              {(p) => <PasswordInput {...p} autoComplete="new-password" value={values.confirmPassword} onChange={set("confirmPassword")} />}
+            </Field>
+          )}
           <FormError message={formError} />
           <Button type="submit" loading={pending} size="lg">
             {mode === "register" ? "Create account" : "Sign in"}

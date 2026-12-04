@@ -22,6 +22,7 @@ import { newsRoutes } from "./routes/news";
 import { socialRoutes } from "./routes/social";
 import { placeRoutes } from "./routes/places";
 import { accessRoutes } from "./routes/access";
+import { devEntryRoutes } from "./routes/devEntry";
 
 export interface BuildAppOptions {
   loggerInstance?: FastifyBaseLogger;
@@ -108,6 +109,7 @@ export async function buildApp(deps: AppDeps, options: BuildAppOptions = {}): Pr
   await app.register(async (scope) => socialRoutes(scope, context));
   await app.register(async (scope) => placeRoutes(scope, deps));
   await app.register(async (scope) => accessRoutes(scope, context));
+  await app.register(async (scope) => devEntryRoutes(scope, context));
 
   return { app, auth };
 }

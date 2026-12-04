@@ -41,8 +41,10 @@ export function proxy(request: NextRequest) {
   }
 
   // Optimistic redirect only: the API authorizes every request itself, so a stale cookie still gets a 401.
+  // In local development the app pages themselves explain why they are closed, including when a
+  // the account email is being checked, so this redirect stays off there.
   const isAppRoute = pathname === "/app" || pathname.startsWith("/app/");
-  if (isAppRoute && !SESSION_COOKIES.some((name) => request.cookies.has(name))) {
+  if (process.env.NODE_ENV !== "development" && isAppRoute && !SESSION_COOKIES.some((name) => request.cookies.has(name))) {
     const url = new URL("/login", request.url);
     url.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(url);
